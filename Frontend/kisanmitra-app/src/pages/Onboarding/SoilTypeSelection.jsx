@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOnboarding } from '../../context/OnboardingContext';
+import BackButton from '../../components/BackButton';
 
 const SoilTypeSelection = () => {
     const navigate = useNavigate();
@@ -53,10 +54,11 @@ const SoilTypeSelection = () => {
                     </div>
                     <h2 className="text-[#2C3329] dark:text-white text-xl font-bold tracking-tight">KisanMitra</h2>
                 </div>
-                <button className="flex items-center gap-2 rounded-xl bg-[#E0F0F2] dark:bg-[#2a3825] px-3 py-2 text-sm font-semibold transition-colors hover:bg-[#D1E6EA] dark:hover:bg-[#364630] text-[#2C3329] dark:text-white">
-                    <span className="material-symbols-outlined text-lg">translate</span>
-                    <span>English / हिंदी</span>
-                </button>
+                <BackButton
+                    fallbackTo="/onboarding/location"
+                    ariaLabel="Back"
+                    className="size-10 text-[#2C3329] dark:text-white hover:bg-black/5 dark:hover:bg-white/5"
+                />
             </header>
             <main className="flex-1 flex justify-center py-8 px-4 lg:px-0 bg-[#F9F6F0] dark:bg-[#1A1D1A]">
                 <div className="flex flex-col w-full max-w-[960px] gap-8">

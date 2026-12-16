@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { Calendar, dateFnsLocalizer } from 'react-big-calendar';
+import { useNavigate } from 'react-router-dom';
 import format from 'date-fns/format';
 import parse from 'date-fns/parse';
 import startOfWeek from 'date-fns/startOfWeek';
 import getDay from 'date-fns/getDay';
+import addMonths from 'date-fns/addMonths';
+import subMonths from 'date-fns/subMonths';
 import enUS from 'date-fns/locale/en-US';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import './calendar.css';
@@ -36,10 +39,10 @@ const EventComponent = ({ event }) => {
 
 const CustomToolbar = (toolbar) => {
     const goToBack = () => {
-        toolbar.onNavigate('PREV');
+        toolbar.onNavigate('DATE', subMonths(toolbar.date, 1));
     };
     const goToNext = () => {
-        toolbar.onNavigate('NEXT');
+        toolbar.onNavigate('DATE', addMonths(toolbar.date, 1));
     };
     const goToCurrent = () => {
         toolbar.onNavigate('TODAY');
@@ -78,11 +81,13 @@ const CustomToolbar = (toolbar) => {
     );
 };
 
-const FarmingCalendar = ({ compact = false, style }) => {
+const FarmingCalendar = ({ compact = false, style, onOpenCalendar }) => {
     // If compact (Dashboard), show Agenda or Week view with limited height
     // If full (Farm Management), show Month view with full height
 
+    const navigate = useNavigate();
     const [events, setEvents] = useState([]);
+    const [currentDate, setCurrentDate] = useState(new Date());
 
     useEffect(() => {
         const fetchEvents = async () => {
@@ -91,11 +96,22 @@ const FarmingCalendar = ({ compact = false, style }) => {
                 const data = await res.json();
 
                 // Convert string dates back to Date objects
-                const parsedEvents = data.map(evt => ({
-                    ...evt,
-                    start: new Date(evt.start),
-                    end: new Date(evt.end)
-                }));
+                const parsedEvents = data
+                    .map((evt) => {
+                        const start = evt.start ? new Date(evt.start) : null;
+                        const end = evt.end ? new Date(evt.end) : null;
+
+                        if (!start || !end || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+                            return null;
+                        }
+
+                        return {
+                            ...evt,
+                            start,
+                            end,
+                        };
+                    })
+                    .filter(Boolean);
 
                 setEvents(parsedEvents);
             } catch (error) {
@@ -106,20 +122,51 @@ const FarmingCalendar = ({ compact = false, style }) => {
         fetchEvents();
     }, []);
 
+    const handleOpenCalendar = () => {
+        if (typeof onOpenCalendar === 'function') {
+            onOpenCalendar();
+            return;
+        }
+
+        navigate('/farm-management/calendar');
+    };
+
     return (
         <div className={`card ${compact ? 'calendar-compact' : ''}`} style={{ ...style, height: compact ? '400px' : '550px', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '16px' }}>
-                <div style={{ padding: '8px', backgroundColor: 'rgba(33, 150, 243, 0.1)', borderRadius: '8px', color: '#2196F3' }}>
-                    <CalendarIcon size={24} />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '16px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                    <div style={{ padding: '8px', backgroundColor: 'rgba(33, 150, 243, 0.1)', borderRadius: '8px', color: '#2196F3' }}>
+                        <CalendarIcon size={24} />
+                    </div>
+                    <h3 style={{ fontSize: '1.25rem', fontWeight: 'bold', margin: 0 }}>
+                        {compact ? "Today's Tasks" : "Farming Calendar"}
+                    </h3>
                 </div>
-                <h3 style={{ fontSize: '1.25rem', fontWeight: 'bold', margin: 0 }}>
-                    {compact ? "Today's Tasks" : "Farming Calendar"}
-                </h3>
+                {compact && (
+                    <button
+                        type="button"
+                        onClick={handleOpenCalendar}
+                        style={{
+                            padding: '6px 12px',
+                            borderRadius: '8px',
+                            border: '1px solid var(--color-border)',
+                            backgroundColor: 'white',
+                            fontSize: '0.8rem',
+                            fontWeight: '600',
+                            cursor: 'pointer',
+                            color: 'var(--color-primary-green)'
+                        }}
+                    >
+                        Open Calendar & Tasks
+                    </button>
+                )}
             </div>
 
             <Calendar
                 localizer={localizer}
                 events={events}
+                date={currentDate}
+                onNavigate={(nextDate) => setCurrentDate(nextDate)}
                 startAccessor="start"
                 endAccessor="end"
                 style={{ flex: 1 }}
@@ -130,6 +177,25 @@ const FarmingCalendar = ({ compact = false, style }) => {
                     toolbar: CustomToolbar
                 }}
             />
+
+            {compact && events.length === 0 && (
+                <div style={{ marginTop: '8px', fontSize: '0.85rem', color: 'var(--color-text-muted)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+                    <span>No tasks scheduled yet. Plan irrigation, spraying, and mandi visits in Calendar & Tasks.</span>
+                    <button
+                        type="button"
+                        onClick={handleOpenCalendar}
+                        style={{
+                            border: 'none',
+                            background: 'transparent',
+                            color: 'var(--color-primary-green)',
+                            fontWeight: '700',
+                            cursor: 'pointer'
+                        }}
+                    >
+                        Add task
+                    </button>
+                </div>
+            )}
         </div>
     );
 };

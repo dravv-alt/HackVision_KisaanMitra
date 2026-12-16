@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import BackButton from '../../components/BackButton';
 
 const Landing = () => {
     const navigate = useNavigate();
@@ -23,6 +24,11 @@ const Landing = () => {
                             <a href="#about" className="text-[#4b5563] hover:text-[#608a5c] text-sm font-medium transition-colors">About</a>
                         </div>
                         <div className="flex items-center gap-4">
+                            <BackButton
+                                fallbackTo="/login"
+                                ariaLabel="Back"
+                                className="size-10 border border-[#e5e3db] bg-white/70 text-[#4b5563] hover:bg-white"
+                            />
                             <button onClick={() => navigate('/login')} className="hidden md:flex bg-[#608a5c] hover:bg-[#4a6b47] text-white text-sm font-bold py-2 px-5 rounded-lg transition-colors shadow-sm">
                                 Explore Beta
                             </button>

@@ -3,6 +3,7 @@ import { Menu } from 'lucide-react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import VoiceAgent from './VoiceAgent';
+import BackButton from './BackButton';
 import { useLanguage } from '../context/LanguageContext';
 import '../styles/layout.css';
 
@@ -32,13 +33,20 @@ const Layout = () => {
     return (
         <div className="app-container">
             <header className="main-header">
-                <button
-                    className="menu-btn"
-                    onClick={() => setIsSidebarOpen(true)}
-                    aria-label="Open Menu"
-                >
-                    <Menu size={28} />
-                </button>
+                <div className="flex items-center gap-2">
+                    <BackButton
+                        fallbackTo="/dashboard"
+                        ariaLabel="Go back"
+                        className="menu-btn"
+                    />
+                    <button
+                        className="menu-btn"
+                        onClick={() => setIsSidebarOpen(true)}
+                        aria-label="Open Menu"
+                    >
+                        <Menu size={28} />
+                    </button>
+                </div>
                 <h1 className="header-title">{getPageTitle(location.pathname)}</h1>
             </header>
 

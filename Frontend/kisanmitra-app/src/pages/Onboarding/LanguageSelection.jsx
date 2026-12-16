@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOnboarding } from '../../context/OnboardingContext';
+import BackButton from '../../components/BackButton';
 
 const LanguageSelection = () => {
     const navigate = useNavigate();
@@ -27,9 +28,11 @@ const LanguageSelection = () => {
                         </div>
                         <h2 className="text-[#2C3E2C] text-xl font-bold leading-tight tracking-[-0.015em]">KisanMitra</h2>
                     </div>
-                    <button aria-disabled="true" className="flex items-center justify-center size-10 rounded-lg bg-transparent text-[#2C3E2C]/40 cursor-not-allowed">
-                        <span className="material-symbols-outlined text-3xl">menu</span>
-                    </button>
+                    <BackButton
+                        fallbackTo="/login"
+                        ariaLabel="Back"
+                        className="size-10 text-[#2C3E2C]/70 hover:bg-black/5"
+                    />
                 </div>
             </header>
             <div className="flex-1 flex flex-col items-center justify-center px-4 py-8 md:py-12">

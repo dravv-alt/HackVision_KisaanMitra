@@ -4,12 +4,14 @@ import './styles/voice-interface.css';
 import IdleHome from './IdleHome';
 import ListeningState from './ListeningState';
 import ConversationView from './ConversationView';
+import { apiFetch, getActiveFarmerId } from '../../utils/apiClient';
 
 const VoiceInterface = ({ isOpen, onClose }) => {
     const [viewState, setViewState] = useState('idle'); // idle, listening, conversation
     const [messages, setMessages] = useState([]);
     const [isProcessing, setIsProcessing] = useState(false);
     const [textInput, setTextInput] = useState('');
+    const [sessionId, setSessionId] = useState(null);
     const mediaRecorderRef = useRef(null);
     const audioChunksRef = useRef([]);
 
@@ -18,6 +20,7 @@ const VoiceInterface = ({ isOpen, onClose }) => {
         if (isOpen) {
             setViewState('idle');
             setMessages([]);
+            setSessionId(null);
         }
     }, [isOpen]);
 
@@ -81,18 +84,41 @@ const VoiceInterface = ({ isOpen, onClose }) => {
         setViewState(messages.length > 0 ? 'conversation' : 'idle');
     };
 
+    const appendBackendResponse = (data) => {
+        if (data.session_id) {
+            setSessionId(data.session_id);
+        }
+        const replyText =
+            data.explanation_hindi ||
+            data.explanation_english ||
+            data.reasoning ||
+            data.response_text;
+        if (!replyText && !(data.cards?.length)) return;
+
+        addMessage(
+            'ai',
+            replyText || '',
+            data.cards || [],
+            data.audio_base64
+                ? { duration: data.audio_duration || 6, transcript: data.explanation_english || replyText, audioBase64: data.audio_base64 }
+                : null,
+            data.intent ? [data.intent] : data.context_used,
+            data.explanation_english
+        );
+    };
+
     const processAudioInput = async (audioBlob) => {
         setIsProcessing(true);
         setViewState('conversation');
 
         try {
-            // Create FormData
             const formData = new FormData();
             formData.append('audio', audioBlob, 'recording.webm');
-            formData.append('farmer_id', 'F001'); // TODO: Get from auth context
+            formData.append('farmer_id', getActiveFarmerId());
+            if (sessionId) formData.append('session_id', sessionId);
+            formData.append('enable_tts', 'true');
 
-            // Send to backend
-            const response = await fetch('http://localhost:8000/api/v1/voice/process-audio', {
+            const response = await apiFetch('/voice/process-audio', {
                 method: 'POST',
                 body: formData,
             });
@@ -102,20 +128,11 @@ const VoiceInterface = ({ isOpen, onClose }) => {
             }
 
             const data = await response.json();
-
-            // Add user message (transcribed text)
-            if (data.user_input) {
-                addMessage('user', data.user_input);
+            const userTranscript = data.transcription || data.user_input;
+            if (userTranscript) {
+                addMessage('user', userTranscript);
             }
-
-            // Add AI response
-            if (data.response_text) {
-                addMessage('ai', data.response_text, data.card_data, {
-                    duration: data.audio_duration || 5,
-                    transcript: data.response_text
-                }, data.context_used);
-            }
-
+            appendBackendResponse(data);
         } catch (error) {
             console.error('Error processing audio:', error);
             addMessage('ai', 'माफ़ करें, मुझे आपकी बात समझने में समस्या हुई। कृपया फिर से कोशिश करें।');
@@ -128,20 +145,19 @@ const VoiceInterface = ({ isOpen, onClose }) => {
         if (!text.trim()) return;
 
         setIsProcessing(true);
+        setViewState('conversation');
         setTextInput('');
-
-        // Add user message immediately
         addMessage('user', text);
 
         try {
-            const response = await fetch('http://localhost:8000/api/v1/voice/process', {
+            const response = await apiFetch('/voice/process', {
                 method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
                 body: JSON.stringify({
                     hindi_text: text,
-                    farmer_id: 'F001', // TODO: Get from auth context
+                    farmer_id: getActiveFarmerId(),
+                    session_id: sessionId,
+                    use_graph: true,
+                    enable_tts: true,
                 }),
             });
 
@@ -150,15 +166,7 @@ const VoiceInterface = ({ isOpen, onClose }) => {
             }
 
             const data = await response.json();
-
-            // Add AI response
-            if (data.response_text) {
-                addMessage('ai', data.response_text, data.card_data, {
-                    duration: data.audio_duration || 5,
-                    transcript: data.response_text
-                }, data.context_used);
-            }
-
+            appendBackendResponse(data);
         } catch (error) {
             console.error('Error processing text:', error);
             addMessage('ai', 'माफ़ करें, मुझे आपकी बात समझने में समस्या हुई। कृपया फिर से कोशिश करें।');
@@ -174,13 +182,13 @@ const VoiceInterface = ({ isOpen, onClose }) => {
         }
     };
 
-    const addMessage = (type, text, cardData = null, audio = null, context = null) => {
+    const addMessage = (type, text, cards = [], audio = null, context = null, transcript = null) => {
         setMessages(prev => [...prev, {
             type,
             text,
-            cardData,
+            cards,
             audio,
-            transcript: audio?.transcript,
+            transcript: transcript || audio?.transcript,
             context,
             timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         }]);
@@ -232,7 +240,7 @@ const VoiceInterface = ({ isOpen, onClose }) => {
 
                 {viewState === 'conversation' && (
                     <>
-                        <ConversationView messages={messages} onMicClick={startListening} />
+                        <ConversationView messages={messages} onQuickReply={processTextInput} />
 
                         {/* Text Input Area */}
                         <div style={{
@@ -241,6 +249,25 @@ const VoiceInterface = ({ isOpen, onClose }) => {
                             backgroundColor: 'white'
                         }}>
                             <form onSubmit={handleTextSubmit} style={{ display: 'flex', gap: '8px' }}>
+                                <button
+                                    type="button"
+                                    onClick={startListening}
+                                    disabled={isProcessing}
+                                    title="Speak"
+                                    style={{
+                                        padding: '12px',
+                                        backgroundColor: '#E8F5E9',
+                                        color: '#2E7D32',
+                                        border: 'none',
+                                        borderRadius: '50%',
+                                        cursor: 'pointer',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center'
+                                    }}
+                                >
+                                    <Mic size={18} />
+                                </button>
                                 <input
                                     type="text"
                                     value={textInput}

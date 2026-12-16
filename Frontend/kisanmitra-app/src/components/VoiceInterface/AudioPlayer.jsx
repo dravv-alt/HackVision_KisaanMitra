@@ -1,12 +1,39 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Play, Pause, Volume2 } from 'lucide-react';
 import './styles/voice-interface.css';
 
-const AudioPlayer = ({ transcript, duration = 15 }) => {
-    const [isPlaying, setIsPlaying] = useState(true);
+const AudioPlayer = ({ duration = 15, audioBase64 = null }) => {
+    const [isPlaying, setIsPlaying] = useState(Boolean(audioBase64));
     const [progress, setProgress] = useState(0);
+    const audioRef = useRef(null);
 
     useEffect(() => {
+        if (!audioBase64) return undefined;
+        const audio = new Audio(`data:audio/wav;base64,${audioBase64}`);
+        audioRef.current = audio;
+
+        const onTimeUpdate = () => {
+            if (audio.duration) {
+                setProgress((audio.currentTime / audio.duration) * 100);
+            }
+        };
+        const onEnded = () => {
+            setIsPlaying(false);
+            setProgress(0);
+        };
+        audio.addEventListener('timeupdate', onTimeUpdate);
+        audio.addEventListener('ended', onEnded);
+        audio.play().catch(() => setIsPlaying(false));
+
+        return () => {
+            audio.pause();
+            audio.removeEventListener('timeupdate', onTimeUpdate);
+            audio.removeEventListener('ended', onEnded);
+        };
+    }, [audioBase64]);
+
+    useEffect(() => {
+        if (audioBase64) return undefined;
         let interval;
         if (isPlaying) {
             interval = setInterval(() => {
@@ -15,14 +42,25 @@ const AudioPlayer = ({ transcript, duration = 15 }) => {
                         setIsPlaying(false);
                         return 0;
                     }
-                    return prev + (100 / (duration * 10)); // updates every 100ms
+                    return prev + (100 / (duration * 10));
                 });
             }, 100);
         }
         return () => clearInterval(interval);
-    }, [isPlaying, duration]);
+    }, [isPlaying, duration, audioBase64]);
 
-    const togglePlay = () => setIsPlaying(!isPlaying);
+    const togglePlay = () => {
+        if (audioRef.current) {
+            if (isPlaying) {
+                audioRef.current.pause();
+                setIsPlaying(false);
+            } else {
+                audioRef.current.play().then(() => setIsPlaying(true)).catch(() => {});
+            }
+            return;
+        }
+        setIsPlaying(!isPlaying);
+    };
 
     const formatTime = (seconds) => {
         const mins = Math.floor(seconds / 60);

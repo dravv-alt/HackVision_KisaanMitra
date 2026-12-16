@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
     CloudSun,
     Droplet,
@@ -24,6 +24,7 @@ import FarmingCalendar from '../components/Calendar/FarmingCalendar';
 import '../styles/global.css';
 
 const Dashboard = () => {
+    const navigate = useNavigate();
     const [stats, setStats] = useState(null);
     const [finance, setFinance] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -55,6 +56,12 @@ const Dashboard = () => {
         return <div className="fade-in" style={{ padding: '40px', textAlign: 'center' }}>Loading your farm data...</div>;
     }
 
+    const activeCrops = stats?.active_crops_preview ?? [];
+    const marketPrices = stats?.market_prices ?? [];
+    const alerts = stats?.alerts_preview ?? [];
+    const weatherLocation = stats?.weather?.location;
+    const weatherArea = weatherLocation?.district || weatherLocation?.village || weatherLocation?.pincode || 'Your area';
+
     return (
         <div className="fade-in" style={{ paddingBottom: '80px' }}>
 
@@ -70,16 +77,20 @@ const Dashboard = () => {
                     <div style={{ paddingRight: '24px', borderRight: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', gap: '12px' }}>
                         <CloudSun size={32} color="var(--color-accent-ochre)" />
                         <div>
-                            <div style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>{stats?.weather?.temp || 32}°C</div>
-                            <div style={{ fontSize: '0.75rem', fontWeight: 'bold', textTransform: 'uppercase', color: 'var(--color-text-muted)' }}>{stats?.weather?.condition || 'SUNNY'}</div>
+                            <div style={{ fontSize: '1.5rem', fontWeight: 'bold' }}>{stats?.weather?.temp ?? '—'}{stats?.weather?.temp !== null && stats?.weather?.temp !== undefined ? '°C' : ''}</div>
+                            <div style={{ fontSize: '0.75rem', fontWeight: 'bold', textTransform: 'uppercase', color: 'var(--color-text-muted)' }}>{stats?.weather?.condition ?? 'Live feed unavailable'}</div>
                         </div>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                         <Droplet size={24} color="var(--color-primary-green)" />
                         <div>
-                            <div style={{ fontSize: '1.25rem', fontWeight: 'bold' }}>{stats?.weather?.chance_of_rain || 10}%</div>
+                            <div style={{ fontSize: '1.25rem', fontWeight: 'bold' }}>{stats?.weather?.chance_of_rain ?? '—'}{stats?.weather?.chance_of_rain !== null && stats?.weather?.chance_of_rain !== undefined ? '%' : ''}</div>
                             <div style={{ fontSize: '0.75rem', fontWeight: 'bold', textTransform: 'uppercase', color: 'var(--color-text-muted)' }}>CHANCE OF RAIN</div>
                         </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-text-muted)', fontSize: '0.8rem' }}>
+                        <MapPin size={16} />
+                        <span>{weatherArea}</span>
                     </div>
                 </div>
             </div>
@@ -103,9 +114,22 @@ const Dashboard = () => {
                         </div>
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                            <CropRow name="Wheat (Rabi)" status="Healthy" statusColor="green" planted="45 days ago" icon={Wheat} iconBg="#E8F5E9" iconColor="#2E7D32" />
-                            <CropRow name="Mustard" status="Needs Water" statusColor="yellow" planted="Flowering Stage" icon={Flower2} iconBg="#FFF8E1" iconColor="#F57F17" />
-                            <CropRow name="Potato" status="Monitoring" statusColor="gray" planted="Harvest in 2 weeks" icon={Sprout} iconBg="#EFEBE9" iconColor="#5D4037" />
+                            {activeCrops.length > 0 ? activeCrops.map((crop) => (
+                                <CropRow
+                                    key={crop.id}
+                                    name={crop.name}
+                                    status={crop.status}
+                                    statusColor={crop.statusColor}
+                                    planted={crop.planted}
+                                    icon={getCropIcon(crop.name)}
+                                    iconBg={crop.iconBg}
+                                    iconColor={crop.iconColor}
+                                />
+                            )) : (
+                                <div style={{ padding: '16px', borderRadius: '12px', backgroundColor: '#F5F5F5', color: 'var(--color-text-muted)' }}>
+                                    No live crop records found for the current farmer.
+                                </div>
+                            )}
                         </div>
                     </div>
                 </Link>
@@ -132,19 +156,31 @@ const Dashboard = () => {
                                 </tr>
                             </thead>
                             <tbody>
-                                <PriceRow crop="Wheat (Sharbati)" price="₹2,850" trend="+2.4%" trendDir="up" />
-                                <PriceRow crop="Mustard Seeds" price="₹5,400" trend="-1.2%" trendDir="down" />
-                                <PriceRow crop="Soybean" price="₹4,200" trend="0.0%" trendDir="neutral" isLast />
+                                {marketPrices.length > 0 ? marketPrices.map((price, index) => (
+                                    <PriceRow
+                                        key={price.id}
+                                        crop={price.crop}
+                                        price={price.price}
+                                        trend={price.trend}
+                                        trendDir={price.trendDir}
+                                        isLast={index === marketPrices.length - 1}
+                                    />
+                                )) : (
+                                    <tr>
+                                        <td colSpan="3" style={{ padding: '16px', color: 'var(--color-text-muted)' }}>No live market price feed available.</td>
+                                    </tr>
+                                )}
                             </tbody>
                         </table>
                     </div>
                     <div style={{ textAlign: 'center', marginTop: '16px' }}>
-                        <a href="#" style={{ fontSize: '0.9rem', color: 'var(--color-primary-green)', fontWeight: '600', textDecoration: 'none' }}>View all market rates</a>
+                        <a href="#" style={{ fontSize: '0.9rem', color: 'var(--color-primary-green)', fontWeight: '600', textDecoration: 'none' }}>Live market feed from database</a>
                     </div>
                 </div>
 
                 {/* Financial Overview */}
-                <div className="card" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+                <Link to="/finance" style={{ textDecoration: 'none', color: 'inherit' }}>
+                <div className="card hover-scale" style={{ display: 'flex', flexDirection: 'column', height: '100%', cursor: 'pointer', transition: 'transform 0.2s' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                             <div style={{ padding: '8px', backgroundColor: 'rgba(76, 175, 80, 0.1)', borderRadius: '8px', color: 'var(--color-primary-green)' }}>
@@ -160,24 +196,25 @@ const Dashboard = () => {
                     <div style={{ display: 'flex', gap: '16px', height: '100%' }}>
                         <FinanceCard
                             title="Total Revenue"
-                            amount={`₹${finance?.revenue?.toLocaleString() || '0'}`}
+                            amount={`₹${Number(finance?.revenue ?? 0).toLocaleString('en-IN')}`}
                             barPercent="75%"
                             barColor="var(--color-primary-green)"
-                            change={finance?.revenue_change || "+0%"}
+                            change={finance?.revenue_change ?? "No live income data"}
                             changeColor="var(--color-primary-green)"
                             icon={TrendingUp}
                         />
                         <FinanceCard
                             title="Total Expenses"
-                            amount={`₹${finance?.expenses?.toLocaleString() || '0'}`}
+                            amount={`₹${Number(finance?.expenses ?? 0).toLocaleString('en-IN')}`}
                             barPercent="40%"
                             barColor="#D9724C"
-                            change={finance?.expenses_change || "No Data"}
+                            change={finance?.expenses_change ?? "No live expense data"}
                             changeColor="var(--color-text-muted)"
                             icon={ShoppingCart}
                         />
                     </div>
                 </div>
+                </Link>
 
                 {/* Priority Alerts */}
                 <Link to="/alerts" style={{ textDecoration: 'none', color: 'inherit' }}>
@@ -189,22 +226,23 @@ const Dashboard = () => {
                                 </div>
                                 <h3 style={{ fontSize: '1.25rem', fontWeight: 'bold', margin: 0 }}>Priority Alerts</h3>
                             </div>
-                            <span style={{ backgroundColor: '#FFEBEE', color: '#D32F2F', fontSize: '0.75rem', fontWeight: 'bold', padding: '4px 10px', borderRadius: '12px' }}>2 New</span>
+                            <span style={{ backgroundColor: '#FFEBEE', color: '#D32F2F', fontSize: '0.75rem', fontWeight: 'bold', padding: '4px 10px', borderRadius: '12px' }}>{stats?.unread_alerts ?? 0} New</span>
                         </div>
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                            <AlertRow
-                                title="Heavy Rain Warning"
-                                desc="Expected in next 24 hours. Secure harvested crops."
-                                type="critical"
-                                icon={AlertTriangle}
-                            />
-                            <AlertRow
-                                title="Pest Alert: Aphids"
-                                desc="Detected in nearby farms. Check mustard crop."
-                                type="warning"
-                                icon={Bug}
-                            />
+                            {alerts.length > 0 ? alerts.map((alert) => (
+                                <AlertRow
+                                    key={alert.id}
+                                    title={alert.title}
+                                    desc={alert.desc}
+                                    type={alert.type}
+                                    icon={getAlertIcon(alert.iconType)}
+                                />
+                            )) : (
+                                <div style={{ padding: '16px', borderRadius: '12px', backgroundColor: '#F5F5F5', color: 'var(--color-text-muted)' }}>
+                                    No live alerts right now.
+                                </div>
+                            )}
 
                         </div>
                     </div>
@@ -212,7 +250,7 @@ const Dashboard = () => {
             </div>
 
             {/* Calendar Section (Screen 4) */}
-            <FarmingCalendar compact={true} />
+            <FarmingCalendar compact={true} onOpenCalendar={() => navigate('/farm-management/calendar')} />
 
         </div>
     );
@@ -242,6 +280,19 @@ const CropRow = ({ name, status, statusColor, planted, icon: Icon, iconBg, iconC
             </span>
         </div>
     );
+};
+
+const getCropIcon = (name = '') => {
+    const normalized = name.toLowerCase();
+    if (normalized.includes('wheat') || normalized.includes('गेह')) return Wheat;
+    if (normalized.includes('mustard') || normalized.includes('सरसों')) return Flower2;
+    return Sprout;
+};
+
+const getAlertIcon = (iconType = '') => {
+    if (iconType === 'weather') return AlertTriangle;
+    if (iconType === 'bug') return Bug;
+    return Bell;
 };
 
 const PriceRow = ({ crop, price, trend, trendDir, isLast }) => (

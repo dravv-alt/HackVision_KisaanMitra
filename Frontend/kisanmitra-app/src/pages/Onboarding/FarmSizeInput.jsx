@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOnboarding } from '../../context/OnboardingContext';
+import BackButton from '../../components/BackButton';
 
 const FarmSizeInput = () => {
     const navigate = useNavigate();
@@ -33,9 +34,11 @@ const FarmSizeInput = () => {
             <div className="layout-container flex h-full grow flex-col items-center justify-center p-4 sm:p-8">
                 <div className="relative w-full max-w-[440px] h-[85vh] max-h-[840px] flex flex-col bg-[#FAF9F6] dark:bg-[#232623] rounded-[32px] shadow-2xl border-[6px] border-white dark:border-[#222] overflow-hidden">
                     <header className="flex items-center justify-between px-6 py-5 z-10">
-                        <button aria-label="Menu" className="size-10 flex items-center justify-center rounded-full text-[#657A69]/60 cursor-not-allowed hover:bg-transparent" disabled>
-                            <span className="material-symbols-outlined" style={{ fontSize: '28px' }}>menu</span>
-                        </button>
+                        <BackButton
+                            fallbackTo="/onboarding/soil"
+                            ariaLabel="Back"
+                            className="size-10 text-[#657A69]/80 hover:bg-black/5 dark:hover:bg-white/5"
+                        />
                         <div className="flex items-center gap-2 select-none">
                             <span className="material-symbols-outlined text-[#85A38B] dark:text-[#9AB8A0]">agriculture</span>
                             <h2 className="text-[#1E281F] dark:text-white text-lg font-bold tracking-tight">KisanMitra</h2>

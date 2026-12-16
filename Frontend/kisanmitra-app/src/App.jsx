@@ -7,6 +7,7 @@ import PlanningStage from './pages/PlanningStage';
 import FarmingStage from './pages/FarmingStage';
 import PostHarvestStage from './pages/PostHarvestStage';
 import CollaborativeFarming from './pages/CollaborativeFarming';
+import CollaborativeCreatePool from './pages/CollaborativeCreatePool';
 import Inventory from './pages/Inventory';
 import GovernmentSchemes from './pages/GovernmentSchemes';
 
@@ -66,6 +67,7 @@ function App() {
               <Route path="farm-management/farming" element={<FarmingStage />} />
               <Route path="farm-management/post-harvest" element={<PostHarvestStage />} />
               <Route path="collaborative" element={<CollaborativeFarming />} />
+              <Route path="collaborative/create-pool" element={<CollaborativeCreatePool />} />
               <Route path="inventory" element={<Inventory />} />
               <Route path="finance" element={<Finance />} />
               <Route path="schemes" element={<GovernmentSchemes />} />

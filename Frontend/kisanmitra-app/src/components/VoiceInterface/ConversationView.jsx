@@ -1,15 +1,15 @@
 import React, { useEffect, useRef } from 'react';
-import { Mic } from 'lucide-react';
 import CropCard from './cards/CropCard';
 import MarketPriceCard from './cards/MarketPriceCard';
 import SchemeCard from './cards/SchemeCard';
 import ConfirmationCard from './cards/ConfirmationCard';
 import FinanceCard from './cards/FinanceCard';
+import StockCard from './cards/StockCard';
 import ContextIndicator from './ContextIndicator';
 import AudioPlayer from './AudioPlayer';
 import TranscriptBox from './TranscriptBox';
 
-const ConversationView = ({ messages, onMicClick }) => {
+const ConversationView = ({ messages, onQuickReply }) => {
     const chatEndRef = useRef(null);
 
     const scrollToBottom = () => {
@@ -20,26 +20,71 @@ const ConversationView = ({ messages, onMicClick }) => {
         scrollToBottom();
     }, [messages]);
 
-    const renderCard = (cardData) => {
-        if (!cardData) return null;
-        switch (cardData.type) {
+    const renderCard = (card, idx = 0) => {
+        if (!card) return null;
+        const cardType = card.card_type || card.type;
+        const details = card.details || card.data || {};
+
+        switch (cardType) {
+            case 'crop':
             case 'cropRecommendation':
-                return <CropCard {...cardData.data} />;
+                return (
+                    <CropCard
+                        key={idx}
+                        data={{
+                            name: details.crop_name || details.name || card.title,
+                            water: details.water || 'Moderate',
+                            duration: details.duration || '110-130 days',
+                            expected: details.profit_level ? `${details.profit_level} profit` : (details.expected || 'High'),
+                            risk: (details.risks && details.risks[0]) || details.risk || 'Low',
+                        }}
+                    />
+                );
+            case 'market':
             case 'marketPrice':
-                return <MarketPriceCard {...cardData.data} />;
+                return (
+                    <MarketPriceCard
+                        key={idx}
+                        crop={details.crop_name || details.crop || card.title}
+                        price={details.price !== undefined ? `₹${details.price}` : 'N/A'}
+                        trend={details.trend}
+                        trendValue={details.trend_hindi || ''}
+                        trendDir={details.trend === 'rising' ? 'up' : details.trend === 'falling' ? 'down' : 'flat'}
+                        lastUpdated={details.market_name || details.lastUpdated || 'Today'}
+                    />
+                );
+            case 'scheme':
             case 'governmentScheme':
-                return <SchemeCard {...cardData.data} />;
+                return (
+                    <SchemeCard
+                        key={idx}
+                        title={details.scheme_name || details.title || card.title}
+                        benefitAmount={details.eligible ? 'Eligible' : (details.benefitAmount || 'Check Rules')}
+                        description={(details.reasons && details.reasons[0]) || card.summary || details.description || ''}
+                        isTopRecommendation={Boolean(details.eligible)}
+                    />
+                );
             case 'financialInsight':
-                return <FinanceCard {...cardData.data} />;
+                return <FinanceCard key={idx} {...details} />;
+            case 'stockUpdate':
+                return <StockCard key={idx} {...details} />;
             case 'confirmation':
-                return <ConfirmationCard {...cardData.data} />;
+                return (
+                    <ConfirmationCard
+                        key={idx}
+                        question={details.question || card.summary || 'Confirm action?'}
+                        details={details.items || details.details || []}
+                        onConfirm={() => onQuickReply?.('Yes')}
+                        onCancel={() => onQuickReply?.('No')}
+                    />
+                );
             default:
                 return null;
         }
     };
 
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', height: '100%', overflow: 'hidden' }}>
 
             {/* Chat Area - Flexible Height */}
             <div className="chat-area">
@@ -62,15 +107,22 @@ const ConversationView = ({ messages, onMicClick }) => {
                         <div className={`message-bubble ${msg.type === 'user' ? 'message-user' : 'message-ai'}`}>
 
                             {/* Text Content */}
-                            {msg.text && <div style={{ marginBottom: (msg.cardData || msg.audio) ? '12px' : '0' }}>{msg.text}</div>}
+                            {msg.text && <div style={{ marginBottom: (msg.cards?.length || msg.cardData || msg.audio) ? '12px' : '0' }}>{msg.text}</div>}
 
-                            {/* Render Card if present */}
-                            {msg.cardData && renderCard(msg.cardData)}
+                            {/* Render Cards if present */}
+                            {Array.isArray(msg.cards) && msg.cards.map((card, cIdx) => renderCard(card, cIdx))}
+                            {!msg.cards?.length && msg.cardData && renderCard(msg.cardData)}
 
                             {/* Audio Player & Transcript (for AI) */}
                             {msg.type === 'ai' && (
                                 <>
-                                    {msg.audio && <AudioPlayer duration={msg.audio.duration} transcript={msg.audio.transcript} />}
+                                    {msg.audio?.audioBase64 && (
+                                        <AudioPlayer
+                                            duration={msg.audio.duration}
+                                            transcript={msg.audio.transcript}
+                                            audioBase64={msg.audio.audioBase64}
+                                        />
+                                    )}
                                     {msg.transcript && <TranscriptBox text={msg.transcript} />}
                                 </>
                             )}
@@ -89,18 +141,6 @@ const ConversationView = ({ messages, onMicClick }) => {
                     </div>
                 ))}
                 <div ref={chatEndRef} />
-            </div>
-
-            {/* Input Bar - Fixed Bottom */}
-            <div className="input-bar">
-                <input
-                    type="text"
-                    placeholder="Type or speak..."
-                    className="text-input"
-                />
-                <button className="mic-btn-small" onClick={onMicClick}>
-                    <Mic size={24} />
-                </button>
             </div>
         </div>
     );

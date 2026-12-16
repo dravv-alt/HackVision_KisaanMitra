@@ -2,14 +2,49 @@ import React from 'react';
 import { TrendingDown, PieChart } from 'lucide-react';
 import '../styles/voice-interface.css';
 
-const FinanceCard = ({ month, totalExpense, categories }) => {
+const FinanceCard = ({
+    month,
+    totalExpense,
+    categories,
+    formatted_income,
+    formatted_expense,
+    formatted_profit,
+    total_income,
+    total_expense,
+    net_profit,
+    top_expenses,
+}) => {
+    const resolvedExpense =
+        totalExpense ?? formatted_expense ?? (total_expense !== undefined ? `₹${Number(total_expense).toLocaleString()}` : '₹0');
+    const resolvedIncome =
+        formatted_income ?? (total_income !== undefined ? `₹${Number(total_income).toLocaleString()}` : null);
+    const resolvedProfit =
+        formatted_profit ?? (net_profit !== undefined ? `₹${Number(net_profit).toLocaleString()}` : null);
+    const resolvedCategories = (categories || top_expenses || []).map((cat) => ({
+        name: cat.name || cat.category || 'Other',
+        amount: cat.amount !== undefined ? (typeof cat.amount === 'number' ? `₹${cat.amount.toLocaleString()}` : cat.amount) : '₹0',
+    }));
+
     return (
         <div className="voice-card">
             {/* Header */}
             <div className="voice-card-header">
                 <span style={{ fontSize: '24px' }}>📊</span>
-                <span className="voice-card-title">Expense Report - {month}</span>
+                <span className="voice-card-title">{month ? `Expense Report - ${month}` : 'Financial Overview'}</span>
             </div>
+
+            {resolvedIncome !== null && resolvedProfit !== null && (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '12px' }}>
+                    <div style={{ padding: '10px 12px', backgroundColor: '#E8F5E9', borderRadius: '10px' }}>
+                        <div style={{ fontSize: '0.72rem', color: '#2E7D32', fontWeight: 'bold' }}>INCOME</div>
+                        <div style={{ fontSize: '1.1rem', fontWeight: '800', color: '#1B5E20' }}>{resolvedIncome}</div>
+                    </div>
+                    <div style={{ padding: '10px 12px', backgroundColor: '#FDFCF6', borderRadius: '10px', border: '1px solid #E6DCC8' }}>
+                        <div style={{ fontSize: '0.72rem', color: '#6B6358', fontWeight: 'bold' }}>NET PROFIT</div>
+                        <div style={{ fontSize: '1.1rem', fontWeight: '800', color: '#423E37' }}>{resolvedProfit}</div>
+                    </div>
+                </div>
+            )}
 
             {/* Total Expense */}
             <div style={{
@@ -24,7 +59,7 @@ const FinanceCard = ({ month, totalExpense, categories }) => {
             }}>
                 <div>
                     <div style={{ fontSize: '0.85rem', color: '#6B6358', marginBottom: '4px', fontWeight: 'bold' }}>TOTAL SPENT</div>
-                    <div style={{ fontSize: '1.75rem', fontWeight: '900', color: '#D9724C' }}>{totalExpense}</div>
+                    <div style={{ fontSize: '1.75rem', fontWeight: '900', color: '#D9724C' }}>{resolvedExpense}</div>
                 </div>
                 <div style={{
                     padding: '8px',
@@ -37,21 +72,23 @@ const FinanceCard = ({ month, totalExpense, categories }) => {
             </div>
 
             {/* Breakdown */}
-            <div style={{ marginBottom: '8px' }}>
-                <div style={{ fontSize: '0.9rem', color: '#6B6358', fontWeight: 'bold', marginBottom: '8px' }}>Top Categories</div>
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    {categories.map((cat, idx) => (
-                        <div key={idx} style={{
-                            display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                            padding: '8px 12px', backgroundColor: '#FDFCF6', borderRadius: '8px',
-                            border: '1px solid #E6DCC8'
-                        }}>
-                            <span style={{ fontSize: '0.9rem', color: '#423E37' }}>{cat.name}</span>
-                            <span style={{ fontSize: '0.9rem', fontWeight: 'bold', color: '#423E37' }}>{cat.amount}</span>
-                        </div>
-                    ))}
+            {resolvedCategories.length > 0 && (
+                <div style={{ marginBottom: '8px' }}>
+                    <div style={{ fontSize: '0.9rem', color: '#6B6358', fontWeight: 'bold', marginBottom: '8px' }}>Top Categories</div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        {resolvedCategories.map((cat, idx) => (
+                            <div key={idx} style={{
+                                display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+                                padding: '8px 12px', backgroundColor: '#FDFCF6', borderRadius: '8px',
+                                border: '1px solid #E6DCC8'
+                            }}>
+                                <span style={{ fontSize: '0.9rem', color: '#423E37' }}>{cat.name}</span>
+                                <span style={{ fontSize: '0.9rem', fontWeight: 'bold', color: '#423E37' }}>{cat.amount}</span>
+                            </div>
+                        ))}
+                    </div>
                 </div>
-            </div>
+            )}
 
             {/* Footer Action */}
             <div style={{

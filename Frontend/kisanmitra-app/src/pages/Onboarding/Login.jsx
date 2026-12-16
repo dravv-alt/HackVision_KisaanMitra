@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import BackButton from '../../components/BackButton';
 
 const Login = () => {
     const navigate = useNavigate();
@@ -169,6 +170,11 @@ const Login = () => {
         }
     };
 
+    const handleContinueAsGuest = () => {
+        localStorage.setItem('kisanmitra_guest_session', 'true');
+        navigate('/dashboard');
+    };
+
     return (
         <div className="bg-[#F2EEE5] dark:bg-[#21211F] font-['Manrope'] text-[#2D332F] dark:text-[#E0DDD5] min-h-screen flex flex-col transition-colors duration-200">
             <div className="relative flex flex-col min-h-screen w-full overflow-x-hidden">
@@ -181,9 +187,11 @@ const Login = () => {
                 <div className="z-10 flex flex-col flex-grow items-center justify-center p-4 sm:p-6 md:p-8">
                     <div className="w-full max-w-[480px] bg-[#FDFBF7] dark:bg-[#2E2D29] rounded-2xl shadow-xl overflow-hidden flex flex-col min-h-[600px] border border-[#E3DED1] dark:border-[#3E3C36]">
                         <header className="flex items-center justify-between px-6 py-5 border-b border-[#E3DED1] dark:border-[#3E3C36]">
-                            <button aria-label="Menu disabled" className="text-[#7A8279] cursor-not-allowed opacity-50">
-                                <span className="material-symbols-outlined text-3xl">menu</span>
-                            </button>
+                            <BackButton
+                                fallbackTo="/"
+                                ariaLabel="Back to landing"
+                                className="size-10 text-[#7A8279] hover:bg-black/5 dark:hover:bg-white/5"
+                            />
                             <div className="flex items-center gap-2">
                                 <div className="size-8 text-[#99B898] flex items-center justify-center">
                                     <span className="material-symbols-outlined text-4xl fill-1">agriculture</span>
@@ -267,6 +275,7 @@ const Login = () => {
                                     <div className="flex justify-center mt-2">
                                         <button 
                                             type="button"
+                                            onClick={handleContinueAsGuest}
                                             className="text-[#7A8279] dark:text-gray-400 text-base font-medium underline underline-offset-4 hover:text-[#99B898] dark:hover:text-white transition-colors"
                                         >
                                             Continue as Guest

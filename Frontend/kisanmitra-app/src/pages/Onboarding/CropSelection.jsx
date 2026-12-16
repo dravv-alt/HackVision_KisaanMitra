@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOnboarding } from '../../context/OnboardingContext';
+import BackButton from '../../components/BackButton';
 
 const CropSelection = () => {
     const navigate = useNavigate();
@@ -36,9 +37,11 @@ const CropSelection = () => {
                         </div>
                         <h2 className="text-xl font-bold leading-tight tracking-tight">KisanMitra</h2>
                     </div>
-                    <button aria-label="Menu" className="flex items-center justify-center size-10 rounded-lg bg-[#84A98C]/10 dark:bg-gray-800 text-[#2F3E32] dark:text-gray-200 cursor-not-allowed opacity-70" disabled>
-                        <span className="material-symbols-outlined">menu</span>
-                    </button>
+                    <BackButton
+                        fallbackTo="/onboarding/size"
+                        ariaLabel="Back"
+                        className="size-10 text-[#2F3E32] dark:text-gray-200 hover:bg-black/5 dark:hover:bg-white/5"
+                    />
                 </div>
             </header>
             <main className="flex-1 w-full max-w-[1200px] mx-auto px-4 md:px-10 py-8 relative">

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOnboarding } from '../../context/OnboardingContext';
+import BackButton from '../../components/BackButton';
 
 const LocationSetup = () => {
     const navigate = useNavigate();
@@ -28,9 +29,11 @@ const LocationSetup = () => {
                         </div>
                         <h2 className="text-[#3C3830] dark:text-[#E8F3E7] text-xl font-bold tracking-tight">KisanMitra</h2>
                     </div>
-                    <button aria-label="Menu disabled" className="flex items-center justify-center text-[#8D7B68] opacity-50 cursor-not-allowed">
-                        <span className="material-symbols-outlined text-3xl">menu</span>
-                    </button>
+                    <BackButton
+                        fallbackTo="/onboarding/language"
+                        ariaLabel="Back"
+                        className="size-10 text-[#8D7B68] hover:bg-black/5 dark:hover:bg-white/5"
+                    />
                 </div>
             </div>
             <main className="flex-grow flex flex-col items-center px-4 py-6 w-full">
