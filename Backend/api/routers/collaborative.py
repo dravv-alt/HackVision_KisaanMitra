@@ -6,7 +6,8 @@ from pydantic import BaseModel
 from Backend.api.dependencies import get_current_user, get_db_client
 from Backend.Collaborative_Farming.service import CollaborativeFarmingService
 from Backend.Collaborative_Farming.models import CollaborativeOutput, EquipmentListing, RentalRequest, LandPoolRequest
-from Backend.Collaborative_Farming.constants import EquipmentType, PaymentMethod, PoolRequestType
+from Backend.Collaborative_Farming.constants import EquipmentType, PaymentMethod, PoolRequestType, PoolStage
+from Backend.state_machine import InvalidTransitionError
 
 router = APIRouter()
 
@@ -30,6 +31,20 @@ class LandPoolCreate(BaseModel):
     req_type: PoolRequestType
     land_size: float
     crop_pref: Optional[str] = None
+
+
+class PoolStageAdvance(BaseModel):
+    next_stage: PoolStage
+
+
+def _handle_service_error(err: Exception) -> None:
+    if isinstance(err, InvalidTransitionError):
+        raise HTTPException(status_code=409, detail=str(err))
+    if isinstance(err, ValueError):
+        msg = str(err)
+        code = 404 if "not found" in msg.lower() else 400
+        raise HTTPException(status_code=code, detail=msg)
+    raise HTTPException(status_code=500, detail=str(err))
 
 
 @router.get("/collaborative/marketplace", response_model=CollaborativeOutput)
@@ -92,7 +107,7 @@ async def request_rental(
             payment_method=data.payment_method
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        _handle_service_error(e)
 
 @router.post("/collaborative/land-pool", response_model=LandPoolRequest)
 async def create_land_pool(
@@ -112,4 +127,117 @@ async def create_land_pool(
             crop_pref=data.crop_pref
         )
     except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+        _handle_service_error(e)
+
+
+@router.post("/collaborative/rental/{rental_id}/approve", response_model=RentalRequest)
+async def approve_rental(
+    rental_id: str,
+    db_client = Depends(get_db_client),
+    current_user = Depends(get_current_user)
+):
+    """Owner approves a requested equipment rental."""
+    try:
+        service = CollaborativeFarmingService(db_client=db_client)
+        return service.approve_rental(current_user["id"], rental_id)
+    except Exception as e:
+        _handle_service_error(e)
+
+
+@router.post("/collaborative/rental/{rental_id}/reject", response_model=RentalRequest)
+async def reject_rental(
+    rental_id: str,
+    db_client = Depends(get_db_client),
+    current_user = Depends(get_current_user)
+):
+    """Owner rejects a requested equipment rental."""
+    try:
+        service = CollaborativeFarmingService(db_client=db_client)
+        return service.reject_rental(current_user["id"], rental_id)
+    except Exception as e:
+        _handle_service_error(e)
+
+
+@router.post("/collaborative/rental/{rental_id}/start", response_model=RentalRequest)
+async def start_rental(
+    rental_id: str,
+    db_client = Depends(get_db_client),
+    current_user = Depends(get_current_user)
+):
+    """Mark an approved rental as ongoing."""
+    try:
+        service = CollaborativeFarmingService(db_client=db_client)
+        return service.start_rental(rental_id, actor_id=current_user["id"])
+    except Exception as e:
+        _handle_service_error(e)
+
+
+@router.post("/collaborative/rental/{rental_id}/complete", response_model=RentalRequest)
+async def complete_rental(
+    rental_id: str,
+    db_client = Depends(get_db_client),
+    current_user = Depends(get_current_user)
+):
+    """Complete an ongoing rental and release equipment availability."""
+    try:
+        service = CollaborativeFarmingService(db_client=db_client)
+        return service.complete_rental(rental_id, actor_id=current_user["id"])
+    except Exception as e:
+        _handle_service_error(e)
+
+
+@router.post("/collaborative/rental/{rental_id}/cancel", response_model=RentalRequest)
+async def cancel_rental(
+    rental_id: str,
+    db_client = Depends(get_db_client),
+    current_user = Depends(get_current_user)
+):
+    """Cancel a requested or approved rental."""
+    try:
+        service = CollaborativeFarmingService(db_client=db_client)
+        return service.cancel_rental(current_user["id"], rental_id)
+    except Exception as e:
+        _handle_service_error(e)
+
+
+@router.post("/collaborative/land-pool/{request_id}/join", response_model=LandPoolRequest)
+async def join_land_pool(
+    request_id: str,
+    db_client = Depends(get_db_client),
+    current_user = Depends(get_current_user)
+):
+    """Join an existing open land pool."""
+    try:
+        service = CollaborativeFarmingService(db_client=db_client)
+        return service.join_land_pool(current_user["id"], request_id)
+    except Exception as e:
+        _handle_service_error(e)
+
+
+@router.post("/collaborative/land-pool/{request_id}/advance-stage", response_model=LandPoolRequest)
+async def advance_land_pool_stage(
+    request_id: str,
+    data: PoolStageAdvance,
+    db_client = Depends(get_db_client),
+    current_user = Depends(get_current_user)
+):
+    """Advance an open or matched land pool to its next stage."""
+    try:
+        service = CollaborativeFarmingService(db_client=db_client)
+        return service.advance_land_pool_stage(request_id, data.next_stage, actor_id=current_user["id"])
+    except Exception as e:
+        _handle_service_error(e)
+
+
+@router.post("/collaborative/land-pool/{request_id}/close", response_model=LandPoolRequest)
+async def close_land_pool(
+    request_id: str,
+    db_client = Depends(get_db_client),
+    current_user = Depends(get_current_user)
+):
+    """Close an open or matched land pool."""
+    try:
+        service = CollaborativeFarmingService(db_client=db_client)
+        return service.close_land_pool(request_id, current_user["id"])
+    except Exception as e:
+        _handle_service_error(e)

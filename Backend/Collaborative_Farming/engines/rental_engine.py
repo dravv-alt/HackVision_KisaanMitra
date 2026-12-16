@@ -9,6 +9,17 @@ import uuid
 from ..models import RentalRequest, EquipmentListing
 from ..constants import RentalStatus, ListingStatus, PaymentMethod
 from ..repositories import RentalRepo, EquipmentRepo
+from Backend.state_machine import TransitionTable
+
+
+RENTAL_TRANSITIONS = TransitionTable(
+    allowed={
+        RentalStatus.REQUESTED: {RentalStatus.APPROVED, RentalStatus.REJECTED, RentalStatus.CANCELLED},
+        RentalStatus.APPROVED: {RentalStatus.ONGOING, RentalStatus.CANCELLED},
+        RentalStatus.ONGOING: {RentalStatus.COMPLETED},
+    },
+    terminal={RentalStatus.REJECTED, RentalStatus.CANCELLED, RentalStatus.COMPLETED},
+)
 
 
 class RentalEngine:
@@ -39,7 +50,7 @@ class RentalEngine:
             raise ValueError("Requested dates are outside the equipment's availability range")
             
         # Calculate total amount
-        days = (end_date - start_date).days + 1
+        days = max(1, (end_date - start_date).days + 1)
         total_amount = days * listing.pricePerDay
         
         request = RentalRequest(
@@ -56,53 +67,57 @@ class RentalEngine:
         
         return self.rental_repo.create_rental_request(request)
 
-    def approve_request(self, owner_id: str, rental_id: str) -> RentalRequest:
-        """Approve a rental request and block the equipment"""
+    def _get_rental_or_raise(self, rental_id: str) -> RentalRequest:
         rental = self.rental_repo.get_rental(rental_id)
-        
         if not rental:
             raise ValueError("Rental request not found")
-            
+        return rental
+
+    def approve_request(self, owner_id: str, rental_id: str) -> RentalRequest:
+        """Approve a rental request and block the equipment"""
+        rental = self._get_rental_or_raise(rental_id)
         if rental.ownerFarmerId != owner_id:
             raise ValueError("Only the owner can approve this request")
-            
-        # Update rental status
+
+        RENTAL_TRANSITIONS.assert_valid(rental.status, RentalStatus.APPROVED, "rental")
         self.rental_repo.update_rental_status(rental_id, RentalStatus.APPROVED)
-        
-        # Block the listing
         self.equipment_repo.update_listing_status(rental.listingId, ListingStatus.BOOKED)
-        
-        return self.rental_repo.get_rental(rental_id)
+        return self._get_rental_or_raise(rental_id)
 
     def reject_request(self, owner_id: str, rental_id: str) -> RentalRequest:
         """Reject a rental request"""
-        rental = self.rental_repo.get_rental(rental_id)
-        
-        if not rental:
-            raise ValueError("Rental request not found")
-            
+        rental = self._get_rental_or_raise(rental_id)
         if rental.ownerFarmerId != owner_id:
             raise ValueError("Only the owner can reject this request")
-            
+
+        RENTAL_TRANSITIONS.assert_valid(rental.status, RentalStatus.REJECTED, "rental")
         self.rental_repo.update_rental_status(rental_id, RentalStatus.REJECTED)
-        return self.rental_repo.get_rental(rental_id)
+        return self._get_rental_or_raise(rental_id)
 
     def start_rental(self, rental_id: str) -> RentalRequest:
-        """Mark a rental as ongoing"""
+        """Mark an approved rental as ongoing"""
+        rental = self._get_rental_or_raise(rental_id)
+        RENTAL_TRANSITIONS.assert_valid(rental.status, RentalStatus.ONGOING, "rental")
         self.rental_repo.update_rental_status(rental_id, RentalStatus.ONGOING)
-        return self.rental_repo.get_rental(rental_id)
+        return self._get_rental_or_raise(rental_id)
 
     def complete_rental(self, rental_id: str) -> RentalRequest:
-        """Complete a rental and release the equipment"""
-        rental = self.rental_repo.get_rental(rental_id)
-        
-        if not rental:
-            raise ValueError("Rental request not found")
-            
-        # Update rental status
+        """Complete an ongoing rental and release the equipment"""
+        rental = self._get_rental_or_raise(rental_id)
+        RENTAL_TRANSITIONS.assert_valid(rental.status, RentalStatus.COMPLETED, "rental")
         self.rental_repo.update_rental_status(rental_id, RentalStatus.COMPLETED)
-        
-        # Release the listing
         self.equipment_repo.update_listing_status(rental.listingId, ListingStatus.AVAILABLE)
-        
-        return self.rental_repo.get_rental(rental_id)
+        return self._get_rental_or_raise(rental_id)
+
+    def cancel_rental(self, actor_id: str, rental_id: str) -> RentalRequest:
+        """Cancel a requested or approved rental and release equipment if booked."""
+        rental = self._get_rental_or_raise(rental_id)
+        if actor_id not in {rental.renterFarmerId, rental.ownerFarmerId}:
+            raise ValueError("Only renter or owner can cancel this rental")
+
+        RENTAL_TRANSITIONS.assert_valid(rental.status, RentalStatus.CANCELLED, "rental")
+        was_approved = rental.status == RentalStatus.APPROVED
+        self.rental_repo.update_rental_status(rental_id, RentalStatus.CANCELLED)
+        if was_approved:
+            self.equipment_repo.update_listing_status(rental.listingId, ListingStatus.AVAILABLE)
+        return self._get_rental_or_raise(rental_id)

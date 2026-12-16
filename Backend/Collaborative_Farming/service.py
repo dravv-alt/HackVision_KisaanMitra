@@ -6,8 +6,8 @@ from typing import Optional, List, Dict
 from datetime import datetime
 
 from .repositories import (
-    FarmerRepo, EquipmentRepo, RentalRepo, 
-    LandPoolRepo, ResidueRepo, AlertRepo, AuditRepo
+    create_farmer_repo, create_equipment_repo, create_rental_repo,
+    create_land_pool_repo, create_residue_repo, create_alert_repo, create_audit_repo
 )
 from .engines import (
     EquipmentEngine, RentalEngine, LandPoolEngine, 
@@ -21,14 +21,14 @@ class CollaborativeFarmingService:
     """Main service providing orchestration for all collaborative farming features"""
     
     def __init__(self, db_client=None):
-        # Repositories
-        self.farmer_repo = FarmerRepo(db_client)
-        self.equipment_repo = EquipmentRepo(db_client)
-        self.rental_repo = RentalRepo(db_client)
-        self.land_pool_repo = LandPoolRepo(db_client)
-        self.residue_repo = ResidueRepo(db_client)
-        self.alert_repo = AlertRepo(db_client)
-        self.audit_repo = AuditRepo(db_client)
+        # Repositories (using factory functions for MongoDB integration)
+        self.farmer_repo = create_farmer_repo(db_client)
+        self.equipment_repo = create_equipment_repo(db_client)
+        self.rental_repo = create_rental_repo(db_client)
+        self.land_pool_repo = create_land_pool_repo(db_client)
+        self.residue_repo = create_residue_repo(db_client)
+        self.alert_repo = create_alert_repo(db_client)
+        self.audit_repo = create_audit_repo(db_client)
         
         # Engines
         self.equipment_engine = EquipmentEngine(self.equipment_repo)
@@ -44,12 +44,15 @@ class CollaborativeFarmingService:
         
         # 1. Discover Equipment
         equipment = self.equipment_engine.list_available_equipment(
-            district=filters.get("district", farmer.district),
+            district=filters.get("district"),
             equipment_type=filters.get("equipmentType")
         )
         
         # 2. Open Land Pooling Requests
-        pools = self.land_pool_engine.find_matching_requests(farmer)
+        pools = self.land_pool_engine.find_matching_requests(
+            farmer,
+            district=filters.get("district"),
+        )
         
         # 3. Farmer's own rentals
         rentals = self.rental_repo.list_rentals_by_farmer(farmer_id)
@@ -119,6 +122,30 @@ class CollaborativeFarmingService:
         self.audit_repo.log(owner_id, "approve_rental", {"rental_id": rental_id})
         return rental
 
+    def reject_rental(self, owner_id: str, rental_id: str):
+        """Owner rejects a rental request"""
+        rental = self.rental_engine.reject_request(owner_id, rental_id)
+        self.audit_repo.log(owner_id, "reject_rental", {"rental_id": rental_id})
+        return rental
+
+    def start_rental(self, rental_id: str, actor_id: str = "F001"):
+        """Start an approved rental"""
+        rental = self.rental_engine.start_rental(rental_id)
+        self.audit_repo.log(actor_id, "start_rental", {"rental_id": rental_id})
+        return rental
+
+    def complete_rental(self, rental_id: str, actor_id: str = "F001"):
+        """Complete an ongoing rental"""
+        rental = self.rental_engine.complete_rental(rental_id)
+        self.audit_repo.log(actor_id, "complete_rental", {"rental_id": rental_id})
+        return rental
+
+    def cancel_rental(self, actor_id: str, rental_id: str):
+        """Cancel a rental request"""
+        rental = self.rental_engine.cancel_rental(actor_id, rental_id)
+        self.audit_repo.log(actor_id, "cancel_rental", {"rental_id": rental_id})
+        return rental
+
     def create_land_pool_request(
         self, 
         farmer_id: str, 
@@ -139,4 +166,16 @@ class CollaborativeFarmingService:
         """Farmer joins an existing land pool"""
         req = self.land_pool_engine.join_pool(request_id, farmer_id)
         self.audit_repo.log(farmer_id, "join_pool", {"request_id": request_id})
+        return req
+
+    def advance_land_pool_stage(self, request_id: str, next_stage, actor_id: str = "F001"):
+        """Advance a land pool's workflow stage"""
+        req = self.land_pool_engine.advance_stage(request_id, next_stage)
+        self.audit_repo.log(actor_id, "advance_pool_stage", {"request_id": request_id, "stage": req.currentStage.value})
+        return req
+
+    def close_land_pool(self, request_id: str, actor_id: str):
+        """Close a land pool"""
+        req = self.land_pool_engine.close_pool(request_id, actor_id)
+        self.audit_repo.log(actor_id, "close_pool", {"request_id": request_id})
         return req

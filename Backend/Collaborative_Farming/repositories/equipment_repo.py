@@ -1,169 +1,314 @@
 """
 Equipment Repository for Collaborative Farming
+MongoDB-integrated with async support and sync legacy wrapper
 """
 
-from typing import List, Dict, Optional
-from datetime import datetime, timedelta
-import uuid
+from typing import List, Dict, Optional, Any
+from datetime import datetime
 from bson import ObjectId
 
 from ..models import EquipmentListing
 from ..constants import EquipmentType, ListingStatus
 
+try:
+    from Backend.database.utils import normalize_id, clean_mongo_doc
+except ImportError:
+    from database.utils import normalize_id, clean_mongo_doc
+
 
 class EquipmentRepo:
+    """Async MongoDB Equipment Repository"""
+    
+    _db = None
+    
+    @classmethod
+    def set_database(cls, db):
+        cls._db = db
+    
+    @property
+    def collection(self):
+        if self._db is None:
+            raise RuntimeError("Database not set. Call EquipmentRepo.set_database(db) first.")
+        return self._db.equipment_listings
+    
+    def _map_doc_to_listing(self, doc: Dict[str, Any]) -> EquipmentListing:
+        """Map MongoDB document to EquipmentListing model"""
+        if not doc:
+            return None
+        
+        doc = clean_mongo_doc(doc)
+        loc = doc.get("location") if isinstance(doc.get("location"), dict) else {}
+        avail = doc.get("availability") if isinstance(doc.get("availability"), list) and doc.get("availability") else []
+        first_slot = avail[0] if avail and isinstance(avail[0], dict) else {}
+
+        raw_eq = str(doc.get("equipmentType", "tractor")).strip().lower()
+        try:
+            equipment_type = EquipmentType(raw_eq)
+        except ValueError:
+            equipment_type = EquipmentType.TRACTOR
+
+        raw_status = str(doc.get("status", "available")).strip().lower()
+        try:
+            status = ListingStatus(raw_status)
+        except ValueError:
+            status = ListingStatus.AVAILABLE
+
+        now = datetime.now()
+        return EquipmentListing(
+            listingId=str(doc.get("listingId") or doc.get("id") or doc.get("_id") or ""),
+            ownerFarmerId=doc.get("ownerFarmerId", ""),
+            equipmentType=equipment_type,
+            modelName=doc.get("modelName") or doc.get("equipmentName") or "Farm Equipment",
+            pricePerDay=float(doc.get("pricePerDay", 0)),
+            condition=doc.get("condition", "Good"),
+            hpRequired=doc.get("hpRequired"),
+            isVerified=doc.get("isVerified", True),
+            availableFrom=doc.get("availableFrom") or first_slot.get("startDate") or now,
+            availableTo=doc.get("availableTo") or first_slot.get("endDate") or now,
+            district=doc.get("district") or loc.get("district") or "",
+            pincode=doc.get("pincode") or loc.get("pincode") or "",
+            status=status,
+            createdAt=doc.get("createdAt") or now,
+            updatedAt=doc.get("updatedAt") or now
+        )
+    
+    async def create_listing(self, listing: EquipmentListing) -> EquipmentListing:
+        """Create a new equipment listing"""
+        doc = {
+            "listingId": listing.listingId,
+            "ownerFarmerId": listing.ownerFarmerId,
+            "equipmentType": listing.equipmentType.value if hasattr(listing.equipmentType, 'value') else listing.equipmentType,
+            "modelName": listing.modelName,
+            "pricePerDay": listing.pricePerDay,
+            "condition": listing.condition,
+            "hpRequired": listing.hpRequired,
+            "isVerified": listing.isVerified,
+            "availableFrom": listing.availableFrom,
+            "availableTo": listing.availableTo,
+            "district": listing.district,
+            "pincode": listing.pincode,
+            "status": listing.status.value if hasattr(listing.status, 'value') else listing.status,
+            "createdAt": datetime.now(),
+            "updatedAt": datetime.now()
+        }
+        await self.collection.insert_one(doc)
+        return listing
+    
+    async def get_listing(self, listing_id: str) -> Optional[EquipmentListing]:
+        """Fetch a specific listing"""
+        clauses = [{"listingId": listing_id}]
+        if ObjectId.is_valid(listing_id):
+            clauses.append({"_id": ObjectId(listing_id)})
+        doc = await self.collection.find_one({"$or": clauses})
+        return self._map_doc_to_listing(doc) if doc else None
+    
+    async def search_listings(self, filters: Dict) -> List[EquipmentListing]:
+        """Search and filter equipment listings"""
+        query = {}
+        
+        if "district" in filters and filters["district"]:
+            d = filters["district"]
+            query["$or"] = [{"district": d}, {"location.district": d}]
+        if "equipmentType" in filters and filters["equipmentType"]:
+            eq_type = filters["equipmentType"]
+            if hasattr(eq_type, 'value'):
+                eq_type = eq_type.value
+            query["equipmentType"] = {"$in": [str(eq_type).lower(), str(eq_type).upper()]}
+        if "status" in filters and filters["status"]:
+            st = filters["status"]
+            if hasattr(st, 'value'):
+                st = st.value
+            query["status"] = {"$in": [str(st).lower(), str(st).upper()]}
+            
+        cursor = self.collection.find(query)
+        results = []
+        async for doc in cursor:
+            results.append(self._map_doc_to_listing(doc))
+        return results
+    
+    async def update_listing_status(self, listing_id: str, status: ListingStatus) -> bool:
+        """Update listing status"""
+        clauses = [{"listingId": listing_id}]
+        if ObjectId.is_valid(listing_id):
+            clauses.append({"_id": ObjectId(listing_id)})
+        result = await self.collection.update_one(
+            {"$or": clauses},
+            {"$set": {
+                "status": status.value if hasattr(status, 'value') else status,
+                "updatedAt": datetime.now()
+            }}
+        )
+        return result.modified_count > 0
+
+
+class EquipmentRepoSync:
+    """Sync wrapper for legacy compatibility"""
+    
     def __init__(self, db_client=None):
         self.db_client = db_client
-        self._listings: Dict[str, EquipmentListing] = {}
-        self.seed_mock_listings_if_empty()
+        self._fallback: Dict[str, EquipmentListing] = {}
+    
+    def _get_collection(self):
+        if self.db_client:
+            return self.db_client.KisaanMitra.equipment_listings
+        return None
+    
+    def _map_doc_to_listing(self, doc: Dict[str, Any]) -> EquipmentListing:
+        """Map MongoDB document to EquipmentListing model"""
+        if not doc:
+            return None
+            
+        doc = clean_mongo_doc(doc)
+        loc = doc.get("location") if isinstance(doc.get("location"), dict) else {}
+        avail = doc.get("availability") if isinstance(doc.get("availability"), list) and doc.get("availability") else []
+        first_slot = avail[0] if avail and isinstance(avail[0], dict) else {}
 
+        raw_eq = str(doc.get("equipmentType", "tractor")).strip().lower()
+        try:
+            equipment_type = EquipmentType(raw_eq)
+        except ValueError:
+            equipment_type = EquipmentType.TRACTOR
+
+        raw_status = str(doc.get("status", "available")).strip().lower()
+        try:
+            status = ListingStatus(raw_status)
+        except ValueError:
+            status = ListingStatus.AVAILABLE
+
+        now = datetime.now()
+        return EquipmentListing(
+            listingId=str(doc.get("listingId") or doc.get("id") or doc.get("_id") or ""),
+            ownerFarmerId=doc.get("ownerFarmerId", ""),
+            equipmentType=equipment_type,
+            modelName=doc.get("modelName") or doc.get("equipmentName") or "Farm Equipment",
+            pricePerDay=float(doc.get("pricePerDay", 0)),
+            condition=doc.get("condition", "Good"),
+            hpRequired=doc.get("hpRequired"),
+            isVerified=doc.get("isVerified", True),
+            availableFrom=doc.get("availableFrom") or first_slot.get("startDate") or now,
+            availableTo=doc.get("availableTo") or first_slot.get("endDate") or now,
+            district=doc.get("district") or loc.get("district") or "",
+            pincode=doc.get("pincode") or loc.get("pincode") or "",
+            status=status,
+            createdAt=doc.get("createdAt") or now,
+            updatedAt=doc.get("updatedAt") or now
+        )
+    
     def create_listing(self, listing: EquipmentListing) -> EquipmentListing:
         """Create a new equipment listing"""
-        if self.db_client:
+        col = self._get_collection()
+        if col:
             try:
-                doc = listing.dict()
-                doc["_id"] = listing.listingId  # Use listingId as _id or generic
-                # Store Enums as strings
-                doc["equipmentType"] = listing.equipmentType.value
-                doc["status"] = listing.status.value
-                
-                self.db_client.kisanmitra.equipment_listings.insert_one(doc)
+                doc = {
+                    "listingId": listing.listingId,
+                    "ownerFarmerId": listing.ownerFarmerId,
+                    "equipmentType": listing.equipmentType.value if hasattr(listing.equipmentType, 'value') else listing.equipmentType,
+                    "modelName": listing.modelName,
+                    "pricePerDay": listing.pricePerDay,
+                    "condition": listing.condition,
+                    "hpRequired": listing.hpRequired,
+                    "isVerified": listing.isVerified,
+                    "availableFrom": listing.availableFrom,
+                    "availableTo": listing.availableTo,
+                    "district": listing.district,
+                    "pincode": listing.pincode,
+                    "status": listing.status.value if hasattr(listing.status, 'value') else listing.status,
+                    "createdAt": datetime.now(),
+                    "updatedAt": datetime.now()
+                }
+                col.insert_one(doc)
                 return listing
             except Exception as e:
                 print(f"DB Error create_listing: {e}")
 
-        # Fallback to in-memory
-        self._listings[listing.listingId] = listing
+        self._fallback[listing.listingId] = listing
         return listing
 
     def get_listing(self, listing_id: str) -> Optional[EquipmentListing]:
         """Fetch a specific listing"""
-        if self.db_client:
+        col = self._get_collection()
+        if col is not None:
             try:
-                doc = self.db_client.kisanmitra.equipment_listings.find_one({"_id": listing_id})
+                clauses = [{"listingId": listing_id}]
+                if ObjectId.is_valid(listing_id):
+                    clauses.append({"_id": ObjectId(listing_id)})
+                doc = col.find_one({"$or": clauses})
                 if doc:
                     return self._map_doc_to_listing(doc)
             except Exception as e:
-                pass
+                print(f"DB Error get_listing: {e}")
                 
-        return self._listings.get(listing_id)
+        return self._fallback.get(listing_id)
 
     def search_listings(self, filters: Dict) -> List[EquipmentListing]:
         """Search and filter equipment listings"""
-        if self.db_client:
+        col = self._get_collection()
+        if col is not None:
             try:
                 query = {}
-                if "district" in filters:
-                    query["district"] = filters["district"]
-                if "equipmentType" in filters:
-                    query["equipmentType"] = filters["equipmentType"]
-                if "status" in filters:
-                    query["status"] = filters["status"]
+                if "district" in filters and filters["district"]:
+                    d = filters["district"]
+                    query["$or"] = [{"district": d}, {"location.district": d}]
+                if "equipmentType" in filters and filters["equipmentType"]:
+                    eq_type = filters["equipmentType"]
+                    if hasattr(eq_type, 'value'):
+                        eq_type = eq_type.value
+                    query["equipmentType"] = {"$in": [str(eq_type).lower(), str(eq_type).upper()]}
+                if "status" in filters and filters["status"]:
+                    st = filters["status"]
+                    if hasattr(st, 'value'):
+                        st = st.value
+                    query["status"] = {"$in": [str(st).lower(), str(st).upper()]}
                 
-                cursor = self.db_client.kisanmitra.equipment_listings.find(query)
-                return [self._map_doc_to_listing(doc) for doc in cursor]
+                return [self._map_doc_to_listing(doc) for doc in col.find(query)]
             except Exception as e:
                 print(f"DB Error search_listings: {e}")
 
-        # Fallback to in-memory
-        results = list(self._listings.values())
+        results = list(self._fallback.values())
         
-        if "district" in filters:
+        if "district" in filters and filters["district"]:
             results = [r for r in results if r.district == filters["district"]]
-        
-        if "equipmentType" in filters:
+        if "equipmentType" in filters and filters["equipmentType"]:
             results = [r for r in results if r.equipmentType == filters["equipmentType"]]
-            
-        if "status" in filters:
+        if "status" in filters and filters["status"]:
             results = [r for r in results if r.status == filters["status"]]
             
         return results
 
-    def update_listing_status(self, listing_id: str, status: ListingStatus):
+    def update_listing_status(self, listing_id: str, status: ListingStatus) -> bool:
         """Update listing status"""
-        if self.db_client:
+        col = self._get_collection()
+        if col is not None:
             try:
-                self.db_client.kisanmitra.equipment_listings.update_one(
-                    {"_id": listing_id},
-                    {"$set": {"status": status.value, "updatedAt": datetime.now()}}
+                clauses = [{"listingId": listing_id}]
+                if ObjectId.is_valid(listing_id):
+                    clauses.append({"_id": ObjectId(listing_id)})
+                result = col.update_one(
+                    {"$or": clauses},
+                    {"$set": {
+                        "status": status.value if hasattr(status, 'value') else status,
+                        "updatedAt": datetime.now()
+                    }}
                 )
+                return result.modified_count > 0
             except Exception as e:
-                pass
+                print(f"DB Error update_listing_status: {e}")
 
-        if listing_id in self._listings:
-            self._listings[listing_id].status = status
-            self._listings[listing_id].updatedAt = datetime.now()
+        if listing_id in self._fallback:
+            self._fallback[listing_id].status = status
+            self._fallback[listing_id].updatedAt = datetime.now()
+            return True
+        return False
 
-    def _map_doc_to_listing(self, doc: Dict) -> EquipmentListing:
-        return EquipmentListing(
-            listingId=doc.get("listingId", str(doc.get("_id"))),
-            ownerFarmerId=doc.get("ownerFarmerId"),
-            equipmentType=EquipmentType(doc.get("equipmentType")),
-            modelName=doc.get("modelName"),
-            pricePerDay=doc.get("pricePerDay"),
-            condition=doc.get("condition"),
-            hpRequired=doc.get("hpRequired"),
-            isVerified=doc.get("isVerified"),
-            availableFrom=doc.get("availableFrom"),
-            availableTo=doc.get("availableTo"),
-            district=doc.get("district"),
-            pincode=doc.get("pincode"),
-            status=ListingStatus(doc.get("status")),
-            createdAt=doc.get("createdAt"),
-            updatedAt=doc.get("updatedAt")
-        )
 
-    def seed_mock_listings_if_empty(self):
-        """Seed mock listings if repository is empty"""
-        if self._listings:
-            return
-            
-        now = datetime.now()
-        
-        mock_data = [
-            EquipmentListing(
-                listingId=str(uuid.uuid4()),
-                ownerFarmerId="FARMER002",
-                equipmentType=EquipmentType.TRACTOR,
-                modelName="Mahindra 575 DI Tractor",
-                pricePerDay=800.0,
-                condition="Excellent",
-                hpRequired="45-50 HP",
-                isVerified=True,
-                availableFrom=now,
-                availableTo=now + timedelta(days=30),
-                district="Nashik",
-                pincode="422002",
-                status=ListingStatus.AVAILABLE
-            ),
-            EquipmentListing(
-                listingId=str(uuid.uuid4()),
-                ownerFarmerId="FARMER003",
-                equipmentType=EquipmentType.ROTAVATOR,
-                modelName="Maschio Gaspardo",
-                pricePerDay=800.0,
-                condition="Good",
-                hpRequired="35-40 HP",
-                isVerified=True,
-                availableFrom=now - timedelta(days=2),
-                availableTo=now + timedelta(days=15),
-                district="Nashik",
-                pincode="422001",
-                status=ListingStatus.AVAILABLE
-            ),
-            EquipmentListing(
-                listingId=str(uuid.uuid4()),
-                ownerFarmerId="FARMER004",
-                equipmentType=EquipmentType.SPRAYER,
-                modelName="John Deere Sprayer",
-                pricePerDay=500.0,
-                availableFrom=now,
-                availableTo=now + timedelta(days=10),
-                district="Pune",
-                pincode="411001",
-                status=ListingStatus.AVAILABLE
-            )
-        ]
-        
-        for listing in mock_data:
-            self._listings[listing.listingId] = listing
+def create_equipment_repo(db=None):
+    """Factory function for EquipmentRepo"""
+    if db is None:
+        return EquipmentRepoSync(None)
+    
+    # Check if async db (motor)
+    if 'AsyncIOMotor' in str(type(db)):
+        EquipmentRepo.set_database(db)
+        return EquipmentRepo()
+    else:
+        return EquipmentRepoSync(db)
