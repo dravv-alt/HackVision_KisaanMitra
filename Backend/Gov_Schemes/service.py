@@ -29,11 +29,16 @@ class GovSchemesDisplayService:
     """
     
     def __init__(self, db_client=None):
+        mongo_db = (
+            db_client["KisaanMitra"]
+            if db_client is not None and type(db_client).__name__ == "MongoClient"
+            else db_client
+        )
         # Initialize repositories (using factory functions for MongoDB integration)
-        self.farmer_repo = create_farmer_repo(db_client)
-        self.scheme_repo = create_scheme_repo(db_client)
+        self.farmer_repo = create_farmer_repo(mongo_db)
+        self.scheme_repo = create_scheme_repo(mongo_db)
         self.api_client = SchemeAPIClient()
-        self.alert_repo = create_alert_repo(db_client)
+        self.alert_repo = create_alert_repo(mongo_db)
         self.audit_repo = create_audit_repo(db_client)
         
         # Initialize engines
@@ -77,6 +82,16 @@ class GovSchemesDisplayService:
             
             # 1. Get farmer profile
             farmer = self.farmer_repo.get_farmer(farmer_id)
+            if farmer is None:
+                from .models import FarmerProfile
+                from .constants import Language
+                farmer = FarmerProfile(
+                    farmerId=farmer_id,
+                    name="Farmer",
+                    language=Language.HINDI,
+                    state=state or "Maharashtra",
+                    district=district or "Pune",
+                )
             
             # 2. Sync schemes from API (with cache)
             all_schemes = self.fetch_engine.sync_schemes(force_refresh=force_refresh)

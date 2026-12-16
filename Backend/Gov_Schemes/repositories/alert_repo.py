@@ -198,7 +198,8 @@ class AlertRepo:
 class AlertRepoSync:
     """Synchronous wrapper with mock data for backward compatibility"""
     
-    def __init__(self):
+    def __init__(self, db=None):
+        self.db = db
         self._mock_alerts: List[AlertRecord] = []
     
     def save_alert(self, alert: AlertRecord) -> AlertRecord:

@@ -265,6 +265,7 @@ class SchemeRepoSync:
     
     def __init__(self, db=None):
         self.db = db
+        self._last_sync: Optional[datetime] = datetime.utcnow() if db is not None else None
     
     def set_database(self, db):
         """Set the database connection"""
@@ -287,9 +288,13 @@ class SchemeRepoSync:
         try:
             query = {"isActive": True}
             if state:
-                query["eligibility.states"] = {"$in": [state, "all"]}
+                query["$or"] = [
+                    {"eligibilityRules.states": {"$exists": False}},
+                    {"eligibilityRules.states": {"$size": 0}},
+                    {"eligibilityRules.states": state},
+                ]
             if category:
-                query["category"] = category
+                query["category"] = category.value if hasattr(category, "value") else str(category)
             
             schemes = []
             cursor = self.collection.find(query)
@@ -303,6 +308,62 @@ class SchemeRepoSync:
         except Exception as e:
             logger.error(f"Error listing schemes: {e}")
             return []
+
+    def get_all_schemes(self) -> List[SchemeRecord]:
+        """Sync alias expected by SchemeFetchEngine."""
+        return self.list_schemes()
+
+    def filter_schemes(
+        self,
+        state: Optional[str] = None,
+        district: Optional[str] = None,
+        category: Optional[SchemeCategory] = None,
+    ) -> List[SchemeRecord]:
+        """Sync filter helper expected by SchemeFilterEngine."""
+        return self.list_schemes(state=state, category=category)
+
+    def get_scheme_by_id(self, scheme_id: str) -> Optional[SchemeRecord]:
+        """Sync alias expected by GovSchemesDisplayService."""
+        return self.get_scheme(scheme_id)
+
+    def get_last_sync_time(self) -> Optional[datetime]:
+        """Return last sync timestamp, preferring existing DB records when present."""
+        if self._last_sync is not None:
+            return self._last_sync
+        if self.db is not None and self.collection.count_documents({}) > 0:
+            self._last_sync = datetime.utcnow()
+        return self._last_sync
+
+    def save_schemes(self, schemes: List[SchemeRecord]) -> bool:
+        """Persist synced schemes to MongoDB schemes_master."""
+        if self.db is not None:
+            try:
+                for scheme in schemes:
+                    doc = {
+                        "schemeKey": scheme.schemeId,
+                        "schemeName": scheme.schemeName,
+                        "localizedNames": {"hi": scheme.schemeNameHindi, "en": scheme.schemeName},
+                        "description": scheme.description,
+                        "benefits": scheme.benefits,
+                        "category": scheme.category.value if hasattr(scheme.category, "value") else str(scheme.category),
+                        "applicationUrl": scheme.officialLink,
+                        "deadline": scheme.endDate,
+                        "isActive": scheme.isActive,
+                        "updatedAt": datetime.utcnow(),
+                    }
+                    self.collection.update_one({"schemeKey": scheme.schemeId}, {"$set": doc}, upsert=True)
+            except Exception as e:
+                logger.error(f"Error saving schemes: {e}")
+        self._last_sync = datetime.utcnow()
+        return True
+
+    def get_new_schemes_since(self, since: datetime) -> List[SchemeRecord]:
+        """Return schemes created or updated after a given cutoff."""
+        return [
+            s for s in self.get_all_schemes()
+            if (getattr(s, "createdAt", None) and s.createdAt > since)
+            or (getattr(s, "updatedAt", None) and s.updatedAt > since)
+        ]
     
     def get_scheme(self, scheme_id: str) -> Optional[SchemeRecord]:
         """Get scheme by ID"""

@@ -114,11 +114,10 @@ class FarmerRepoSync:
     def get_farmer(self, farmer_id: str) -> Optional[FarmerProfile]:
         """Get farmer profile from MongoDB"""
         try:
-            doc = self.collection.find_one({"farmerId": farmer_id})
-            if not doc:
-                if ObjectId.is_valid(farmer_id):
-                    doc = self.collection.find_one({"_id": ObjectId(farmer_id)})
-            
+            clauses = [{"_id": farmer_id}, {"farmerId": farmer_id}]
+            if ObjectId.is_valid(farmer_id):
+                clauses.append({"_id": ObjectId(farmer_id)})
+            doc = self.collection.find_one({"$or": clauses})
             return self._doc_to_model(doc) if doc else None
         except Exception as e:
             logger.error(f"Error getting farmer: {e}")
@@ -133,12 +132,12 @@ class FarmerRepoSync:
             loc = doc.get("location", {})
             return FarmerProfile(
                 farmerId=doc.get("farmerId", str(doc.get("_id", ""))),
-                name=doc.get("name", doc.get("fullName", "")),
+                name=doc.get("name", doc.get("fullName", "Farmer")),
                 phone=doc.get("phone", ""),
                 state=loc.get("state", doc.get("state", "")),
                 district=loc.get("district", doc.get("district", "")),
-                landArea=float(doc.get("landArea", doc.get("totalLandAcres", 0))),
-                annualIncome=float(doc.get("annualIncome", 0))
+                landArea=float(doc.get("landArea", doc.get("landSizeAcres", doc.get("totalLandAcres", 0))) or 0),
+                annualIncome=float(doc.get("annualIncome", 0) or 0)
             )
         except Exception as e:
             logger.error(f"Error converting farmer document: {e}")

@@ -29,13 +29,12 @@ class FarmerRepository:
             FarmerProfile if found, None otherwise
         """
         # Try Database first
-        if self.db_client:
+        if self.db_client is not None:
             try:
-                # Handle ObjectId validation
-                if ObjectId.is_valid(farmer_id):
-                    doc = self.db_client.KisaanMitra.farmers.find_one({"_id": ObjectId(farmer_id)})
-                    if doc:
-                        return self._map_doc_to_profile(doc)
+                query = {"_id": ObjectId(farmer_id)} if ObjectId.is_valid(farmer_id) else {"$or": [{"_id": farmer_id}, {"farmerId": farmer_id}]}
+                doc = self.db_client.KisaanMitra.farmers.find_one(query)
+                if doc:
+                    return self._map_doc_to_profile(doc)
             except Exception as e:
                 print(f"DB Fetch Error: {e}")
         
@@ -55,7 +54,7 @@ class FarmerRepository:
         try:
             # Map DB language code to Enum
             lang_code = doc.get("language", "en")
-            lang_map = {"hi": Language.HINDI, "mr": Language.MARATHI, "en": Language.ENGLISH}
+            lang_map = {"hi": Language.HINDI, "mr": Language.HINDI, "en": Language.ENGLISH}
             lang_enum = lang_map.get(lang_code, Language.ENGLISH)
         except ValueError:
             lang_enum = Language.ENGLISH
