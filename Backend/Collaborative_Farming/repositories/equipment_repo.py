@@ -149,7 +149,7 @@ class EquipmentRepoSync:
         self._fallback: Dict[str, EquipmentListing] = {}
     
     def _get_collection(self):
-        if self.db_client:
+        if self.db_client is not None:
             return self.db_client.KisaanMitra.equipment_listings
         return None
     
@@ -197,7 +197,7 @@ class EquipmentRepoSync:
     def create_listing(self, listing: EquipmentListing) -> EquipmentListing:
         """Create a new equipment listing"""
         col = self._get_collection()
-        if col:
+        if col is not None:
             try:
                 doc = {
                     "listingId": listing.listingId,

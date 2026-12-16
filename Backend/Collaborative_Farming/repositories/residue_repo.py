@@ -96,7 +96,7 @@ class ResidueRepoSync:
         self._fallback: Dict[str, ResidueListing] = {}
     
     def _get_collection(self):
-        if self.db_client:
+        if self.db_client is not None:
             return self.db_client.KisaanMitra.residue_listings
         return None
     
@@ -123,7 +123,7 @@ class ResidueRepoSync:
     def create_residue_listing(self, listing: ResidueListing) -> ResidueListing:
         """Create a new residue listing"""
         col = self._get_collection()
-        if col:
+        if col is not None:
             try:
                 doc = {
                     "residueId": listing.residueId,
@@ -148,7 +148,7 @@ class ResidueRepoSync:
     def list_open_residue(self, filters: Dict) -> List[ResidueListing]:
         """List open residue listings with filters"""
         col = self._get_collection()
-        if col:
+        if col is not None:
             try:
                 query = {"status": "OPEN"}
                 if "district" in filters:
@@ -166,7 +166,7 @@ class ResidueRepoSync:
     def get_residue(self, residue_id: str) -> Optional[ResidueListing]:
         """Fetch a specific residue listing"""
         col = self._get_collection()
-        if col:
+        if col is not None:
             try:
                 doc = col.find_one({"residueId": residue_id})
                 if doc:

@@ -100,7 +100,7 @@ class FarmerRepoSync:
         self._seed_fallback()
     
     def _get_collection(self):
-        if self.db_client:
+        if self.db_client is not None:
             return self.db_client.KisaanMitra.farmers
         return None
     
@@ -163,18 +163,15 @@ class FarmerRepoSync:
     def get_farmer(self, farmer_id: str) -> Optional[FarmerProfile]:
         """Fetch farmer profile or return fallback"""
         col = self._get_collection()
-        if col:
+        if col is not None:
             try:
-                # Try by farmerId
-                doc = col.find_one({"farmerId": farmer_id})
+                # Try by _id, farmerId, or ObjectId
+                query_clauses = [{"_id": farmer_id}, {"farmerId": farmer_id}]
+                if ObjectId.is_valid(farmer_id):
+                    query_clauses.append({"_id": ObjectId(farmer_id)})
+                doc = col.find_one({"$or": query_clauses})
                 if doc:
                     return self._map_doc_to_profile(doc)
-                
-                # Try by ObjectId
-                if ObjectId.is_valid(farmer_id):
-                    doc = col.find_one({"_id": ObjectId(farmer_id)})
-                    if doc:
-                        return self._map_doc_to_profile(doc)
             except Exception as e:
                 print(f"DB Error get_farmer: {e}")
 
@@ -187,7 +184,7 @@ class FarmerRepoSync:
     def get_farmers_by_district(self, district: str) -> List[FarmerProfile]:
         """Get all farmers in a district"""
         col = self._get_collection()
-        if col:
+        if col is not None:
             try:
                 query = {
                     "$or": [

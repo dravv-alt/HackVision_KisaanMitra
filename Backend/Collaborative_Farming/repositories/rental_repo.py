@@ -128,7 +128,7 @@ class RentalRepoSync:
         self._fallback: Dict[str, RentalRequest] = {}
     
     def _get_collection(self):
-        if self.db_client:
+        if self.db_client is not None:
             return self.db_client.KisaanMitra.rental_requests
         return None
     
@@ -172,7 +172,7 @@ class RentalRepoSync:
     def create_rental_request(self, request: RentalRequest) -> RentalRequest:
         """Create a new rental request"""
         col = self._get_collection()
-        if col:
+        if col is not None:
             try:
                 doc = {
                     "rentalId": request.rentalId,

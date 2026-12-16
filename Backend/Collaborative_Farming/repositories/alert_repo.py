@@ -91,7 +91,7 @@ class AlertRepoSync:
         self._fallback: List[ReminderRecord] = []
     
     def _get_collection(self):
-        if self.db_client:
+        if self.db_client is not None:
             return self.db_client.KisaanMitra.collab_reminders
         return None
     
@@ -118,7 +118,7 @@ class AlertRepoSync:
             return
             
         col = self._get_collection()
-        if col:
+        if col is not None:
             try:
                 docs = []
                 for r in reminders:
@@ -141,7 +141,7 @@ class AlertRepoSync:
     def list_reminders(self, farmer_id: str) -> List[ReminderRecord]:
         """List reminders for a farmer"""
         col = self._get_collection()
-        if col:
+        if col is not None:
             try:
                 return [
                     self._map_doc_to_reminder(doc) 
@@ -155,7 +155,7 @@ class AlertRepoSync:
     def mark_as_read(self, reminder_id: str) -> bool:
         """Mark a reminder as read"""
         col = self._get_collection()
-        if col:
+        if col is not None:
             try:
                 result = col.update_one(
                     {"reminderId": reminder_id},

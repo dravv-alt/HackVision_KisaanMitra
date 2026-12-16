@@ -211,7 +211,7 @@ class LandPoolRepoSync:
         self._fallback: Dict[str, LandPoolRequest] = {}
     
     def _get_collection(self):
-        if self.db_client:
+        if self.db_client is not None:
             return self.db_client.KisaanMitra.land_pool_requests
         return None
     
@@ -279,7 +279,7 @@ class LandPoolRepoSync:
     def create_pool_request(self, req: LandPoolRequest) -> LandPoolRequest:
         """Create a new land pooling request"""
         col = self._get_collection()
-        if col:
+        if col is not None:
             try:
                 doc = {
                     "requestId": req.requestId,

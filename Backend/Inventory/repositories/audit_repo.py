@@ -34,6 +34,7 @@ class AuditRepo:
             "farmerId": farmer_id,
             "action": action,
             "meta": meta,
+            "ts": datetime.utcnow(),
             "timestamp": datetime.now()
         }
         await self.collection.insert_one(doc)
@@ -55,19 +56,20 @@ class AuditRepoSync:
         self._fallback: List[Dict[str, Any]] = []
     
     def _get_collection(self):
-        if self.db_client:
+        if self.db_client is not None:
             return self.db_client.KisaanMitra.audit_logs
         return None
     
     def log(self, farmer_id: str, action: str, meta: Dict[str, Any]) -> None:
         """Log an audit entry"""
         col = self._get_collection()
-        if col:
+        if col is not None:
             try:
                 doc = {
                     "farmerId": farmer_id,
                     "action": action,
                     "meta": meta,
+                    "ts": datetime.utcnow(),
                     "timestamp": datetime.now()
                 }
                 col.insert_one(doc)
@@ -86,7 +88,7 @@ class AuditRepoSync:
     def get_logs(self, farmer_id: str, limit: int = 100) -> List[Dict[str, Any]]:
         """Get recent audit logs for a farmer"""
         col = self._get_collection()
-        if col:
+        if col is not None:
             try:
                 return [
                     clean_mongo_doc(doc)
