@@ -9,11 +9,25 @@ import {
 } from 'lucide-react';
 import '../styles/global.css';
 
-const LandPoolingOverview = ({ onJoinClick }) => {
+const LandPoolingOverview = ({ onJoinClick, pools = [], onOpenDashboard }) => {
+    const totalAcres = pools.length > 0
+        ? pools.reduce((sum, p) => sum + (Number(p.landSizeAcres) || 0), 0)
+        : 150;
+    const totalFarmers = pools.length > 0
+        ? pools.reduce((sum, p) => sum + (Number(p.joinedCount) || 1), 0)
+        : 12;
+
+    const handleInvite = async () => {
+        if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(window.location.href);
+        }
+        alert('Invite link copied to clipboard!');
+    };
+
     return (
         <div className="fade-in">
             {/* Header Section */}
-            <div style={{ marginBottom: '32px', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+            <div style={{ marginBottom: '32px', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
                 <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px', color: 'var(--color-primary-green)' }}>
                         <Users size={20} />
@@ -22,19 +36,41 @@ const LandPoolingOverview = ({ onJoinClick }) => {
                     <h2 style={{ fontSize: '2rem', fontWeight: '900', margin: 0, color: 'var(--color-text-dark)' }}>Land Pooling Overview</h2>
                     <p style={{ fontSize: '1.1rem', color: 'var(--color-text-muted)', marginTop: '8px' }}>Unite resources for better yield and bargaining power.</p>
                 </div>
-                <button style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '8px 16px',
-                    backgroundColor: 'white',
-                    border: '1px solid var(--color-border)',
-                    borderRadius: '8px',
-                    fontWeight: '500',
-                    color: 'var(--color-text-dark)'
-                }}>
-                    <Share2 size={18} /> Invite Farmers
-                </button>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                    {pools.length > 0 && onOpenDashboard && (
+                        <button
+                            onClick={() => onOpenDashboard(pools[0])}
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px',
+                                padding: '8px 16px',
+                                backgroundColor: 'var(--color-primary-green)',
+                                border: 'none',
+                                borderRadius: '8px',
+                                fontWeight: '600',
+                                color: 'white',
+                                cursor: 'pointer'
+                            }}
+                        >
+                            Active Pool ({pools[0].currentStage || 'formation'})
+                        </button>
+                    )}
+                    <button onClick={handleInvite} style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        padding: '8px 16px',
+                        backgroundColor: 'white',
+                        border: '1px solid var(--color-border)',
+                        borderRadius: '8px',
+                        fontWeight: '500',
+                        color: 'var(--color-text-dark)',
+                        cursor: 'pointer'
+                    }}>
+                        <Share2 size={18} /> Invite Farmers
+                    </button>
+                </div>
             </div>
 
             {/* Hero Stats Card */}
@@ -82,7 +118,7 @@ const LandPoolingOverview = ({ onJoinClick }) => {
                                 <Users size={32} />
                             </div>
                             <div>
-                                <p style={{ fontSize: '2.5rem', fontWeight: '900', margin: 0 }}>150</p>
+                                <p style={{ fontSize: '2.5rem', fontWeight: '900', margin: 0 }}>{totalAcres}</p>
                                 <p style={{ fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--color-text-muted)', margin: 0 }}>Acres Pooled</p>
                             </div>
                         </div>
@@ -103,7 +139,7 @@ const LandPoolingOverview = ({ onJoinClick }) => {
                                 <Users size={32} />
                             </div>
                             <div>
-                                <p style={{ fontSize: '2.5rem', fontWeight: '900', margin: 0 }}>12</p>
+                                <p style={{ fontSize: '2.5rem', fontWeight: '900', margin: 0 }}>{totalFarmers}</p>
                                 <p style={{ fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--color-text-muted)', margin: 0 }}>Farmers Joined</p>
                             </div>
                         </div>

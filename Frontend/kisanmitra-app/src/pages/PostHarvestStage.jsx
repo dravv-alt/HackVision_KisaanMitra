@@ -1,12 +1,53 @@
 import React, { useState } from 'react';
 import { ArrowLeft, TrendingUp, Truck, MapPin, DollarSign, Clock, Leaf, Recycle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { apiFetch } from '../utils/apiClient';
 import '../styles/global.css';
 
 const PostHarvestStage = () => {
     const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState('market'); // market | residuals
     const [analysisDone, setAnalysisDone] = useState(false);
+    const [crop, setCrop] = useState('wheat');
+    const [quintals, setQuintals] = useState('50');
+    const [loading, setLoading] = useState(false);
+    const [errorMsg, setErrorMsg] = useState('');
+    const [planResult, setPlanResult] = useState(null);
+
+    const handleAnalyzeMarket = async () => {
+        const qtyQuintals = Number(quintals);
+        if (!qtyQuintals || qtyQuintals <= 0) {
+            setErrorMsg('Please enter a positive quantity in quintals.');
+            return;
+        }
+        setLoading(true);
+        setErrorMsg('');
+        const today = new Date();
+        const todayStr = today.toISOString().slice(0, 10);
+        try {
+            const res = await apiFetch('/post-harvest/plan', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    crop_name: crop,
+                    quantity_kg: qtyQuintals * 100,
+                    farmer_location: [30.9010, 75.8573],
+                    harvest_date: todayStr,
+                    today_date: todayStr
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(data.detail || 'Post-harvest analysis failed');
+            }
+            setPlanResult(data);
+            setAnalysisDone(true);
+        } catch (err) {
+            setErrorMsg(err.message || 'Unable to compute post-harvest plan.');
+        } finally {
+            setLoading(false);
+        }
+    };
 
     return (
         <div style={{ paddingBottom: '80px' }}>
@@ -67,23 +108,44 @@ const PostHarvestStage = () => {
 
                         <div style={{ marginBottom: '16px' }}>
                             <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>Crop Harvested</label>
-                            <select style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #ccc', fontSize: '1rem', backgroundColor: 'white' }}>
-                                <option>Wheat (Lokwan)</option>
-                                <option>Rice (Basmati)</option>
-                                <option>Soybean</option>
+                            <select
+                                value={crop}
+                                onChange={(e) => setCrop(e.target.value)}
+                                style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #ccc', fontSize: '1rem', backgroundColor: 'white' }}
+                            >
+                                <option value="wheat">Wheat</option>
+                                <option value="rice">Rice</option>
+                                <option value="onion">Onion</option>
+                                <option value="potato">Potato</option>
+                                <option value="tomato">Tomato</option>
+                                <option value="cotton">Cotton</option>
                             </select>
                         </div>
 
                         <div style={{ marginBottom: '24px' }}>
                             <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>Quantity (Quintals)</label>
-                            <input type="number" placeholder="e.g. 50" style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #ccc', fontSize: '1rem' }} />
+                            <input
+                                type="number"
+                                min="1"
+                                value={quintals}
+                                onChange={(e) => setQuintals(e.target.value)}
+                                placeholder="e.g. 50"
+                                style={{ width: '100%', padding: '12px', borderRadius: '8px', border: '1px solid #ccc', fontSize: '1rem' }}
+                            />
                         </div>
 
+                        {errorMsg && (
+                            <div style={{ marginBottom: '16px', padding: '10px', borderRadius: '8px', backgroundColor: '#FFEBEE', color: '#C62828', fontSize: '0.9rem' }}>
+                                {errorMsg}
+                            </div>
+                        )}
+
                         <button
-                            onClick={() => setAnalysisDone(true)}
-                            style={{ width: '100%', padding: '14px', backgroundColor: 'var(--color-primary-green)', color: 'white', borderRadius: '8px', fontWeight: 'bold' }}
+                            onClick={handleAnalyzeMarket}
+                            disabled={loading}
+                            style={{ width: '100%', padding: '14px', backgroundColor: 'var(--color-primary-green)', color: 'white', borderRadius: '8px', fontWeight: 'bold', cursor: loading ? 'not-allowed' : 'pointer' }}
                         >
-                            Analyze Market
+                            {loading ? 'Analyzing Mandi Prices...' : 'Analyze Market'}
                         </button>
                     </div>
                 ) : (
@@ -95,69 +157,69 @@ const PostHarvestStage = () => {
                             marginBottom: '24px',
                             border: '1px solid #90CAF9'
                         }}>
-                            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.1rem', color: '#1565C0', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <Clock size={20} /> Recommendation: HOLD
+                            <h3 style={{ margin: '0 0 8px 0', fontSize: '1.1rem', color: '#1565C0', display: 'flex', alignItems: 'center', gap: '8px', textTransform: 'uppercase' }}>
+                                <Clock size={20} /> Recommendation: {(planResult?.storage_decision || 'STORE_AND_SELL').replace(/_/g, ' ')}
                             </h3>
-                            <p style={{ margin: 0, color: '#0D47A1', fontSize: '0.95rem' }}>
-                                Prices are rising. Hold for <strong>15 days</strong> to earn approx <strong>₹12,000 more</strong>.
+                            <p style={{ margin: '0 0 6px 0', color: '#0D47A1', fontSize: '0.95rem' }}>
+                                {planResult?.recommended_wait_days > 0
+                                    ? `Wait ${planResult.recommended_wait_days} days (${planResult.storage_type_recommended || 'recommended storage'}). Spoilage risk: ${planResult.spoilage_risk} (safe up to ${planResult.max_safe_storage_days} days).`
+                                    : `Sell now at best nearby mandi. Spoilage risk: ${planResult?.spoilage_risk || 'low'}.`}
                             </p>
+                            {planResult?.storage_reasoning && (
+                                <p style={{ margin: 0, color: '#1565C0', fontSize: '0.85rem' }}>{planResult.storage_reasoning}</p>
+                            )}
                         </div>
 
-                        <h4 style={{ marginBottom: '12px', color: 'var(--color-text-muted)' }}>Selling Options</h4>
+                        <h4 style={{ marginBottom: '12px', color: 'var(--color-text-muted)' }}>Recommended Mandi & Profit Summary</h4>
 
-                        {/* Option 1: Sell Now */}
-                        <div className="card" style={{ marginBottom: '16px' }}>
+                        <div className="card" style={{ marginBottom: '16px', border: '2px solid var(--color-primary-green)' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
-                                <div style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>Mandsaur Mandi</div>
-                                <div style={{ padding: '4px 8px', backgroundColor: '#FFF3E0', color: '#E65100', borderRadius: '4px', fontSize: '0.8rem', fontWeight: 'bold' }}>SELL NOW</div>
+                                <div style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>{planResult?.best_market_name || 'Best Mandi'}</div>
+                                <div style={{ padding: '4px 8px', backgroundColor: '#E8F5E9', color: '#1B5E20', borderRadius: '4px', fontSize: '0.8rem', fontWeight: 'bold' }}>BEST CHOICE</div>
                             </div>
 
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', fontSize: '0.9rem', marginBottom: '12px' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-text-muted)' }}>
-                                    <MapPin size={16} /> 12 km
+                                    <TrendingUp size={16} /> Current ₹{planResult?.current_price}/kg → Peak ₹{planResult?.peak_price}/kg ({planResult?.price_trend})
                                 </div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-text-muted)' }}>
-                                    <Truck size={16} /> ₹400 Transport
+                                    <Truck size={16} /> Transport ₹{planResult?.transport_cost} • Storage ₹{planResult?.storage_cost}
                                 </div>
                             </div>
 
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--color-border)', paddingTop: '12px' }}>
                                 <div>
-                                    <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>Net Price</div>
-                                    <div style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>₹2,150 / qt</div>
+                                    <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>Estimated Net Profit ({planResult?.profit_margin_percent?.toFixed?.(1) || 0}% margin)</div>
+                                    <div style={{ fontWeight: 'bold', fontSize: '1.2rem', color: 'var(--color-primary-green)' }}>₹{Math.round(planResult?.net_profit || 0).toLocaleString()}</div>
                                 </div>
-                                <button style={{ padding: '8px 16px', border: '1px solid var(--color-primary-green)', backgroundColor: 'white', color: 'var(--color-primary-green)', borderRadius: '6px', fontWeight: '600' }}>
-                                    Sell Here
-                                </button>
+                                <div style={{ textAlign: 'right' }}>
+                                    <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>Market Rate</div>
+                                    <div style={{ fontWeight: 'bold' }}>₹{Math.round((planResult?.market_price || 0) * 100)} / qt</div>
+                                </div>
                             </div>
                         </div>
 
-                        {/* Option 2: Hold */}
-                        <div className="card" style={{ border: '2px solid var(--color-primary-green)' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
-                                <div style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>Wait 15 Days</div>
-                                <div style={{ padding: '4px 8px', backgroundColor: '#E8F5E9', color: '#1B5E20', borderRadius: '4px', fontSize: '0.8rem', fontWeight: 'bold' }}>BEST CHOICE</div>
-                            </div>
-
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
-                                <TrendingUp size={20} color="var(--color-primary-green)" />
-                                <span style={{ fontSize: '0.9rem' }}>Market trend is bullish (+8%)</span>
-                            </div>
-
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--color-border)', paddingTop: '12px' }}>
-                                <div>
-                                    <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>Predicted Price</div>
-                                    <div style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>₹2,320 / qt</div>
-                                </div>
-                                <button style={{ padding: '8px 16px', backgroundColor: 'var(--color-primary-green)', color: 'white', borderRadius: '6px', fontWeight: '600' }}>
-                                    Choose to Hold
-                                </button>
-                            </div>
-                        </div>
+                        {Array.isArray(planResult?.alternative_markets) && planResult.alternative_markets.length > 0 && (
+                            <>
+                                <h4 style={{ marginBottom: '12px', color: 'var(--color-text-muted)' }}>Alternative Mandis</h4>
+                                {planResult.alternative_markets.map((m, idx) => (
+                                    <div key={idx} className="card" style={{ marginBottom: '12px' }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+                                            <strong>{m.market_name || m.name || `Mandi ${idx + 1}`}</strong>
+                                            <span>{m.distance_km != null ? `${m.distance_km} km` : ''}</span>
+                                        </div>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: 'var(--color-text-muted)' }}>
+                                            <span>Price: ₹{m.price_per_kg ?? m.price ?? '-'}/kg</span>
+                                            <span>Net: ₹{Math.round(m.net_profit || 0).toLocaleString()}</span>
+                                        </div>
+                                    </div>
+                                ))}
+                            </>
+                        )}
 
                         <button
                             onClick={() => setAnalysisDone(false)}
-                            style={{ display: 'block', margin: '24px auto', color: 'var(--color-text-muted)', background: 'none', textDecoration: 'underline' }}
+                            style={{ display: 'block', margin: '24px auto', color: 'var(--color-text-muted)', background: 'none', textDecoration: 'underline', cursor: 'pointer' }}
                         >
                             Analyze Another Crop
                         </button>

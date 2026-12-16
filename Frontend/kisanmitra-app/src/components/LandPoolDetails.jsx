@@ -1,4 +1,5 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     ChevronRight,
     Home,
@@ -13,7 +14,13 @@ import {
 import '../styles/global.css';
 import MapComponent from './MapComponent';
 
-const LandPoolDetails = ({ pool, onBack, onJoin }) => {
+const LandPoolDetails = ({ pool, onBack, onJoin, joining = false }) => {
+    const navigate = useNavigate();
+    const memberCount = pool?.joinedCount || pool?.participants?.length || 8;
+    const totalLand = pool?.totalLand || (pool?.landSizeAcres ? `${pool.landSizeAcres} Acres` : '60 Bigha');
+    const stageLabel = (pool?.currentStage || 'formation').replace('_', ' ');
+    const statusLabel = (pool?.status || 'open').toUpperCase();
+
     return (
         <div className="fade-in">
             {/* Breadcrumb */}
@@ -40,10 +47,10 @@ const LandPoolDetails = ({ pool, onBack, onJoin }) => {
                                 fontWeight: 'bold',
                                 textTransform: 'uppercase'
                             }}>
-                                Open for Pooling
+                                {statusLabel} • {stageLabel}
                             </span>
                             <span style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '0.9rem', color: 'var(--color-text-muted)' }}>
-                                <MapPin size={16} /> {pool.location || 'Ludhiana, Punjab'}
+                                <MapPin size={16} /> {pool.location || pool.district || 'Ludhiana, Punjab'}
                             </span>
                         </div>
                         <h2 style={{ fontSize: '2.5rem', fontWeight: '900', margin: '0 0 12px 0', color: 'var(--color-text-dark)' }}>{pool.name || 'Unity Wheat Collective'}</h2>
@@ -74,9 +81,9 @@ const LandPoolDetails = ({ pool, onBack, onJoin }) => {
 
                     {/* Stats Grid */}
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '16px', marginBottom: '32px' }}>
-                        <StatBox icon={Users} label="Member Count" value="8" color="green" />
-                        <StatBox icon={MapPin} label="Combined Acreage" value="60 Bigha" color="orange" />
-                        <StatBox icon={Calendar} label="Selling Window" value="Nov 15-20" color="brown" />
+                        <StatBox icon={Users} label="Member Count" value={String(memberCount)} color="green" />
+                        <StatBox icon={MapPin} label="Combined Acreage" value={totalLand} color="orange" />
+                        <StatBox icon={Calendar} label="Current Stage" value={stageLabel} color="brown" />
                     </div>
 
                     {/* About Section */}
@@ -138,6 +145,7 @@ const LandPoolDetails = ({ pool, onBack, onJoin }) => {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                             <button
                                 onClick={onJoin}
+                                disabled={joining || statusLabel === 'CLOSED'}
                                 style={{
                                     padding: '14px',
                                     backgroundColor: 'var(--color-primary-green)',
@@ -149,25 +157,29 @@ const LandPoolDetails = ({ pool, onBack, onJoin }) => {
                                     alignItems: 'center',
                                     justifyContent: 'center',
                                     gap: '8px',
-                                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+                                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                                    cursor: joining ? 'not-allowed' : 'pointer'
                                 }}
                             >
-                                <Users size={20} /> Join Group
+                                <Users size={20} /> {joining ? 'Joining Pool...' : 'Join Group'}
                             </button>
 
-                            <button style={{
-                                padding: '14px',
-                                backgroundColor: 'white',
-                                color: 'var(--color-text-dark)',
-                                border: '1px solid var(--color-border)',
-                                fontSize: '1.1rem',
-                                fontWeight: 'bold',
-                                borderRadius: '12px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '8px'
-                            }}>
+                            <button
+                                onClick={() => navigate('/voice')}
+                                style={{
+                                    padding: '14px',
+                                    backgroundColor: 'white',
+                                    color: 'var(--color-text-dark)',
+                                    border: '1px solid var(--color-border)',
+                                    fontSize: '1.1rem',
+                                    fontWeight: 'bold',
+                                    borderRadius: '12px',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: '8px',
+                                    cursor: 'pointer'
+                                }}>
                                 <Mic size={20} color="var(--color-primary-green)" /> Ask Question via Voice
                             </button>
                         </div>
@@ -196,7 +208,8 @@ const LandPoolDetails = ({ pool, onBack, onJoin }) => {
     );
 };
 
-const StatBox = ({ icon: Icon, label, value, color }) => {
+const StatBox = ({ icon, label, value, color }) => {
+    const Icon = icon;
     const colors = {
         green: 'var(--color-primary-green)',
         orange: 'var(--color-accent-ochre)',
@@ -234,7 +247,9 @@ const StatBox = ({ icon: Icon, label, value, color }) => {
     );
 };
 
-const DocumentItem = ({ name, size, icon: Icon, color }) => (
+const DocumentItem = ({ name, size, icon, color }) => {
+    const Icon = icon;
+    return (
     <div style={{
         display: 'flex',
         alignItems: 'center',
@@ -265,6 +280,7 @@ const DocumentItem = ({ name, size, icon: Icon, color }) => (
         </div>
         <Download size={18} color="var(--color-text-muted)" />
     </div>
-);
+    );
+};
 
 export default LandPoolDetails;

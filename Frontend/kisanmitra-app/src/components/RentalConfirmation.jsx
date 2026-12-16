@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
     Check,
     Calendar,
@@ -8,17 +8,15 @@ import {
 import '../styles/global.css';
 
 const RentalConfirmation = ({ bookingDetails, onFinalize, onClose }) => {
-    // Animation state
     const [isConfirming, setIsConfirming] = useState(false);
 
-    // Simulate voice confirmation effect on mount if needed, or trigger via button
-
-    const handleConfirm = () => {
+    const handleConfirm = async () => {
         setIsConfirming(true);
-        // Simulate process
-        setTimeout(() => {
-            onFinalize();
-        }, 2000);
+        try {
+            await onFinalize(bookingDetails);
+        } finally {
+            setIsConfirming(false);
+        }
     };
 
     return (
@@ -103,15 +101,19 @@ const RentalConfirmation = ({ bookingDetails, onFinalize, onClose }) => {
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-text-muted)', marginBottom: '4px', fontSize: '0.8rem', fontWeight: 'bold', textTransform: 'uppercase' }}>
                                     <Calendar size={14} /> DURATION
                                 </div>
-                                <p style={{ margin: 0, fontWeight: 'bold', fontSize: '1.1rem' }}>{bookingDetails.days || 2} Days</p>
-                                <p style={{ margin: '4px 0 0 0', fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>Oct 24 - 26</p>
+                                <p style={{ margin: 0, fontWeight: 'bold', fontSize: '1.1rem' }}>{bookingDetails.days || 1} Days</p>
+                                <p style={{ margin: '4px 0 0 0', fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                                    {bookingDetails.startDate ? `${bookingDetails.startDate.slice(0, 10)} → ${(bookingDetails.endDate || '').slice(0, 10)}` : 'Selected Dates'}
+                                </p>
                             </div>
                             <div style={{ backgroundColor: 'white', padding: '12px', borderRadius: '12px', border: '1px solid rgba(0,0,0,0.05)' }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-text-muted)', marginBottom: '4px', fontSize: '0.8rem', fontWeight: 'bold', textTransform: 'uppercase' }}>
                                     <Banknote size={14} /> TOTAL
                                 </div>
                                 <p style={{ margin: 0, fontWeight: 'bold', fontSize: '1.1rem' }}>₹{bookingDetails.totalCost || '0'}</p>
-                                <p style={{ margin: '4px 0 0 0', fontSize: '0.75rem', color: 'var(--color-accent-ochre)', fontWeight: '600' }}>Pay on delivery</p>
+                                <p style={{ margin: '4px 0 0 0', fontSize: '0.75rem', color: 'var(--color-accent-ochre)', fontWeight: '600' }}>
+                                    {(bookingDetails.paymentMethod || 'pay_on_delivery').replace(/_/g, ' ')}
+                                </p>
                             </div>
                         </div>
                     </div>

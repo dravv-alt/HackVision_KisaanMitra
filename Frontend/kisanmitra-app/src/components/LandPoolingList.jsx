@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     Filter,
     Plus,
@@ -14,17 +15,110 @@ import {
 import '../styles/global.css';
 import MapComponent from './MapComponent';
 
-const LandPoolingList = ({ onSelectPool }) => {
+const FALLBACK_POOLS = [
+    {
+        id: 'sample-1',
+        name: "Village Wheat Cooperative",
+        location: "Ludhiana North, Punjab",
+        totalLand: "45 Acres",
+        landSizeAcres: 45,
+        crop: "Wheat",
+        cropPreference: "Wheat",
+        tag: "Active",
+        tagColor: "green",
+        currentStage: "formation",
+        status: "open",
+        joinedCount: 8,
+        benefit: "Bulk Buyer Targeted",
+        benefitIcon: Truck
+    },
+    {
+        id: 'sample-2',
+        name: "Organic Veggies Collective",
+        location: "Samrala, Punjab",
+        totalLand: "12 Acres",
+        landSizeAcres: 12,
+        crop: "Mixed Veg",
+        cropPreference: "Vegetables",
+        tag: "Filling Fast",
+        tagColor: "orange",
+        currentStage: "aggregation",
+        status: "open",
+        joinedCount: 5,
+        benefit: "Direct Retail Access",
+        benefitIcon: Store
+    },
+    {
+        id: 'sample-3',
+        name: "Paddy Field Alliance",
+        location: "Khanna District",
+        totalLand: "85 Acres",
+        landSizeAcres: 85,
+        crop: "Rice",
+        cropPreference: "Rice",
+        tag: "New",
+        tagColor: "blue",
+        currentStage: "negotiation",
+        status: "open",
+        joinedCount: 12,
+        benefit: "Shared Machinery",
+        benefitIcon: Settings
+    }
+];
+
+const LandPoolingList = ({ pools = [], onSelectPool, onBack }) => {
+    const navigate = useNavigate();
+    const [showFilters, setShowFilters] = useState(false);
+    const [activeFilter, setActiveFilter] = useState('All');
+
+    const normalizedPools = pools.length > 0
+        ? pools.map((p, idx) => {
+            const crop = p.cropPreference || 'Mixed Crop';
+            const district = p.district || 'Punjab';
+            const status = (p.status || 'open').toLowerCase();
+            return {
+                ...p,
+                id: p.requestId || `pool-${idx}`,
+                requestId: p.requestId,
+                name: p.name || `${crop} Collective (${district})`,
+                location: district,
+                totalLand: `${p.landSizeAcres || 0} Acres`,
+                crop,
+                tag: status === 'matched' ? 'Matched' : (p.currentStage || status),
+                tagColor: status === 'matched' ? 'blue' : 'green',
+                benefit: status === 'matched' ? 'Active Collective' : 'Open for Pooling',
+                benefitIcon: status === 'matched' ? Store : Truck
+            };
+        })
+        : FALLBACK_POOLS;
+
+    const visiblePools = normalizedPools.filter((pool) => {
+        if (activeFilter === 'All') return true;
+        const f = activeFilter.toLowerCase();
+        return (
+            (pool.crop || '').toLowerCase().includes(f) ||
+            (pool.location || '').toLowerCase().includes(f)
+        );
+    });
+
     return (
         <div className="fade-in">
             {/* Header / Filter Toolbar */}
-            <div style={{ marginBottom: '24px', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between' }}>
+            <div style={{ marginBottom: '24px', display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
                 <div>
+                    {onBack && (
+                        <button
+                            onClick={onBack}
+                            style={{ background: 'none', border: 'none', padding: 0, marginBottom: '8px', color: 'var(--color-text-muted)', cursor: 'pointer', fontWeight: '600' }}
+                        >
+                            ← Back to Overview
+                        </button>
+                    )}
                     <h2 style={{ fontSize: '2rem', fontWeight: '900', margin: 0, color: 'var(--color-text-dark)' }}>Available Land Pools</h2>
                     <p style={{ fontSize: '1.1rem', color: 'var(--color-text-muted)', marginTop: '8px', maxWidth: '600px' }}>Join collaborative farming groups in your area to share resources, reduce costs, and access bulk buyers.</p>
                 </div>
                 <div style={{ display: 'flex', gap: '8px' }}>
-                    <button style={{
+                    <button onClick={() => setShowFilters((current) => !current)} style={{
                         display: 'flex',
                         alignItems: 'center',
                         gap: '8px',
@@ -33,11 +127,12 @@ const LandPoolingList = ({ onSelectPool }) => {
                         border: '1px solid var(--color-border)',
                         borderRadius: '8px',
                         fontWeight: 'bold',
-                        color: 'var(--color-text-dark)'
+                        color: 'var(--color-text-dark)',
+                        cursor: 'pointer'
                     }}>
                         <Filter size={18} /> Filter
                     </button>
-                    <button style={{
+                    <button onClick={() => navigate('/collaborative/create-pool')} style={{
                         display: 'flex',
                         alignItems: 'center',
                         gap: '8px',
@@ -46,11 +141,35 @@ const LandPoolingList = ({ onSelectPool }) => {
                         color: 'white',
                         border: 'none',
                         borderRadius: '8px',
-                        fontWeight: 'bold'
+                        fontWeight: 'bold',
+                        cursor: 'pointer'
                     }}>
                         <Plus size={18} /> Create Group
                     </button>
                 </div>
+
+                {showFilters && (
+                    <div className="card" style={{ width: '100%', marginBottom: '8px', display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+                        <span style={{ fontWeight: '700', color: 'var(--color-text-muted)' }}>Quick filters:</span>
+                        {['All', 'Wheat', 'Rice', 'Veg', 'Punjab', 'Maharashtra'].map((filter) => (
+                            <button
+                                key={filter}
+                                onClick={() => setActiveFilter(filter)}
+                                style={{
+                                    padding: '8px 14px',
+                                    borderRadius: '9999px',
+                                    border: '1px solid var(--color-border)',
+                                    backgroundColor: activeFilter === filter ? 'var(--color-primary-green)' : 'white',
+                                    color: activeFilter === filter ? 'white' : 'var(--color-text-dark)',
+                                    cursor: 'pointer',
+                                    fontWeight: '600'
+                                }}
+                            >
+                                {filter}
+                            </button>
+                        ))}
+                    </div>
+                )}
             </div>
 
             {/* MAP VIEW INTEGRATION */}
@@ -62,91 +181,50 @@ const LandPoolingList = ({ onSelectPool }) => {
                         height="250px"
                         zoom={11}
                         markers={[
-                            { lat: 30.91, lon: 75.85, popupText: "Village Wheat Cooperative (45 Acres)" },
-                            { lat: 30.88, lon: 75.90, popupText: "Organic Veggies Collective (12 Acres)" },
-                            { lat: 30.95, lon: 75.80, popupText: "Paddy Field Alliance (85 Acres)" }
+                            { lat: 30.91, lon: 75.85, popupText: visiblePools[0]?.name || "Village Wheat Cooperative" },
+                            { lat: 30.88, lon: 75.90, popupText: visiblePools[1]?.name || "Organic Veggies Collective" },
+                            { lat: 30.95, lon: 75.80, popupText: visiblePools[2]?.name || "Paddy Field Alliance" }
                         ]}
                     />
                     <div style={{ padding: '8px 16px', borderTop: '1px solid var(--color-border)', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.9rem', color: 'var(--color-text-muted)' }}>
-                        <MapPin size={16} color="var(--color-primary-green)" /> Found 3 active pools in Ludhiana District
+                        <MapPin size={16} color="var(--color-primary-green)" /> Showing {visiblePools.length} pool{visiblePools.length === 1 ? '' : 's'}
                     </div>
                 </div>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '24px' }}>
-
-                {/* Pool Card 1 */}
-                <PoolCard
-                    tag="Active"
-                    tagColor="green"
-                    title="Village Wheat Cooperative"
-                    location="Ludhiana North, Punjab"
-                    totalLand="45 Acres"
-                    crop="Wheat"
-                    benefit="Bulk Buyer Targeted"
-                    benefitIcon={Truck}
-                    onClick={() => onSelectPool({
-                        id: 1,
-                        name: "Village Wheat Cooperative",
-                        location: "Ludhiana North, Punjab",
-                        totalLand: "45 Acres",
-                        crop: "Wheat"
-                    })}
-                />
-
-                {/* Pool Card 2 */}
-                <PoolCard
-                    tag="Filling Fast"
-                    tagColor="orange"
-                    title="Organic Veggies Collective"
-                    location="Samrala, Punjab"
-                    totalLand="12 Acres"
-                    crop="Mixed Veg"
-                    benefit="Direct Retail Access"
-                    benefitIcon={Store}
-                    onClick={() => onSelectPool({
-                        id: 2,
-                        name: "Organic Veggies Collective",
-                        location: "Samrala, Punjab",
-                        totalLand: "12 Acres",
-                        crop: "Mixed Veg"
-                    })}
-                />
-
-                {/* Pool Card 3 */}
-                <PoolCard
-                    tag="New"
-                    tagColor="blue"
-                    title="Paddy Field Alliance"
-                    location="Khanna District"
-                    totalLand="85 Acres"
-                    crop="Rice"
-                    benefit="Shared Machinery"
-                    benefitIcon={Settings}
-                    onClick={() => onSelectPool({
-                        id: 3,
-                        name: "Paddy Field Alliance",
-                        location: "Khanna District",
-                        totalLand: "85 Acres",
-                        crop: "Rice"
-                    })}
-                />
+                {visiblePools.map((pool) => (
+                    <PoolCard
+                        key={pool.id}
+                        tag={pool.tag}
+                        tagColor={pool.tagColor}
+                        title={pool.name}
+                        location={pool.location}
+                        totalLand={pool.totalLand}
+                        crop={pool.crop}
+                        benefit={pool.benefit}
+                        benefitIcon={pool.benefitIcon || Truck}
+                        onClick={() => onSelectPool(pool)}
+                    />
+                ))}
 
                 {/* New Pool CTA Card */}
-                <button style={{
-                    backgroundColor: 'transparent',
-                    border: '2px dashed var(--color-border)',
-                    borderRadius: '16px',
-                    padding: '24px',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    height: '100%',
-                    minHeight: '300px',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s'
-                }}
+                <button
+                    onClick={() => navigate('/collaborative/create-pool')}
+                    style={{
+                        backgroundColor: 'transparent',
+                        border: '2px dashed var(--color-border)',
+                        borderRadius: '16px',
+                        padding: '24px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        height: '100%',
+                        minHeight: '300px',
+                        cursor: 'pointer',
+                        transition: 'all 0.2s'
+                    }}
                     className="hover-border-primary"
                 >
                     <div style={{
@@ -172,7 +250,8 @@ const LandPoolingList = ({ onSelectPool }) => {
     );
 };
 
-const PoolCard = ({ tag, tagColor, title, location, totalLand, crop, benefit, benefitIcon: BenefitIcon, onClick }) => {
+const PoolCard = ({ tag, tagColor, title, location, totalLand, crop, benefit, benefitIcon, onClick }) => {
+    const BenefitIcon = benefitIcon;
     const getTagStyles = (color) => {
         const styles = {
             green: { bg: '#E8F5E9', text: '#2E7D32' },

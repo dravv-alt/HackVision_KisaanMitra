@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     ArrowLeft,
     Star,
@@ -12,15 +13,24 @@ import '../styles/global.css';
 import MapComponent from './MapComponent';
 
 const EquipmentRentalDetails = ({ equipment, onBack, onConfirm }) => {
-    // Mock data/state for selected dates
-    const [selectedDates, setSelectedDates] = useState({
-        start: 'Oct 24',
-        end: 'Oct 26',
-        days: 3
-    });
+    const navigate = useNavigate();
+    const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
+    const [endDate, setEndDate] = useState(() => new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10));
+    const [paymentMethod, setPaymentMethod] = useState('pay_on_delivery');
 
-    const dailyRate = 800;
-    const totalCost = dailyRate * selectedDates.days;
+    const todayStr = startDate;
+
+    const startMs = new Date(startDate).getTime();
+    const endMs = new Date(endDate).getTime();
+    const days = Math.max(1, Math.round((endMs - startMs) / 86400000) || 1);
+
+    const parsedPrice = equipment.ratePerDay
+        ? Number(equipment.ratePerDay)
+        : equipment.price
+            ? (parseInt(String(equipment.price).replace(/[^\d]/g, ''), 10) || 800)
+            : 800;
+    const dailyRate = parsedPrice;
+    const totalCost = dailyRate * days;
 
     return (
         <div style={{ paddingBottom: '80px' }}>
@@ -201,8 +211,8 @@ const EquipmentRentalDetails = ({ equipment, onBack, onConfirm }) => {
                             <div>
                                 <p style={{ fontSize: '0.9rem', color: 'var(--color-text-muted)', fontWeight: '500' }}>Daily Rate</p>
                                 <div style={{ display: 'flex', alignItems: 'baseline', gap: '4px' }}>
-                                    <span style={{ fontSize: '1.8rem', fontWeight: 'bold' }}>₹{equipment.price ? parseInt(equipment.price.replace(/[^\d]/g, '')) : dailyRate}</span>
-                                    <span style={{ color: 'var(--color-text-muted)' }}>/ day</span>
+                                    <span style={{ fontSize: '1.8rem', fontWeight: 'bold' }}>₹{dailyRate}</span>
+                                    <span style={{ color: 'var(--color-text-muted)' }}>/ {equipment.unit || 'day'}</span>
                                 </div>
                             </div>
                             <div style={{
@@ -212,35 +222,49 @@ const EquipmentRentalDetails = ({ equipment, onBack, onConfirm }) => {
                                 borderRadius: '16px',
                                 fontSize: '0.75rem',
                                 fontWeight: 'bold',
-                                border: '1px solid #C8E6C9'
+                                border: '1px solid #C8E6C9',
+                                textTransform: 'capitalize'
                             }}>
-                                Available Now
+                                {equipment.availability || 'Available Now'}
                             </div>
                         </div>
 
-                        <div style={{ marginBottom: '24px' }}>
-                            <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: 'bold', marginBottom: '8px' }}>Selected Dates</label>
-                            <div style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                padding: '12px',
-                                backgroundColor: 'var(--color-bg-beige)',
-                                borderRadius: '12px',
-                                border: '1px solid var(--color-border)',
-                                cursor: 'pointer'
-                            }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                    <Calendar size={20} color="var(--color-primary-green)" />
-                                    <span style={{ fontWeight: '500' }}>{selectedDates.start} - {selectedDates.end}</span>
-                                </div>
-                                <span style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>{selectedDates.days} Days</span>
+                        <div style={{ marginBottom: '16px' }}>
+                            <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: 'bold', marginBottom: '8px' }}>Rental Dates ({days} Days)</label>
+                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                                <input
+                                    type="date"
+                                    value={startDate}
+                                    min={todayStr}
+                                    onChange={(e) => setStartDate(e.target.value)}
+                                    style={{ padding: '10px', borderRadius: '8px', border: '1px solid var(--color-border)', fontSize: '0.9rem' }}
+                                />
+                                <input
+                                    type="date"
+                                    value={endDate}
+                                    min={startDate}
+                                    onChange={(e) => setEndDate(e.target.value)}
+                                    style={{ padding: '10px', borderRadius: '8px', border: '1px solid var(--color-border)', fontSize: '0.9rem' }}
+                                />
                             </div>
+                        </div>
+
+                        <div style={{ marginBottom: '20px' }}>
+                            <label style={{ display: 'block', fontSize: '0.9rem', fontWeight: 'bold', marginBottom: '8px' }}>Payment Method</label>
+                            <select
+                                value={paymentMethod}
+                                onChange={(e) => setPaymentMethod(e.target.value)}
+                                style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid var(--color-border)', backgroundColor: 'white', fontSize: '0.95rem' }}
+                            >
+                                <option value="pay_on_delivery">Pay on Delivery</option>
+                                <option value="online">Online / UPI</option>
+                                <option value="credit">Harvest Credit</option>
+                            </select>
                         </div>
 
                         <div style={{ padding: '16px', backgroundColor: 'var(--color-bg-beige)', borderRadius: '12px', marginBottom: '24px' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', marginBottom: '8px', color: 'var(--color-text-muted)' }}>
-                                <span>₹{dailyRate} x {selectedDates.days} days</span>
+                                <span>₹{dailyRate} x {days} days</span>
                                 <span style={{ fontWeight: '500', color: 'var(--color-text-dark)' }}>₹{totalCost}</span>
                             </div>
                             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', marginBottom: '12px', color: 'var(--color-text-muted)' }}>
@@ -256,7 +280,15 @@ const EquipmentRentalDetails = ({ equipment, onBack, onConfirm }) => {
 
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                             <button
-                                onClick={() => onConfirm({ ...equipment, totalCost, days: selectedDates.days })}
+                                onClick={() => onConfirm({
+                                    ...equipment,
+                                    listingId: equipment.listingId || equipment.id,
+                                    startDate: new Date(startDate).toISOString(),
+                                    endDate: new Date(endDate).toISOString(),
+                                    paymentMethod,
+                                    totalCost,
+                                    days
+                                })}
                                 style={{
                                     width: '100%',
                                     padding: '14px',
@@ -269,25 +301,29 @@ const EquipmentRentalDetails = ({ equipment, onBack, onConfirm }) => {
                                     display: 'flex',
                                     alignItems: 'center',
                                     justifyContent: 'center',
-                                    gap: '8px'
+                                    gap: '8px',
+                                    cursor: 'pointer'
                                 }}>
                                 Confirm Booking
                             </button>
 
-                            <button style={{
-                                width: '100%',
-                                padding: '14px',
-                                backgroundColor: 'transparent',
-                                color: 'var(--color-primary-green)',
-                                border: '2px solid var(--color-primary-green)',
-                                fontSize: '1.1rem',
-                                fontWeight: 'bold',
-                                borderRadius: '12px',
-                                display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                gap: '8px'
-                            }}>
+                            <button
+                                onClick={() => navigate('/voice')}
+                                style={{
+                                    width: '100%',
+                                    padding: '14px',
+                                    backgroundColor: 'transparent',
+                                    color: 'var(--color-primary-green)',
+                                    border: '2px solid var(--color-primary-green)',
+                                    fontSize: '1.1rem',
+                                    fontWeight: 'bold',
+                                    borderRadius: '12px',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    gap: '8px',
+                                    cursor: 'pointer'
+                                }}>
                                 <Mic size={20} /> Request via Voice
                             </button>
                         </div>

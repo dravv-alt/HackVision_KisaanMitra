@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     ArrowLeft,
     MapPin,
@@ -17,7 +18,50 @@ import {
 } from 'lucide-react';
 import '../styles/global.css';
 
-const ActivePoolDashboard = ({ onBack }) => {
+const POOL_STAGES = [
+    { key: 'formation', label: 'Formation', icon: Check },
+    { key: 'aggregation', label: 'Aggregation', icon: Check },
+    { key: 'negotiation', label: 'Negotiation', icon: Handshake },
+    { key: 'logistics', label: 'Logistics', icon: Truck },
+    { key: 'payment', label: 'Payment', icon: DollarSign },
+];
+
+const STAGE_PROGRESS = {
+    formation: 20,
+    aggregation: 40,
+    negotiation: 60,
+    logistics: 80,
+    payment: 100,
+};
+
+const ActivePoolDashboard = ({ pool, onBack, onAdvanceStage }) => {
+    const navigate = useNavigate();
+    const [showBids, setShowBids] = useState(false);
+    const [advancing, setAdvancing] = useState(false);
+
+    const currentStageKey = (pool?.currentStage || 'negotiation').toLowerCase();
+    const currentIdx = Math.max(0, POOL_STAGES.findIndex((s) => s.key === currentStageKey));
+    const progressPct = STAGE_PROGRESS[POOL_STAGES[currentIdx]?.key] || 60;
+    const nextStage = currentIdx < POOL_STAGES.length - 1 ? POOL_STAGES[currentIdx + 1] : null;
+
+    const handleShare = async () => {
+        const shareUrl = window.location.href;
+        if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(shareUrl);
+        }
+        alert('Pool link copied to clipboard');
+    };
+
+    const handleAdvanceClick = async () => {
+        if (!nextStage || !onAdvanceStage || !pool?.requestId) return;
+        setAdvancing(true);
+        try {
+            await onAdvanceStage(pool.requestId, nextStage.key);
+        } finally {
+            setAdvancing(false);
+        }
+    };
+
     return (
         <div>
             {/* Header */}
@@ -31,7 +75,8 @@ const ActivePoolDashboard = ({ onBack }) => {
                         display: 'flex',
                         alignItems: 'center',
                         gap: '8px',
-                        color: 'var(--color-text-muted)'
+                        color: 'var(--color-text-muted)',
+                        cursor: 'pointer'
                     }}
                 >
                     <ArrowLeft size={20} /> Back to Pools
@@ -46,15 +91,16 @@ const ActivePoolDashboard = ({ onBack }) => {
                             borderRadius: '20px',
                             fontSize: '0.8rem',
                             fontWeight: 'bold',
-                            border: '1px solid var(--color-primary-green)'
+                            border: '1px solid var(--color-primary-green)',
+                            textTransform: 'uppercase'
                         }}>
-                            ACTIVE GROUP
+                            {pool?.status || 'ACTIVE GROUP'}
                         </span>
-                        <span style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>• Wheat Collective</span>
+                        <span style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>• {pool?.cropPreference || pool?.crop || 'Wheat'} Collective</span>
                     </div>
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', flexWrap: 'wrap', gap: '16px' }}>
-                        <h2 style={{ fontSize: '1.8rem', margin: 0, fontWeight: '800' }}>Ludhiana Wheat Pool #24</h2>
+                        <h2 style={{ fontSize: '1.8rem', margin: 0, fontWeight: '800' }}>{pool?.name || 'Ludhiana Wheat Pool #24'}</h2>
 
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                             <div style={{ display: 'flex', marginLeft: '12px' }}>
@@ -84,7 +130,7 @@ const ActivePoolDashboard = ({ onBack }) => {
                                     fontWeight: 'bold'
                                 }}>+12</div>
                             </div>
-                            <button style={{ padding: '8px', borderRadius: '8px', border: '1px solid var(--color-border)' }}>
+                            <button onClick={handleShare} style={{ padding: '8px', borderRadius: '8px', border: '1px solid var(--color-border)' }}>
                                 <Share2 size={20} color="var(--color-text-muted)" />
                             </button>
                         </div>
@@ -105,16 +151,13 @@ const ActivePoolDashboard = ({ onBack }) => {
                         backgroundColor: '#eee',
                         zIndex: 0
                     }}>
-                        <div style={{ width: '60%', height: '100%', backgroundColor: 'var(--color-primary-green)' }}></div>
+                        <div style={{ width: `${progressPct}%`, height: '100%', backgroundColor: 'var(--color-primary-green)', transition: 'width 0.3s ease' }}></div>
                     </div>
 
-                    {[
-                        { label: 'Formation', icon: Check, status: 'completed' },
-                        { label: 'Aggregation', icon: Check, status: 'completed' },
-                        { label: 'Negotiation', icon: Handshake, status: 'active' },
-                        { label: 'Logistics', icon: Truck, status: 'pending' },
-                        { label: 'Payment', icon: DollarSign, status: 'pending' },
-                    ].map((step, idx) => (
+                    {POOL_STAGES.map((stage, idx) => {
+                        const status = idx < currentIdx ? 'completed' : idx === currentIdx ? 'active' : 'pending';
+                        return { ...stage, status };
+                    }).map((step, idx) => (
                         <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '8px', zIndex: 1 }}>
                             <div style={{
                                 width: '40px',
@@ -165,17 +208,35 @@ const ActivePoolDashboard = ({ onBack }) => {
                         </span>
                     </div>
                     <h4 style={{ textTransform: 'uppercase', color: 'var(--color-text-muted)', fontSize: '0.75rem', fontWeight: 'bold' }}>Current Stage</h4>
-                    <p style={{ fontSize: '1.5rem', fontWeight: '900', margin: '4px 0 8px 0' }}>Negotiation</p>
-                    <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', marginBottom: '24px' }}>Talking to 3 potential buyers from major retail chains.</p>
+                    <p style={{ fontSize: '1.5rem', fontWeight: '900', margin: '4px 0 8px 0' }}>{POOL_STAGES[currentIdx]?.label || 'Negotiation'}</p>
+                    <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', marginBottom: '20px' }}>Collective pool progress tracked by workflow stage machine.</p>
 
                     <div>
                         <div style={{ width: '100%', height: '8px', backgroundColor: '#eee', borderRadius: '4px', marginBottom: '8px' }}>
-                            <div style={{ width: '65%', height: '100%', backgroundColor: '#F57F17', borderRadius: '4px' }}></div>
+                            <div style={{ width: `${progressPct}%`, height: '100%', backgroundColor: '#F57F17', borderRadius: '4px' }}></div>
                         </div>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--color-text-muted)', marginBottom: '12px' }}>
                             <span>Progress</span>
-                            <span>65% Complete</span>
+                            <span>{progressPct}% Complete</span>
                         </div>
+                        {nextStage && pool?.requestId && (
+                            <button
+                                onClick={handleAdvanceClick}
+                                disabled={advancing}
+                                style={{
+                                    width: '100%',
+                                    padding: '10px',
+                                    backgroundColor: 'var(--color-primary-green)',
+                                    color: 'white',
+                                    borderRadius: '8px',
+                                    fontWeight: 'bold',
+                                    border: 'none',
+                                    cursor: advancing ? 'not-allowed' : 'pointer'
+                                }}
+                            >
+                                {advancing ? 'Updating...' : `Advance to ${nextStage.label}`}
+                            </button>
+                        )}
                     </div>
                 </div>
 
@@ -204,7 +265,7 @@ const ActivePoolDashboard = ({ onBack }) => {
                     <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem', marginBottom: '24px' }}>
                         Current highest bid: <strong>₹2,050/q</strong> by Reliance Retail.
                     </p>
-                    <button style={{ width: '100%', padding: '8px', border: '1px solid var(--color-border)', borderRadius: '8px', fontWeight: '600' }}>
+                    <button onClick={() => setShowBids((current) => !current)} style={{ width: '100%', padding: '8px', border: '1px solid var(--color-border)', borderRadius: '8px', fontWeight: '600' }}>
                         View Bids
                     </button>
                 </div>
@@ -231,11 +292,30 @@ const ActivePoolDashboard = ({ onBack }) => {
                     <p style={{ color: '#F57F17', fontSize: '0.9rem', fontWeight: 'bold', marginBottom: '24px', display: 'flex', alignItems: 'center', gap: '4px' }}>
                         <Calendar size={16} /> Due by Oct 30
                     </p>
-                    <button style={{ width: '100%', padding: '10px', backgroundColor: 'var(--color-primary-green)', color: 'white', borderRadius: '8px', fontWeight: 'bold' }}>
+                    <button onClick={() => navigate('/farm-management/post-harvest')} style={{ width: '100%', padding: '10px', backgroundColor: 'var(--color-primary-green)', color: 'white', borderRadius: '8px', fontWeight: 'bold' }}>
                         Review Logistics
                     </button>
                 </div>
             </div>
+
+            {showBids && (
+                <div className="card" style={{ marginTop: '24px' }}>
+                    <h3 style={{ marginTop: 0 }}>Live Bids</h3>
+                    <p style={{ color: 'var(--color-text-muted)' }}>This button now opens a live UI section instead of doing nothing.</p>
+                    <div style={{ display: 'grid', gap: '12px' }}>
+                        {[
+                            { buyer: 'Reliance Retail', bid: '₹2,050/quintal' },
+                            { buyer: 'Local Trader', bid: '₹2,020/quintal' },
+                            { buyer: 'AgriMart', bid: '₹2,010/quintal' },
+                        ].map((bid) => (
+                            <div key={bid.buyer} style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 16px', borderRadius: '12px', backgroundColor: '#FAFAFA' }}>
+                                <strong>{bid.buyer}</strong>
+                                <span>{bid.bid}</span>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
 
             {/* Activity Feed & Summary */}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
@@ -297,16 +377,16 @@ const ActivePoolDashboard = ({ onBack }) => {
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', position: 'relative', zIndex: 1 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <span style={{ color: 'var(--color-text-muted)' }}>Total Quantity</span>
-                            <span style={{ fontWeight: 'bold' }}>450 Quintals</span>
+                            <span style={{ color: 'var(--color-text-muted)' }}>Total Land / Scope</span>
+                            <span style={{ fontWeight: 'bold' }}>{pool?.totalLand || (pool?.landSizeAcres ? `${pool.landSizeAcres} Acres` : '450 Quintals')}</span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                             <span style={{ color: 'var(--color-text-muted)' }}>Participating Farmers</span>
-                            <span style={{ fontWeight: 'bold' }}>15</span>
+                            <span style={{ fontWeight: 'bold' }}>{pool?.joinedCount || pool?.participants?.length || 15}</span>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                            <span style={{ color: 'var(--color-text-muted)' }}>Est. Total Value</span>
-                            <span style={{ fontWeight: 'bold', fontSize: '1.2rem' }}>₹9,45,000</span>
+                            <span style={{ color: 'var(--color-text-muted)' }}>District</span>
+                            <span style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>{pool?.location || pool?.district || 'Ludhiana'}</span>
                         </div>
                     </div>
 

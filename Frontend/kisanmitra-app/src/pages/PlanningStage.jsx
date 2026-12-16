@@ -2,9 +2,26 @@ import React, { useState } from 'react';
 import { ArrowLeft, Check, Sprout, TrendingUp, ShieldCheck, CloudRain } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import MapComponent from '../components/MapComponent';
+import { apiFetch, getActiveFarmerId } from '../utils/apiClient';
 import '../styles/global.css';
 
-const CropCard = ({ crop, recommended }) => (
+const SOIL_MAP = {
+    'Black Soil': 'black',
+    'Red Soil': 'red',
+    'Alluvial Soil': 'alluvial',
+    black: 'black',
+    red: 'red',
+    alluvial: 'alluvial'
+};
+
+const toAcres = (area, unit) => {
+    const num = Number(area) || 2;
+    if (unit === 'hectare') return Number((num * 2.471).toFixed(2));
+    if (unit === 'bigha') return Number((num * 0.62).toFixed(2));
+    return num;
+};
+
+const CropCard = ({ crop, recommended, onSelect }) => (
     <div className="card" style={{
         marginBottom: '16px',
         border: recommended ? '2px solid var(--color-primary-green)' : '1px solid transparent',
@@ -59,18 +76,21 @@ const CropCard = ({ crop, recommended }) => (
             <div>Soil: {crop.soil}</div>
         </div>
 
-        <button style={{
-            width: '100%',
-            padding: '12px',
-            backgroundColor: 'var(--color-primary-green)',
-            color: 'white',
-            borderRadius: '8px',
-            fontWeight: '600',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '8px'
-        }}>
+        <button
+            onClick={() => onSelect && onSelect(crop)}
+            style={{
+                width: '100%',
+                padding: '12px',
+                backgroundColor: 'var(--color-primary-green)',
+                color: 'white',
+                borderRadius: '8px',
+                fontWeight: '600',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px',
+                cursor: 'pointer'
+            }}>
             Select {crop.name} <Check size={18} />
         </button>
     </div>
@@ -78,19 +98,47 @@ const CropCard = ({ crop, recommended }) => (
 
 const PlanningStage = () => {
     const navigate = useNavigate();
+    const farmerId = getActiveFarmerId();
     const [step, setStep] = useState(1); // 1: Input Details, 2: Recommendations
+    const [loading, setLoading] = useState(false);
+    const [errorMsg, setErrorMsg] = useState('');
+    const [planOutput, setPlanOutput] = useState(null);
 
-    // Mock Request Data
     const [formData, setFormData] = useState({
-        area: '',
+        area: '5',
         unit: 'acre',
         soil: 'Black Soil',
         season: 'Rabi'
     });
 
-    const handleNext = () => {
-        // In real app, call API here
-        setStep(2);
+    const handleNext = async () => {
+        setLoading(true);
+        setErrorMsg('');
+        try {
+            const res = await apiFetch('/planning/pre-seeding', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    farmer_id: farmerId,
+                    season: (formData.season || 'rabi').toLowerCase(),
+                    soil_type: SOIL_MAP[formData.soil] || 'alluvial',
+                    land_size_acres: toAcres(formData.area, formData.unit)
+                })
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(data.detail || 'Planning recommendations failed');
+            }
+            setPlanOutput(data);
+            setStep(2);
+        } catch (err) {
+            console.error('Pre-seeding call failed:', err);
+            setErrorMsg(err.message || 'Could not load live recommendations.');
+            setPlanOutput(null);
+            setStep(2);
+        } finally {
+            setLoading(false);
+        }
     };
 
     return (
@@ -189,6 +237,7 @@ const PlanningStage = () => {
 
                         <button
                             onClick={handleNext}
+                            disabled={loading}
                             style={{
                                 width: '100%',
                                 padding: '14px',
@@ -196,10 +245,11 @@ const PlanningStage = () => {
                                 color: 'white',
                                 borderRadius: '8px',
                                 fontWeight: 'bold',
-                                fontSize: '1rem'
+                                fontSize: '1rem',
+                                cursor: loading ? 'not-allowed' : 'pointer'
                             }}
                         >
-                            Find Best Crops
+                            {loading ? 'Analyzing Soil & Weather...' : 'Find Best Crops'}
                         </button>
                     </div>
                 </div>
@@ -216,46 +266,39 @@ const PlanningStage = () => {
                             ]}
                         />
                         <div style={{ padding: '8px 16px', background: '#F1F8E9', color: '#33691E', fontSize: '0.9rem', fontWeight: '500' }}>
-                            Soil Analysis for: {formData.area} {formData.unit} in Ludhiana
+                            {planOutput?.header || `Soil Analysis for ${formData.area || 5} ${formData.unit}`}
+                            {planOutput?.weather_summary ? ` • ${planOutput.weather_summary}` : ''}
                         </div>
                     </div>
 
+                    {errorMsg && (
+                        <div style={{ marginBottom: '16px', padding: '10px', borderRadius: '8px', backgroundColor: '#FFF8E1', color: '#8D6E63', fontSize: '0.9rem' }}>
+                            {errorMsg} (Showing fallback suggestions)
+                        </div>
+                    )}
+
                     <p style={{ marginBottom: '16px', color: 'var(--color-text-muted)' }}>
-                        Based on <strong>{formData.area} {formData.unit}</strong> of <strong>{formData.soil}</strong> in <strong>{formData.season}</strong> season.
+                        Based on <strong>{formData.area || 5} {formData.unit}</strong> of <strong>{formData.soil}</strong> in <strong>{formData.season}</strong> season.
                     </p>
 
-                    <CropCard
-                        recommended={true}
-                        crop={{
-                            name: 'Wheat (Sharbati)',
-                            duration: 120,
-                            season: 'Rabi',
-                            profit: '₹25,000',
-                            soil: 'Target Match'
-                        }}
-                    />
-
-                    <CropCard
-                        recommended={false}
-                        crop={{
-                            name: 'Mustard',
-                            duration: 100,
-                            season: 'Rabi',
-                            profit: '₹18,000',
-                            soil: 'Compatible'
-                        }}
-                    />
-
-                    <CropCard
-                        recommended={false}
-                        crop={{
-                            name: 'Chickpea (Chana)',
-                            duration: 110,
-                            season: 'Rabi',
-                            profit: '₹20,000',
-                            soil: 'Compatible'
-                        }}
-                    />
+                    {(planOutput?.crop_cards?.length > 0 ? planOutput.crop_cards : [
+                        { crop_name: 'Wheat (Sharbati)', score: 92, profit_level: 'High', reasons: ['Suitable soil and rabi season'], risks: [], sowing_window_hint: '120 days' },
+                        { crop_name: 'Mustard', score: 84, profit_level: 'Medium-High', reasons: ['Low water requirement'], risks: [], sowing_window_hint: '100 days' },
+                        { crop_name: 'Chickpea (Chana)', score: 80, profit_level: 'Medium', reasons: ['Nitrogen fixing rabi pulse'], risks: [], sowing_window_hint: '110 days' }
+                    ]).map((card, idx) => (
+                        <CropCard
+                            key={card.crop_name || idx}
+                            recommended={idx === 0}
+                            onSelect={(c) => navigate(`/farm-management/farming?crop=${encodeURIComponent(c.name)}`)}
+                            crop={{
+                                name: card.crop_name_hi ? `${card.crop_name} (${card.crop_name_hi})` : card.crop_name,
+                                duration: card.sowing_window_hint || card.crop_requirements?.duration_days || 110,
+                                season: `${formData.season} • Score ${Math.round(card.score || 85)}`,
+                                profit: card.profit_level ? String(card.profit_level).toUpperCase() : 'HIGH',
+                                soil: `${formData.soil}${card.reasons?.[0] ? ` • ${card.reasons[0]}` : ''}`
+                            }}
+                        />
+                    ))}
                 </div>
             )}
         </div>

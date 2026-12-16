@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
     Tractor,
     Users,
@@ -18,20 +19,103 @@ import LandPoolingOverview from '../components/LandPoolingOverview';
 import LandPoolingList from '../components/LandPoolingList';
 import LandPoolDetails from '../components/LandPoolDetails';
 import MapComponent from '../components/MapComponent';
+import { apiFetch } from '../utils/apiClient';
 import '../styles/global.css';
 
+const FALLBACK_EQUIPMENT = [
+    {
+        id: 'sample-eq-1',
+        image: '/assets/tractor.png',
+        name: 'Mahindra Novo 755 DI',
+        rating: '4.8',
+        ratePerDay: 800,
+        unit: 'hr',
+        price: '₹800/hr',
+        distance: '2.5 km',
+        owner: 'Surjit Singh',
+        availability: 'available'
+    },
+    {
+        id: 'sample-eq-2',
+        image: '/assets/harvester.png',
+        name: 'Class Dominator Harvester',
+        rating: '4.9',
+        ratePerDay: 2500,
+        unit: 'acre',
+        price: '₹2,500/acre',
+        distance: '5.0 km',
+        owner: 'Gurpreet Farms',
+        availability: 'available'
+    },
+    {
+        id: 'sample-eq-3',
+        image: '/assets/drone.png',
+        name: 'DJI Agras T30 Spraying Drone',
+        rating: '4.7',
+        ratePerDay: 1200,
+        unit: 'day',
+        price: '₹1,200/day',
+        distance: '3.2 km',
+        owner: 'Village Cooperative',
+        availability: 'available'
+    }
+];
+
+const RENTAL_NEXT_ACTIONS = {
+    requested: [
+        { label: 'Approve', action: 'approve', color: 'var(--color-primary-green)' },
+        { label: 'Cancel', action: 'cancel', color: '#D32F2F' }
+    ],
+    approved: [
+        { label: 'Start Rental', action: 'start', color: '#1976D2' },
+        { label: 'Cancel', action: 'cancel', color: '#D32F2F' }
+    ],
+    ongoing: [
+        { label: 'Complete', action: 'complete', color: 'var(--color-primary-green)' }
+    ]
+};
+
 const CollaborativeFarming = () => {
+    const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState('equipment'); // equipment | land
 
     // Land Pooling Flow State
     const [poolingStage, setPoolingStage] = useState('overview'); // overview | list | details | dashboard
     const [selectedPool, setSelectedPool] = useState(null);
+    const [joiningPool, setJoiningPool] = useState(false);
 
     // Equipment Rental Flow State
     const [bookingStage, setBookingStage] = useState('search'); // search | details
     const [selectedEquipment, setSelectedEquipment] = useState(null);
     const [showConfirmation, setShowConfirmation] = useState(false);
     const [currentBooking, setCurrentBooking] = useState(null);
+
+    // Backend State
+    const [equipmentCards, setEquipmentCards] = useState([]);
+    const [rentalCards, setRentalCards] = useState([]);
+    const [landPoolCards, setLandPoolCards] = useState([]);
+    const [loadingMarketplace, setLoadingMarketplace] = useState(true);
+
+    const fetchMarketplace = async () => {
+        setLoadingMarketplace(true);
+        try {
+            const res = await apiFetch('/collaborative/marketplace');
+            if (res.ok) {
+                const data = await res.json();
+                setEquipmentCards(Array.isArray(data.equipmentCards) ? data.equipmentCards : []);
+                setRentalCards(Array.isArray(data.rentalCards) ? data.rentalCards : []);
+                setLandPoolCards(Array.isArray(data.landPoolCards) ? data.landPoolCards : []);
+            }
+        } catch (err) {
+            console.error('Marketplace fetch failed:', err);
+        } finally {
+            setLoadingMarketplace(false);
+        }
+    };
+
+    useEffect(() => {
+        fetchMarketplace();
+    }, []);
 
     // ----- Handlers: Equipment Rental -----
     const handleSelectEquipment = (equipment) => {
@@ -49,11 +133,49 @@ const CollaborativeFarming = () => {
         setShowConfirmation(true);
     };
 
-    const handleFinalizeBooking = () => {
-        setShowConfirmation(false);
-        setBookingStage('search');
-        setSelectedEquipment(null);
-        setCurrentBooking(null);
+    const handleFinalizeBooking = async (bookingDetails) => {
+        const booking = bookingDetails || currentBooking;
+        try {
+            if (booking?.listingId && !String(booking.listingId).startsWith('sample-')) {
+                const res = await apiFetch('/collaborative/rental', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        listing_id: booking.listingId,
+                        start_date: booking.startDate || new Date().toISOString(),
+                        end_date: booking.endDate || new Date(Date.now() + 2 * 86400000).toISOString(),
+                        payment_method: booking.paymentMethod || 'pay_on_delivery'
+                    })
+                });
+                const payload = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    throw new Error(payload.detail || 'Could not create rental booking');
+                }
+                await fetchMarketplace();
+            }
+            setShowConfirmation(false);
+            setBookingStage('search');
+            setSelectedEquipment(null);
+            setCurrentBooking(null);
+            alert('Booking Confirmed! Request recorded.');
+        } catch (err) {
+            alert(err.message || 'Booking failed');
+        }
+    };
+
+    const handleRentalTransition = async (rentalId, action) => {
+        try {
+            const res = await apiFetch(`/collaborative/rental/${encodeURIComponent(rentalId)}/${action}`, {
+                method: 'POST'
+            });
+            const payload = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(payload.detail || `Could not ${action} rental`);
+            }
+            await fetchMarketplace();
+        } catch (err) {
+            alert(err.message || 'Action failed');
+        }
     };
 
     // ----- Handlers: Land Pooling -----
@@ -62,7 +184,47 @@ const CollaborativeFarming = () => {
         setSelectedPool(pool);
         setPoolingStage('details');
     };
-    const handleJoinPool = () => setPoolingStage('dashboard');
+    const handleJoinPool = async () => {
+        if (!selectedPool) return;
+        if (!selectedPool.requestId) {
+            setPoolingStage('dashboard');
+            return;
+        }
+        setJoiningPool(true);
+        try {
+            const res = await apiFetch(`/collaborative/land-pool/${encodeURIComponent(selectedPool.requestId)}/join`, {
+                method: 'POST'
+            });
+            const updated = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(updated.detail || 'Could not join pool');
+            }
+            setSelectedPool((prev) => ({ ...prev, ...updated }));
+            await fetchMarketplace();
+            setPoolingStage('dashboard');
+        } catch (err) {
+            alert(err.message || 'Failed to join pool');
+        } finally {
+            setJoiningPool(false);
+        }
+    };
+    const handleAdvancePoolStage = async (requestId, nextStage) => {
+        try {
+            const res = await apiFetch(`/collaborative/land-pool/${encodeURIComponent(requestId)}/advance-stage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ next_stage: nextStage })
+            });
+            const updated = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(updated.detail || 'Could not advance stage');
+            }
+            setSelectedPool((prev) => ({ ...prev, ...updated }));
+            await fetchMarketplace();
+        } catch (err) {
+            alert(err.message || 'Failed to advance stage');
+        }
+    };
     const handleBackToOverview = () => setPoolingStage('overview');
     const handleBackToList = () => {
         setPoolingStage('list');
@@ -73,11 +235,29 @@ const CollaborativeFarming = () => {
     // Render Logic for Land Pooling Tab
     const renderLandPoolingContent = () => {
         switch (poolingStage) {
-            case 'overview': return <LandPoolingOverview onJoinClick={handleJoinClick} />;
-            case 'list': return <LandPoolingList onSelectPool={handleSelectPool} />;
-            case 'details': return <LandPoolDetails pool={selectedPool} onBack={handleBackToList} onJoin={handleJoinPool} />;
-            case 'dashboard': return <ActivePoolDashboard onBack={handleBackToDetails} />;
-            default: return <LandPoolingOverview onJoinClick={handleJoinClick} />;
+            case 'overview':
+                return (
+                    <LandPoolingOverview
+                        pools={landPoolCards}
+                        onJoinClick={handleJoinClick}
+                        onOpenDashboard={(pool) => {
+                            setSelectedPool({
+                                ...pool,
+                                name: `${pool.cropPreference || 'Crop'} Collective (${pool.district || 'Local'})`,
+                                location: pool.district
+                            });
+                            setPoolingStage('dashboard');
+                        }}
+                    />
+                );
+            case 'list':
+                return <LandPoolingList pools={landPoolCards} onSelectPool={handleSelectPool} onBack={handleBackToOverview} />;
+            case 'details':
+                return <LandPoolDetails pool={selectedPool} onBack={handleBackToList} onJoin={handleJoinPool} joining={joiningPool} />;
+            case 'dashboard':
+                return <ActivePoolDashboard pool={selectedPool} onBack={handleBackToDetails} onAdvanceStage={handleAdvancePoolStage} />;
+            default:
+                return <LandPoolingOverview pools={landPoolCards} onJoinClick={handleJoinClick} />;
         }
     };
 
@@ -154,28 +334,36 @@ const CollaborativeFarming = () => {
                         onConfirm={handleConfirmBooking}
                     />
                 ) : (
-                    <EquipmentRentalSection onSelectEquipment={handleSelectEquipment} />
+                    <EquipmentRentalSection
+                        equipmentList={equipmentCards}
+                        rentals={rentalCards}
+                        loading={loadingMarketplace}
+                        onSelectEquipment={handleSelectEquipment}
+                        onRentalTransition={handleRentalTransition}
+                    />
                 )
             ) : (
                 renderLandPoolingContent()
             )}
 
             {/* FLOATING VOICE ASSIST */}
-            <div style={{
-                position: 'fixed',
-                bottom: '30px',
-                right: '30px',
-                backgroundColor: 'var(--color-primary-green)',
-                color: 'white',
-                padding: '14px 24px',
-                borderRadius: '40px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '10px',
-                boxShadow: '0 8px 20px rgba(76, 175, 80, 0.3)',
-                cursor: 'pointer',
-                zIndex: 1000
-            }}>
+            <div
+                onClick={() => navigate('/voice')}
+                style={{
+                    position: 'fixed',
+                    bottom: '30px',
+                    right: '30px',
+                    backgroundColor: 'var(--color-primary-green)',
+                    color: 'white',
+                    padding: '14px 24px',
+                    borderRadius: '40px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    boxShadow: '0 8px 20px rgba(76, 175, 80, 0.3)',
+                    cursor: 'pointer',
+                    zIndex: 1000
+                }}>
                 <Mic size={20} />
                 <span style={{ fontWeight: '600' }}>Voice Assist</span>
             </div>
@@ -183,7 +371,26 @@ const CollaborativeFarming = () => {
     );
 };
 
-const EquipmentRentalSection = ({ onSelectEquipment }) => {
+const getEquipmentAsset = (categoryOrName = '') => {
+    const val = categoryOrName.toLowerCase();
+    if (val.includes('harvester') || val.includes('combine')) return '/assets/harvester.png';
+    if (val.includes('drone') || val.includes('spray')) return '/assets/drone.png';
+    return '/assets/tractor.png';
+};
+
+const EquipmentRentalSection = ({ equipmentList = [], rentals = [], loading, onSelectEquipment, onRentalTransition }) => {
+    const displayEquipment = equipmentList.length > 0
+        ? equipmentList.map((eq, i) => ({
+            ...eq,
+            id: eq.listingId || `eq-${i}`,
+            image: getEquipmentAsset(`${eq.category || ''} ${eq.name || ''}`),
+            price: `₹${eq.ratePerDay}/${eq.unit || 'day'}`,
+            distance: `${eq.distanceKm ?? 3.0} km`,
+            rating: '4.8',
+            owner: eq.ownerId || 'Verified Member'
+        }))
+        : FALLBACK_EQUIPMENT;
+
     return (
         <div>
             {/* Hero & Map Grid - RESTORED TO PROPER DESIGN */}
@@ -280,51 +487,85 @@ const EquipmentRentalSection = ({ onSelectEquipment }) => {
 
             {/* List Header */}
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-                <h3 style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--color-text-dark)' }}>Available Nearby</h3>
-                <button style={{
-                    backgroundColor: 'var(--color-primary-green)',
-                    color: 'white',
-                    padding: '10px 24px',
-                    borderRadius: '12px',
-                    fontWeight: 'bold',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px'
-                }}>
+                <h3 style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--color-text-dark)' }}>
+                    Available Nearby {loading ? '(Loading...)' : `(${displayEquipment.length})`}
+                </h3>
+                <button
+                    onClick={() => displayEquipment[0] && onSelectEquipment(displayEquipment[0])}
+                    style={{
+                        backgroundColor: 'var(--color-primary-green)',
+                        color: 'white',
+                        padding: '10px 24px',
+                        borderRadius: '12px',
+                        fontWeight: 'bold',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        cursor: 'pointer'
+                    }}>
                     <Tractor size={20} /> Rent Now
                 </button>
             </div>
 
-            {/* Equipment List - ACCURATE IMAGES AND CONTENT */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                <EquipmentCard
-                    image="/assets/tractor.png"
-                    name="Mahindra Novo 755 DI"
-                    rating="4.8"
-                    price="₹800/hr"
-                    distance="2.5 km"
-                    owner="Surjit Singh"
-                    onClick={() => onSelectEquipment({ name: "Mahindra Novo 755 DI", price: "₹800/hr", rating: "4.8", owner: "Surjit Singh", distance: "2.5 km" })}
-                />
-                <EquipmentCard
-                    image="/assets/harvester.png"
-                    name="Class Dominator Harvester"
-                    rating="4.9"
-                    price="₹2,500/acre"
-                    distance="5.0 km"
-                    owner="Gurpreet Farms"
-                    onClick={() => onSelectEquipment({ name: "Class Dominator Harvester", price: "₹2,500/acre", rating: "4.9", owner: "Gurpreet Farms", distance: "5.0 km" })}
-                />
-                <EquipmentCard
-                    image="/assets/drone.png"
-                    name="DJI Agras T30 Spraying Drone"
-                    rating="4.7"
-                    price="₹1,200/day"
-                    distance="3.2 km"
-                    owner="Village Cooperative"
-                    onClick={() => onSelectEquipment({ name: "DJI Agras T30 Spraying Drone", price: "₹1,200/day", rating: "4.7", owner: "Village Cooperative", distance: "3.2 km" })}
-                />
+            {/* Equipment List */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '32px' }}>
+                {displayEquipment.map((eq) => (
+                    <EquipmentCard
+                        key={eq.id}
+                        image={eq.image}
+                        name={eq.name}
+                        rating={eq.rating || '4.8'}
+                        price={eq.price}
+                        distance={eq.distance}
+                        owner={eq.owner}
+                        onClick={() => onSelectEquipment(eq)}
+                    />
+                ))}
             </div>
+
+            {/* Active Rentals Lifecycle Controls */}
+            {rentals.length > 0 && (
+                <div style={{ marginTop: '32px' }}>
+                    <h3 style={{ fontSize: '1.25rem', fontWeight: 'bold', color: 'var(--color-text-dark)', marginBottom: '16px' }}>
+                        Rental Requests ({rentals.length})
+                    </h3>
+                    <div style={{ display: 'grid', gap: '12px' }}>
+                        {rentals.map((r) => {
+                            const statusKey = (r.status || 'requested').toLowerCase();
+                            const actions = RENTAL_NEXT_ACTIONS[statusKey] || [];
+                            return (
+                                <div key={r.rentalId} className="card" style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
+                                    <div>
+                                        <div style={{ fontWeight: '700' }}>Booking #{r.rentalId} • Listing {r.listingId}</div>
+                                        <div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
+                                            Status: <strong style={{ textTransform: 'uppercase' }}>{r.status}</strong> • Total ₹{r.totalCost}
+                                        </div>
+                                    </div>
+                                    <div style={{ display: 'flex', gap: '8px' }}>
+                                        {actions.map((act) => (
+                                            <button
+                                                key={act.action}
+                                                onClick={() => onRentalTransition(r.rentalId, act.action)}
+                                                style={{
+                                                    padding: '8px 14px',
+                                                    borderRadius: '8px',
+                                                    border: 'none',
+                                                    backgroundColor: act.color,
+                                                    color: 'white',
+                                                    fontWeight: '600',
+                                                    cursor: 'pointer'
+                                                }}
+                                            >
+                                                {act.label}
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
         </div>
     );
 };
