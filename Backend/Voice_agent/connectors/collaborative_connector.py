@@ -25,7 +25,7 @@ class CollaborativeFarmingConnector:
     
     def get_marketplace(self, farmer_id: str, language: str = "hi") -> Dict[str, Any]:
         """Get marketplace view"""
-        output = self.service.run_marketplace_view(farmer_id, language=language)
+        output = self.service.run_marketplace_view(farmer_id)
         
         return {
             "speech_text": output.speechText,

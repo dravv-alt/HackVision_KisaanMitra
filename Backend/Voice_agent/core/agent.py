@@ -47,6 +47,19 @@ class AgentResponse:
         }
 
 
+def parse_confirmation_reply(user_text: str) -> Optional[str]:
+    """Detect explicit confirm or cancel intent from a short user reply."""
+    cleaned = (user_text or "").strip().lower().strip(".,!?।")
+    tokens = set(cleaned.split())
+    confirm_words = {"yes", "y", "confirm", "confirmed", "ok", "okay", "sure", "haan", "han", "ha", "हाँ", "हां", "हो", "ठीक", "करो"}
+    cancel_words = {"no", "n", "cancel", "cancelled", "stop", "nahi", "nahin", "mat", "नहीं", "नाही", "रद्द", "मत"}
+    if cleaned in confirm_words or (tokens & confirm_words and not (tokens & cancel_words)):
+        return "confirm"
+    if cleaned in cancel_words or (tokens & cancel_words and not (tokens & confirm_words)):
+        return "cancel"
+    return None
+
+
 class VoiceAgent:
     """
     Main Voice Agent Orchestrator
@@ -55,7 +68,7 @@ class VoiceAgent:
     
     def __init__(self, db_client=None):
         """
-        Initialize Voice Agent
+        Initialize Voice Agent with Llama 2 Classifier
         
         Args:
             db_client: MongoDB client (optional, auto-configured from .env)
@@ -66,8 +79,18 @@ class VoiceAgent:
         
         # Initialize components
         self.translator = get_translator()
-        self.stt = get_speech_to_text()  # Uses config for model
-        self.intent_classifier = get_intent_classifier()  # Uses config for provider
+        self.stt = get_speech_to_text()  # Uses config for Whisper model
+        
+        # NEW: Use Llama 2 Intent Classifier with Pydantic schemas
+        try:
+            from Backend.Voice_agent.core.llama_classifier import get_llama2_classifier
+            self.intent_classifier = get_llama2_classifier()
+            print("✅ Voice Agent using Llama 3.1 8B classifier (lightweight & fast)")
+        except Exception as e:
+            print(f"⚠️  Llama 2 classifier init failed: {e}")
+            print("   Falling back to legacy classifier")
+            from Backend.Voice_agent.core.intent import get_intent_classifier
+            self.intent_classifier = get_intent_classifier()
         
         # MongoDB - use provided client or try to connect from config
         if db_client is None and config.mongodb_uri:
@@ -98,66 +121,98 @@ class VoiceAgent:
         self,
         hindi_text: str,
         farmer_id: str = "F001",
-        session_id: Optional[str] = None
+        session_id: Optional[str] = None,
+        use_graph: bool = True
     ) -> AgentResponse:
         """
         Process Hindi voice input (main entry point)
-        
-        Args:
-            hindi_text: Hindi text input (from voice or text)
-            farmer_id: Farmer identifier
-            session_id: Optional session ID
-        
-        Returns:
-            Agent response with cards and explanation
         """
-        # Step 1: Get or create conversation context
+        # 1. Load or create session context and check pending DB-mutation confirmation
         context = self._get_or_create_context(farmer_id, session_id)
-        
-        # Step 2: Translate Hindi to English
+        if context.pending_confirmation:
+            decision = parse_confirmation_reply(hindi_text)
+            if decision == "confirm":
+                return self._finalize_confirmed_action(context, hindi_text)
+            if decision == "cancel":
+                return self._cancel_pending_action(context, hindi_text)
+            # User asked something unrelated instead of confirming/cancelling
+            context.clear_pending_confirmation()
+            self.session_memory.save_context(context)
+
+        if use_graph:
+            try:
+                from Backend.Voice_agent.core.graph import run_voice_agent
+                graph_result = run_voice_agent(
+                    hindi_text=hindi_text,
+                    farmer_id=farmer_id,
+                    session_id=context.session_id,
+                    context_vars=context.context_variables.copy(),
+                )
+
+                pending_action = (graph_result.get("action_results") or {}).get("pending_action")
+                if pending_action:
+                    latest_ctx = self._get_or_create_context(farmer_id, graph_result["session_id"])
+                    if not latest_ctx.pending_confirmation:
+                        latest_ctx.set_pending_confirmation(pending_action["intent"], pending_action)
+                        self.session_memory.save_context(latest_ctx)
+
+                return AgentResponse(
+                    session_id=graph_result["session_id"],
+                    intent=graph_result["intent_result"].intent,
+                    intent_confidence=graph_result["intent_result"].confidence,
+                    cards=graph_result["cards"],
+                    explanation_hindi=graph_result["explanation_hindi"],
+                    explanation_english=graph_result["explanation_english"],
+                    reasoning=graph_result["reasoning"],
+                    retrieved_sources=len(graph_result["retrieved_docs"]),
+                    timestamp=graph_result["timestamp"],
+                    metadata=graph_result["action_results"],
+                )
+            except Exception as e:
+                print(f"⚠️  LangGraph execution failed: {e}")
+                print("   Falling back to linear flow")
+
+        # Linear Flow
         english_text = self.translator.hindi_to_english(hindi_text)
-        
-        # Step 3: Detect intent
         intent_result = self.intent_classifier.classify(english_text)
         intent = intent_result.intent
         confidence = intent_result.confidence
-        
-        # Step 4: Create reasoning plan
+        if getattr(intent_result, "entities", None):
+            context.context_variables.update(intent_result.entities)
+
         reasoning_plan = self.reasoning_planner.create_plan(intent)
-        
-        # Step 5: Retrieve relevant information
         retrieved_docs = self.retriever.retrieve(
             intent=intent,
             query_text=english_text,
-            context=context.to_dict()
+            context=context.to_dict(),
         )
-        
-        # Step 6: Synthesize information into cards
+
+        synth_ctx = {**context.to_dict(), **context.context_variables}
         synthesis_result = self.synthesizer.synthesize(
             intent=intent,
             retrieved_docs=retrieved_docs,
-            context=context.to_dict()
+            context=synth_ctx,
         )
-        
+
         cards = synthesis_result["cards"]
         reasoning = synthesis_result["reasoning"]
-        
-        # Step 7: Build explanation
+        pending_action = synthesis_result.get("pending_action")
+        if pending_action:
+            context.set_pending_confirmation(pending_action["intent"], pending_action)
+
         explanation_english = self.explanation_builder.build_explanation(
             intent=intent,
             cards=cards,
             reasoning=reasoning,
-            language="english"
+            language="english",
         )
-        
         explanation_hindi = self.explanation_builder.build_explanation(
             intent=intent,
             cards=cards,
             reasoning=reasoning,
-            language="hindi"
+            language="hindi",
         )
-        
-        # Step 8: Update conversation context
+
         context.add_turn(
             user_input_hindi=hindi_text,
             user_input_english=english_text,
@@ -169,14 +224,12 @@ class VoiceAgent:
                 "intent_confidence": confidence,
                 "retrieved_sources": len(retrieved_docs),
                 "reasoning_plan": reasoning_plan.output_format,
-            }
+                "awaiting_confirmation": bool(pending_action),
+            },
         )
-        
-        # Step 9: Save context to memory
         self.session_memory.save_context(context)
-        
-        # Step 10: Build response
-        response = AgentResponse(
+
+        return AgentResponse(
             session_id=context.session_id,
             intent=intent,
             intent_confidence=confidence,
@@ -189,10 +242,86 @@ class VoiceAgent:
             metadata={
                 "reasoning": intent_result.reasoning,
                 "factors_considered": reasoning_plan.factors_to_consider,
-            }
+                "awaiting_confirmation": bool(pending_action),
+                "pending_action": pending_action,
+            },
         )
-        
-        return response
+
+    def _finalize_confirmed_action(self, context: ConversationContext, user_reply: str) -> AgentResponse:
+        pending = context.pending_confirmation["data"]
+        intent_str = pending.get("intent", Intent.FOLLOW_UP.value)
+        try:
+            intent_enum = Intent(intent_str)
+        except ValueError:
+            intent_enum = Intent.FOLLOW_UP
+
+        result = self.synthesizer.execute_confirmed_action(pending)
+        context.clear_pending_confirmation()
+
+        cards = result.get("cards", [])
+        reasoning = result.get("reasoning", "Action completed.")
+        explanation_en = self.explanation_builder.build_explanation(intent_enum, cards, reasoning, language="english")
+        explanation_hi = self.explanation_builder.build_explanation(intent_enum, cards, reasoning, language="hindi")
+
+        context.add_turn(
+            user_input_hindi=user_reply,
+            user_input_english="confirm",
+            detected_intent=intent_enum,
+            agent_response_english=explanation_en,
+            agent_response_hindi=explanation_hi,
+            cards=[c.to_dict() for c in cards],
+            metadata={"confirmed": True},
+        )
+        self.session_memory.save_context(context)
+
+        return AgentResponse(
+            session_id=context.session_id,
+            intent=intent_enum,
+            intent_confidence=1.0,
+            cards=cards,
+            explanation_hindi=explanation_hi,
+            explanation_english=explanation_en,
+            reasoning=reasoning,
+            retrieved_sources=0,
+            timestamp=datetime.now(),
+            metadata={"confirmed": True},
+        )
+
+    def _cancel_pending_action(self, context: ConversationContext, user_reply: str) -> AgentResponse:
+        pending = context.pending_confirmation["data"]
+        intent_str = pending.get("intent", Intent.FOLLOW_UP.value)
+        try:
+            intent_enum = Intent(intent_str)
+        except ValueError:
+            intent_enum = Intent.FOLLOW_UP
+
+        context.clear_pending_confirmation()
+        msg_en = "Action cancelled. No changes were saved."
+        msg_hi = "कार्रवाई रद्द कर दी गई है। कोई बदलाव सहेजा नहीं गया।"
+
+        context.add_turn(
+            user_input_hindi=user_reply,
+            user_input_english="cancel",
+            detected_intent=intent_enum,
+            agent_response_english=msg_en,
+            agent_response_hindi=msg_hi,
+            cards=[],
+            metadata={"cancelled": True},
+        )
+        self.session_memory.save_context(context)
+
+        return AgentResponse(
+            session_id=context.session_id,
+            intent=intent_enum,
+            intent_confidence=1.0,
+            cards=[],
+            explanation_hindi=msg_hi,
+            explanation_english=msg_en,
+            reasoning=msg_en,
+            retrieved_sources=0,
+            timestamp=datetime.now(),
+            metadata={"cancelled": True},
+        )
     
     def _get_or_create_context(
         self,

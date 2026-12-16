@@ -145,8 +145,9 @@ class ConversationContext:
         self.pending_confirmation = {
             "action": action,
             "data": data,
-            "timestamp": datetime.now()
+            "timestamp": datetime.now().isoformat()
         }
+        self.last_updated = datetime.now()
     
     def clear_pending_confirmation(self):
         """Clear pending confirmation"""

@@ -17,11 +17,11 @@ from typing import Dict, Any, List
 class InventoryConnector:
     """Connector for inventory module"""
     
-    def __init__(self):
+    def __init__(self, db_client=None):
         # Import here to handle structure variations
         try:
-            from Backend.Inventory.service import InventoryService
-            self.service = InventoryService()
+            from Backend.Inventory.service import inventoryService
+            self.service = inventoryService(db_client=db_client)
         except ImportError:
             print("⚠️  Inventory service not available")
             self.service = None
@@ -34,7 +34,7 @@ class InventoryConnector:
                 "speech_text": "Inventory service is not available"
             }
         
-        output = self.service.get_inventory_dashboard(farmer_id, language=language)
+        output = self.service.get_inventory_dashboard(farmer_id)
         
         return {
             "speech_text": output.speechText,
@@ -66,6 +66,30 @@ class InventoryConnector:
         ]
         
         return to_sell
+
+    def add_stock(
+        self,
+        farmer_id: str,
+        crop_name: str,
+        quantity: float,
+        notes: str = None,
+    ) -> Dict[str, Any]:
+        """Add stock via voice command."""
+        if not self.service:
+            return {"success": False, "message": "Inventory service unavailable"}
+        return self.service.add_stock(farmer_id=farmer_id, crop_name=crop_name, quantity_kg=quantity, notes=notes)
+
+    def subtract_stock(
+        self,
+        farmer_id: str,
+        crop_name: str,
+        quantity: float,
+        notes: str = None,
+    ) -> Dict[str, Any]:
+        """Subtract stock via voice command."""
+        if not self.service:
+            return {"success": False, "message": "Inventory service unavailable"}
+        return self.service.subtract_stock(farmer_id=farmer_id, crop_name=crop_name, quantity_kg=quantity, notes=notes)
 
 
 # Singleton

@@ -4,8 +4,8 @@ LLM-based intent detection using Groq or Gemini
 """
 
 from enum import Enum
-from typing import List, Optional
-from dataclasses import dataclass
+from typing import List, Optional, Dict, Any
+from dataclasses import dataclass, field
 import os
 import json
 
@@ -38,7 +38,9 @@ class Intent(str, Enum):
     RESIDUE_MANAGEMENT = "residue_management"    # "पराली कहां बेचूं?"
     VIEW_MARKETPLACE = "view_marketplace"        # "आसपास कौनसे उपकरण मिलेंगे?"
     
-    # NEW - Inventory (3 intents)
+    # NEW - Inventory (5 intents)
+    ADD_STOCK = "add_stock"                      # "Add 50kg rice"
+    SUBTRACT_STOCK = "subtract_stock"            # "Remove 20kg wheat"
     CHECK_STOCK = "check_stock"                  # "मेरा स्टॉक कितना है?"
     SELL_RECOMMENDATION = "sell_recommendation"   # "अभी बेचूं या नहीं?"
     SPOILAGE_ALERT = "spoilage_alert"           # "खराब होने वाला माल बताओ"
@@ -61,6 +63,7 @@ class IntentResult:
     intent: Intent
     confidence: float
     reasoning: str
+    entities: Dict[str, Any] = field(default_factory=dict)
 
 
 class LLMIntentClassifier:

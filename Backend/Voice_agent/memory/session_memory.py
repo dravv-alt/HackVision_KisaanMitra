@@ -19,10 +19,13 @@ class SessionMemory:
         Initialize session memory
         
         Args:
-            db_client: MongoDB client (optional, uses in-memory if None)
+            db_client: MongoDB client or database (optional, uses in-memory if None)
         """
-        self.db_client = db_client
-        self.use_mongodb = db_client is not None
+        if db_client is not None and type(db_client).__name__ == "MongoClient":
+            self.db_client = db_client["KisaanMitra"]
+        else:
+            self.db_client = db_client
+        self.use_mongodb = self.db_client is not None
         
         # In-memory storage (fallback)
         self._memory_store: Dict[str, ConversationContext] = {}
@@ -154,13 +157,15 @@ class SessionMemory:
         profile_data = doc.get("farmer_profile", {})
         context.update_farmer_profile(**profile_data)
         
-        # Restore context variables
+        # Restore context variables and confirmation state
         context.context_variables = doc.get("context_variables", {})
         context.pending_confirmation = doc.get("pending_confirmation")
-        
-        # Note: Conversation history reconstruction would require
-        # recreating ConversationTurn objects from the stored data
-        # Simplified for hackathon - can be enhanced later
+        if doc.get("current_intent"):
+            try:
+                from Backend.Voice_agent.core.intent import Intent
+                context.current_intent = Intent(doc["current_intent"])
+            except ValueError:
+                pass
         
         return context
 
@@ -171,14 +176,12 @@ _session_memory = None
 def get_session_memory(db_client=None) -> SessionMemory:
     """
     Get or create session memory instance
-    
-    Args:
-        db_client: MongoDB client (optional)
-    
-    Returns:
-        SessionMemory instance
     """
     global _session_memory
     if _session_memory is None:
         _session_memory = SessionMemory(db_client=db_client)
+    elif db_client is not None and not _session_memory.use_mongodb:
+        normalized = db_client["KisaanMitra"] if type(db_client).__name__ == "MongoClient" else db_client
+        _session_memory.db_client = normalized
+        _session_memory.use_mongodb = True
     return _session_memory

@@ -23,9 +23,10 @@ class VoiceAgentConfig:
     
     # MongoDB
     mongodb_uri: Optional[str] = None
-    mongodb_db_name: str = "farming_assistant"
+    mongodb_db_name: str = "KisaanMitra"
     
     # Other APIs
+    sarvam_api_key: Optional[str] = None
     openweather_api_key: Optional[str] = None
     market_api_key: Optional[str] = None
     mandi_api_key: Optional[str] = None
@@ -94,8 +95,9 @@ class ConfigManager:
                 llm_model=None,  # Will use default for provider
                 whisper_model=os.getenv("WHISPER_MODEL", "base"),
                 mongodb_uri=os.getenv("MONGODB_URI"),
-                mongodb_db_name=os.getenv("MONGODB_DB_NAME", "farming_assistant"),
+                mongodb_db_name=os.getenv("MONGODB_DB_NAME", "KisaanMitra"),
                 openweather_api_key=os.getenv("OPENWEATHER_API_KEY"),
+                sarvam_api_key=os.getenv("SARVAM_API_KEY"),
                 market_api_key=os.getenv("MARKET_API_KEY"),
                 mandi_api_key=os.getenv("MANDI_API_KEY"),
                 mandi_resource_id=os.getenv("MANDI_RESOURCE_ID", "9ef84268-d588-465a-a308-a864a43d0070"),
