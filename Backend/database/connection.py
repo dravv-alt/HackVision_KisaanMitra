@@ -1,16 +1,16 @@
 import os
 import logging
 from motor.motor_asyncio import AsyncIOMotorClient
-from dotenv import load_dotenv
+from Backend.env_loader import load_backend_env
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-load_dotenv()
+load_backend_env()
 
-MONGO_DETAILS = os.getenv("MONGO_URI", "mongodb://localhost:27017")
-DB_NAME = os.getenv("DB_NAME", "KisaanMitra")
+MONGO_DETAILS = os.getenv("MONGO_URI") or os.getenv("MONGODB_URI", "mongodb://localhost:27017")
+DB_NAME = os.getenv("DB_NAME") or os.getenv("MONGODB_DB_NAME", "KisaanMitra")
 
 class Database:
     client: AsyncIOMotorClient = None

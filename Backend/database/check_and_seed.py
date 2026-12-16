@@ -1,21 +1,22 @@
 import asyncio
 import os
 import sys
+from pathlib import Path
 from pymongo import MongoClient
-from dotenv import load_dotenv
 
 # Add project root to path
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from Backend.env_loader import load_backend_env
 from Backend.Collaborative_Farming.repositories.equipment_repo import EquipmentRepo
 from Backend.Collaborative_Farming.repositories.farmer_repo import FarmerRepo as CollabFarmerRepo
 from Backend.Farm_management.Planning_stage.repositories.farmer_repo import FarmerRepo as PlanningFarmerRepo
 from Backend.Farm_management.Planning_stage.repositories.crop_repo import CropRepository
 
 # Load Env
-load_dotenv()
-MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
-DB_NAME = os.getenv("DB_NAME", "KisaanMitra")
+load_backend_env()
+MONGO_URI = os.getenv("MONGO_URI") or os.getenv("MONGODB_URI", "mongodb://localhost:27017")
+DB_NAME = os.getenv("DB_NAME") or os.getenv("MONGODB_DB_NAME", "KisaanMitra")
 
 def check_and_seed():
     print(f"🔄 Connecting to MongoDB at {MONGO_URI}...")

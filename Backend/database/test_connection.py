@@ -1,10 +1,14 @@
 import os
+import sys
+from pathlib import Path
 from pymongo import MongoClient
-from dotenv import load_dotenv
 
-load_dotenv()
-MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
-DB_NAME = os.getenv("DB_NAME", "KisaanMitra")
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from Backend.env_loader import load_backend_env
+
+load_backend_env()
+MONGO_URI = os.getenv("MONGO_URI") or os.getenv("MONGODB_URI", "mongodb://localhost:27017")
+DB_NAME = os.getenv("DB_NAME") or os.getenv("MONGODB_DB_NAME", "KisaanMitra")
 
 print(f"🔄 Testing MongoDB connection...")
 print(f"   URI: {MONGO_URI}")

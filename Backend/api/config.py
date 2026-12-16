@@ -1,9 +1,10 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import List, Optional
 import os
-from dotenv import load_dotenv
 
-load_dotenv()
+from Backend.env_loader import BACKEND_ENV_PATH, load_backend_env
+
+load_backend_env()
 
 class Settings(BaseSettings):
     PROJECT_NAME: str = "KisaanMitra API"
@@ -17,8 +18,8 @@ class Settings(BaseSettings):
     ]
     
     # Database
-    MONGODB_URI: str = os.getenv("MONGODB_URI", "mongodb://localhost:27017")
-    DATABASE_NAME: str = os.getenv("DATABASE_NAME", "kisaan_mitra")
+    MONGODB_URI: str = os.getenv("MONGODB_URI") or os.getenv("MONGO_URI", "mongodb://localhost:27017")
+    DATABASE_NAME: str = os.getenv("DATABASE_NAME") or os.getenv("MONGODB_DB_NAME", "KisaanMitra")
     
     # External APIs
     OPENWEATHER_API_KEY: Optional[str] = os.getenv("OPENWEATHER_API_KEY")
@@ -27,7 +28,7 @@ class Settings(BaseSettings):
 
     model_config = SettingsConfigDict(
         case_sensitive=True,
-        env_file=".env",
+        env_file=str(BACKEND_ENV_PATH),
         extra="ignore"
     )
 

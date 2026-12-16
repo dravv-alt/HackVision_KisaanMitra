@@ -1,12 +1,16 @@
 """
-Transaction Repository - Ledger Data Access
-Provides interface for transaction CRUD operations
-IMPORTANT: Mock fallback ONLY when DB unavailable or empty
+Transaction Repository - MongoDB Integration
+Provides interface for transaction CRUD operations against finance_transactions collection.
 """
 
-from typing import List, Optional, Dict
+from typing import List, Optional, Dict, Any
 from datetime import datetime, timedelta
 import uuid
+import logging
+
+from motor.motor_asyncio import AsyncIOMotorDatabase
+from bson import ObjectId
+
 from Backend.Financial_tracking.models import FinanceTransaction
 from Backend.Financial_tracking.constants import (
     TransactionType,
@@ -15,21 +19,33 @@ from Backend.Financial_tracking.constants import (
     SeasonType,
 )
 
+logger = logging.getLogger(__name__)
+
+COLLECTION_NAME = "finance_transactions"
+
 
 class TransactionRepo:
     """
-    Transaction repository with in-memory fallback
-    In production, this would connect to MongoDB
+    Transaction repository with MongoDB backend
     """
 
-    def __init__(self):
-        """Initialize repository with empty in-memory storage"""
-        self._transactions: List[FinanceTransaction] = []
-        self._mock_seeded: Dict[str, bool] = {}  # Track which farmers have mock data
+    def __init__(self, db: Optional[AsyncIOMotorDatabase] = None):
+        """Initialize repository with database connection"""
+        self.db = db
+    
+    def set_database(self, db: AsyncIOMotorDatabase):
+        """Set the database connection"""
+        self.db = db
+    
+    @property
+    def collection(self):
+        if self.db is None:
+            raise RuntimeError("Database not initialized")
+        return self.db[COLLECTION_NAME]
 
-    def add_transaction(self, tx: FinanceTransaction) -> FinanceTransaction:
+    async def add_transaction(self, tx: FinanceTransaction) -> FinanceTransaction:
         """
-        Add a new transaction to the ledger
+        Add a new transaction to MongoDB
         
         Args:
             tx: Transaction to add
@@ -37,18 +53,35 @@ class TransactionRepo:
         Returns:
             The added transaction
         """
-        # In production: db.transactions.insert_one(tx.dict())
-        # For hackathon demo: store in memory
-        self._transactions.append(tx)
-        return tx
+        try:
+            doc = {
+                "ts": tx.ts or datetime.utcnow(),
+                "transactionMeta": {
+                    "farmerId": tx.farmerId,
+                    "farmerCropId": None,
+                    "season": tx.season,
+                    "type": tx.type.value if hasattr(tx.type, 'value') else str(tx.type),
+                    "category": tx.category
+                },
+                "description": tx.notes or "",
+                "amount": tx.amount if tx.type == TransactionType.INCOME else -abs(tx.amount),
+                "balanceAfter": None,
+                "receiptUrl": None
+            }
+            result = await self.collection.insert_one(doc)
+            logger.info(f"Transaction added with id {result.inserted_id}")
+            return tx
+        except Exception as e:
+            logger.error(f"Error adding transaction: {e}")
+            raise
 
-    def list_transactions(
+    async def list_transactions(
         self, 
         farmerId: str, 
         season: Optional[str] = None
     ) -> List[FinanceTransaction]:
         """
-        List all transactions for a farmer, optionally filtered by season
+        List all transactions for a farmer from MongoDB
         
         Args:
             farmerId: Farmer ID
@@ -57,234 +90,382 @@ class TransactionRepo:
         Returns:
             List of transactions
         """
-        # In production: db.transactions.find({"farmerId": farmerId, ...})
-        
-        transactions = [
-            tx for tx in self._transactions
-            if tx.farmerId == farmerId
-        ]
-        
-        if season:
-            transactions = [tx for tx in transactions if tx.season == season]
-        
-        return transactions
+        try:
+            query = {"transactionMeta.farmerId": farmerId}
+            if season:
+                query["transactionMeta.season"] = season
+            
+            transactions = []
+            cursor = self.collection.find(query).sort("ts", -1)
+            
+            async for doc in cursor:
+                tx = self._doc_to_model(doc)
+                if tx:
+                    transactions.append(tx)
+            
+            logger.info(f"Retrieved {len(transactions)} transactions for farmer {farmerId}")
+            return transactions
+            
+        except Exception as e:
+            logger.error(f"Error listing transactions: {e}")
+            return []
 
-    def seed_mock_data_if_empty(self, farmerId: str, season: str = SeasonType.KHARIF.value) -> None:
-        """
-        Seed realistic mock data ONLY if there are no transactions
-        This ensures hackathon demos never fail due to empty DB
+    async def get_transaction_by_id(self, transaction_id: str) -> Optional[FinanceTransaction]:
+        """Get a single transaction by ID"""
+        try:
+            query = {"_id": ObjectId(transaction_id)} if ObjectId.is_valid(transaction_id) else {"_id": transaction_id}
+            doc = await self.collection.find_one(query)
+            return self._doc_to_model(doc) if doc else None
+        except Exception as e:
+            logger.error(f"Error getting transaction: {e}")
+            return None
+
+    async def update_transaction(self, transaction_id: str, updates: Dict) -> Optional[FinanceTransaction]:
+        """Update a transaction"""
+        try:
+            query = {"_id": ObjectId(transaction_id)} if ObjectId.is_valid(transaction_id) else {"_id": transaction_id}
+            
+            # Map updates to document structure
+            doc_updates = {}
+            if "notes" in updates:
+                doc_updates["description"] = updates["notes"]
+            if "amount" in updates:
+                doc_updates["amount"] = updates["amount"]
+            if "category" in updates:
+                doc_updates["transactionMeta.category"] = updates["category"]
+            
+            result = await self.collection.update_one(query, {"$set": doc_updates})
+            
+            if result.modified_count > 0:
+                return await self.get_transaction_by_id(transaction_id)
+            return None
+        except Exception as e:
+            logger.error(f"Error updating transaction: {e}")
+            return None
+
+    async def delete_transaction(self, transaction_id: str) -> bool:
+        """Delete a transaction"""
+        try:
+            query = {"_id": ObjectId(transaction_id)} if ObjectId.is_valid(transaction_id) else {"_id": transaction_id}
+            result = await self.collection.delete_one(query)
+            return result.deleted_count > 0
+        except Exception as e:
+            logger.error(f"Error deleting transaction: {e}")
+            return False
+    
+    async def get_transactions_by_type(self, farmerId: str, tx_type: str) -> List[FinanceTransaction]:
+        """Get transactions by type (income/expense)"""
+        try:
+            query = {
+                "transactionMeta.farmerId": farmerId,
+                "transactionMeta.type": tx_type
+            }
+            
+            transactions = []
+            cursor = self.collection.find(query).sort("ts", -1)
+            
+            async for doc in cursor:
+                tx = self._doc_to_model(doc)
+                if tx:
+                    transactions.append(tx)
+            
+            return transactions
+        except Exception as e:
+            logger.error(f"Error getting transactions by type: {e}")
+            return []
+    
+    async def get_transactions_by_category(self, farmerId: str, category: str) -> List[FinanceTransaction]:
+        """Get transactions by category"""
+        try:
+            query = {
+                "transactionMeta.farmerId": farmerId,
+                "transactionMeta.category": category
+            }
+            
+            transactions = []
+            cursor = self.collection.find(query).sort("ts", -1)
+            
+            async for doc in cursor:
+                tx = self._doc_to_model(doc)
+                if tx:
+                    transactions.append(tx)
+            
+            return transactions
+        except Exception as e:
+            logger.error(f"Error getting transactions by category: {e}")
+            return []
+    
+    async def get_transactions_in_range(
+        self, 
+        farmerId: str, 
+        start_date: datetime, 
+        end_date: datetime
+    ) -> List[FinanceTransaction]:
+        """Get transactions within a date range"""
+        try:
+            query = {
+                "transactionMeta.farmerId": farmerId,
+                "ts": {"$gte": start_date, "$lte": end_date}
+            }
+            
+            transactions = []
+            cursor = self.collection.find(query).sort("ts", -1)
+            
+            async for doc in cursor:
+                tx = self._doc_to_model(doc)
+                if tx:
+                    transactions.append(tx)
+            
+            return transactions
+        except Exception as e:
+            logger.error(f"Error getting transactions in range: {e}")
+            return []
+    
+    def _doc_to_model(self, doc: Dict[str, Any]) -> Optional[FinanceTransaction]:
+        """Convert MongoDB document to FinanceTransaction model"""
+        if not doc:
+            return None
         
-        IMPORTANT: Only used as emergency fallback!
-        
-        Args:
-            farmerId: Farmer to seed data for
-            season: Season to use for mock data
-        """
-        # Check if this farmer already has data
-        existing_txs = self.list_transactions(farmerId, season)
-        
-        if len(existing_txs) > 0:
-            # Farmer has actual data - DO NOT override with mock!
-            return
-        
-        # Check if already seeded for demo
-        seed_key = f"{farmerId}_{season}"
-        if self._mock_seeded.get(seed_key, False):
-            return
-        
-        print(f"⚠️  No transactions found for farmer {farmerId} ({season})")
-        print(f"   Seeding realistic mock data for demo purposes...")
-        
-        # Create realistic mock transactions for Indian farming context
-        base_date = datetime.now() - timedelta(days=90)  # 3 months ago
-        
-        mock_transactions = [
-            # Seed purchase
-            FinanceTransaction(
-                transactionId=str(uuid.uuid4()),
-                farmerId=farmerId,
-                season=season,
-                type=TransactionType.EXPENSE,
-                category=ExpenseCategory.SEEDS.value,
-                amount=8500.00,
-                notes="Hybrid wheat seeds - 50kg",
-                ts=base_date + timedelta(days=1),
-            ),
+        try:
+            meta = doc.get("transactionMeta", {})
+            amount = doc.get("amount", 0)
             
-            # Fertilizer - First application
-            FinanceTransaction(
-                transactionId=str(uuid.uuid4()),
-                farmerId=farmerId,
-                season=season,
-                type=TransactionType.EXPENSE,
-                category=ExpenseCategory.FERTILIZER.value,
-                amount=12000.00,
-                notes="DAP and Urea - First application",
-                ts=base_date + timedelta(days=5),
-            ),
+            # Determine type from amount sign or meta
+            type_str = meta.get("type", "expense")
+            if amount > 0:
+                tx_type = TransactionType.INCOME
+            else:
+                tx_type = TransactionType.EXPENSE
+                amount = abs(amount)
             
-            # Labour - Sowing
-            FinanceTransaction(
-                transactionId=str(uuid.uuid4()),
-                farmerId=farmerId,
-                season=season,
-                type=TransactionType.EXPENSE,
-                category=ExpenseCategory.LABOUR.value,
-                amount=6000.00,
-                notes="Labour for sowing - 4 workers for 2 days",
-                ts=base_date + timedelta(days=2),
-            ),
+            return FinanceTransaction(
+                transactionId=str(doc.get("_id", "")),
+                farmerId=meta.get("farmerId", ""),
+                season=meta.get("season", "rabi-2025"),
+                type=tx_type,
+                category=meta.get("category", "misc"),
+                amount=float(amount),
+                notes=doc.get("description", ""),
+                ts=doc.get("ts", datetime.utcnow()),
+            )
+        except Exception as e:
+            logger.error(f"Error converting transaction document: {e}")
+            return None
+
+
+# ============================================================================
+# LEGACY SYNC WRAPPER
+# ============================================================================
+class TransactionRepoSync:
+    """Synchronous MongoDB wrapper using pymongo"""
+
+    def __init__(self, db=None):
+        self.db = db
+    
+    def set_database(self, db):
+        """Set the database connection"""
+        self.db = db
+    
+    @property
+    def collection(self):
+        if self.db is None:
+            raise RuntimeError("Database not initialized")
+        return self.db[COLLECTION_NAME]
+
+    def add_transaction(self, tx: FinanceTransaction) -> FinanceTransaction:
+        """Add a new transaction to MongoDB"""
+        try:
+            doc = {
+                "ts": tx.ts or datetime.utcnow(),
+                "transactionMeta": {
+                    "farmerId": tx.farmerId,
+                    "farmerCropId": None,
+                    "season": tx.season,
+                    "type": tx.type.value if hasattr(tx.type, 'value') else str(tx.type),
+                    "category": tx.category
+                },
+                "description": tx.notes or "",
+                "amount": tx.amount if tx.type == TransactionType.INCOME else -abs(tx.amount),
+                "balanceAfter": None,
+                "receiptUrl": None
+            }
+            result = self.collection.insert_one(doc)
+            logger.info(f"Transaction added with id {result.inserted_id}")
+            return tx
+        except Exception as e:
+            logger.error(f"Error adding transaction: {e}")
+            raise
+
+    def list_transactions(self, farmerId: str, season: Optional[str] = None) -> List[FinanceTransaction]:
+        """List all transactions for a farmer from MongoDB"""
+        try:
+            query = {"transactionMeta.farmerId": farmerId}
+            if season:
+                query["transactionMeta.season"] = season
             
-            # Water/Irrigation
-            FinanceTransaction(
-                transactionId=str(uuid.uuid4()),
-                farmerId=farmerId,
-                season=season,
-                type=TransactionType.EXPENSE,
-                category=ExpenseCategory.WATER.value,
-                amount=4500.00,
-                notes="Irrigation water charges",
-                ts=base_date + timedelta(days=15),
-            ),
+            transactions = []
+            cursor = self.collection.find(query).sort("ts", -1)
             
-            # Electricity for pump
-            FinanceTransaction(
-                transactionId=str(uuid.uuid4()),
-                farmerId=farmerId,
-                season=season,
-                type=TransactionType.EXPENSE,
-                category=ExpenseCategory.ELECTRICITY.value,
-                amount=8000.00,
-                notes="Electricity for irrigation pump - 2 months",
-                ts=base_date + timedelta(days=30),
-            ),
+            for doc in cursor:
+                tx = self._doc_to_model(doc)
+                if tx:
+                    transactions.append(tx)
             
-            # Pesticide
-            FinanceTransaction(
-                transactionId=str(uuid.uuid4()),
-                farmerId=farmerId,
-                season=season,
-                type=TransactionType.EXPENSE,
-                category=ExpenseCategory.PESTICIDE.value,
-                amount=5500.00,
-                notes="Pesticide spray for pest control",
-                ts=base_date + timedelta(days=25),
-            ),
+            logger.info(f"Retrieved {len(transactions)} transactions for farmer {farmerId}")
+            return transactions
             
-            # Labour - Weeding
-            FinanceTransaction(
-                transactionId=str(uuid.uuid4()),
-                farmerId=farmerId,
-                season=season,
-                type=TransactionType.EXPENSE,
-                category=ExpenseCategory.LABOUR.value,
-                amount=7500.00,
-                notes="Weeding labour - 5 workers for 2 days",
-                ts=base_date + timedelta(days=35),
-            ),
-            
-            # Fertilizer - Second application
-            FinanceTransaction(
-                transactionId=str(uuid.uuid4()),
-                farmerId=farmerId,
-                season=season,
-                type=TransactionType.EXPENSE,
-                category=ExpenseCategory.FERTILIZER.value,
-                amount=9000.00,
-                notes="Second fertilizer application - Urea",
-                ts=base_date + timedelta(days=40),
-            ),
-            
-            # Labour - Harvesting
-            FinanceTransaction(
-                transactionId=str(uuid.uuid4()),
-                farmerId=farmerId,
-                season=season,
-                type=TransactionType.EXPENSE,
-                category=ExpenseCategory.LABOUR.value,
-                amount=15000.00,
-                notes="Harvesting labour - 10 workers for 3 days",
-                ts=base_date + timedelta(days=85),
-            ),
-            
-            # Transport to mandi
-            FinanceTransaction(
-                transactionId=str(uuid.uuid4()),
-                farmerId=farmerId,
-                season=season,
-                type=TransactionType.EXPENSE,
-                category=ExpenseCategory.TRANSPORT.value,
-                amount=8500.00,
-                notes="Transport to mandi - 3 trips",
-                ts=base_date + timedelta(days=87),
-            ),
-            
-            # Storage/loading charges
-            FinanceTransaction(
-                transactionId=str(uuid.uuid4()),
-                farmerId=farmerId,
-                season=season,
-                type=TransactionType.EXPENSE,
-                category=ExpenseCategory.STORAGE.value,
-                amount=3000.00,
-                notes="Mandi storage and loading charges",
-                ts=base_date + timedelta(days=87),
-            ),
-            
-            # INCOME - Main crop sale (but at slightly low price)
-            FinanceTransaction(
-                transactionId=str(uuid.uuid4()),
-                farmerId=farmerId,
-                season=season,
-                type=TransactionType.INCOME,
-                category=IncomeCategory.SALE.value,
-                amount=78000.00,
-                notes="Wheat sale - 35 quintals @ ₹2230/quintal",
-                ts=base_date + timedelta(days=88),
-            ),
-            
-            # INCOME - Government subsidy
-            FinanceTransaction(
-                transactionId=str(uuid.uuid4()),
-                farmerId=farmerId,
-                season=season,
-                type=TransactionType.INCOME,
-                category=IncomeCategory.SUBSIDY.value,
-                amount=5000.00,
-                notes="PM-KISAN subsidy installment",
-                ts=base_date + timedelta(days=90),
-            ),
-        ]
-        
-        # Add all mock transactions
-        for tx in mock_transactions:
-            self.add_transaction(tx)
-        
-        self._mock_seeded[seed_key] = True
-        print(f"✅ Seeded {len(mock_transactions)} mock transactions for demo")
+        except Exception as e:
+            logger.error(f"Error listing transactions: {e}")
+            return []
 
     def get_transaction_by_id(self, transaction_id: str) -> Optional[FinanceTransaction]:
         """Get a single transaction by ID"""
-        for tx in self._transactions:
-            if tx.transactionId == transaction_id:
-                return tx
-        return None
+        try:
+            query = {"_id": ObjectId(transaction_id)} if ObjectId.is_valid(transaction_id) else {"_id": transaction_id}
+            doc = self.collection.find_one(query)
+            return self._doc_to_model(doc) if doc else None
+        except Exception as e:
+            logger.error(f"Error getting transaction: {e}")
+            return None
 
     def update_transaction(self, transaction_id: str, updates: Dict) -> Optional[FinanceTransaction]:
         """Update a transaction"""
-        tx = self.get_transaction_by_id(transaction_id)
-        if tx:
-            for key, value in updates.items():
-                if hasattr(tx, key):
-                    setattr(tx, key, value)
-            tx.updatedAt = datetime.now()
-            return tx
-        return None
+        try:
+            query = {"_id": ObjectId(transaction_id)} if ObjectId.is_valid(transaction_id) else {"_id": transaction_id}
+            
+            doc_updates = {}
+            if "notes" in updates:
+                doc_updates["description"] = updates["notes"]
+            if "amount" in updates:
+                doc_updates["amount"] = updates["amount"]
+            if "category" in updates:
+                doc_updates["transactionMeta.category"] = updates["category"]
+            
+            result = self.collection.update_one(query, {"$set": doc_updates})
+            
+            if result.modified_count > 0:
+                return self.get_transaction_by_id(transaction_id)
+            return None
+        except Exception as e:
+            logger.error(f"Error updating transaction: {e}")
+            return None
 
     def delete_transaction(self, transaction_id: str) -> bool:
         """Delete a transaction"""
-        for i, tx in enumerate(self._transactions):
-            if tx.transactionId == transaction_id:
-                self._transactions.pop(i)
-                return True
-        return False
+        try:
+            query = {"_id": ObjectId(transaction_id)} if ObjectId.is_valid(transaction_id) else {"_id": transaction_id}
+            result = self.collection.delete_one(query)
+            return result.deleted_count > 0
+        except Exception as e:
+            logger.error(f"Error deleting transaction: {e}")
+            return False
+    
+    def get_transactions_by_type(self, farmerId: str, tx_type: str) -> List[FinanceTransaction]:
+        """Get transactions by type"""
+        try:
+            query = {
+                "transactionMeta.farmerId": farmerId,
+                "transactionMeta.type": tx_type
+            }
+            
+            transactions = []
+            cursor = self.collection.find(query).sort("ts", -1)
+            
+            for doc in cursor:
+                tx = self._doc_to_model(doc)
+                if tx:
+                    transactions.append(tx)
+            
+            return transactions
+        except Exception as e:
+            logger.error(f"Error getting transactions by type: {e}")
+            return []
+    
+    def get_transactions_by_category(self, farmerId: str, category: str) -> List[FinanceTransaction]:
+        """Get transactions by category"""
+        try:
+            query = {
+                "transactionMeta.farmerId": farmerId,
+                "transactionMeta.category": category
+            }
+            
+            transactions = []
+            cursor = self.collection.find(query).sort("ts", -1)
+            
+            for doc in cursor:
+                tx = self._doc_to_model(doc)
+                if tx:
+                    transactions.append(tx)
+            
+            return transactions
+        except Exception as e:
+            logger.error(f"Error getting transactions by category: {e}")
+            return []
+    
+    def get_transactions_in_range(
+        self, 
+        farmerId: str, 
+        start_date: datetime, 
+        end_date: datetime
+    ) -> List[FinanceTransaction]:
+        """Get transactions within a date range"""
+        try:
+            query = {
+                "transactionMeta.farmerId": farmerId,
+                "ts": {"$gte": start_date, "$lte": end_date}
+            }
+            
+            transactions = []
+            cursor = self.collection.find(query).sort("ts", -1)
+            
+            for doc in cursor:
+                tx = self._doc_to_model(doc)
+                if tx:
+                    transactions.append(tx)
+            
+            return transactions
+        except Exception as e:
+            logger.error(f"Error getting transactions in range: {e}")
+            return []
+    
+    def _doc_to_model(self, doc: Dict[str, Any]) -> Optional[FinanceTransaction]:
+        """Convert MongoDB document to FinanceTransaction model"""
+        if not doc:
+            return None
+        
+        try:
+            meta = doc.get("transactionMeta", {})
+            amount = doc.get("amount", 0)
+            
+            # Determine type from amount sign or meta
+            if amount > 0:
+                tx_type = TransactionType.INCOME
+            else:
+                tx_type = TransactionType.EXPENSE
+                amount = abs(amount)
+            
+            return FinanceTransaction(
+                transactionId=str(doc.get("_id", "")),
+                farmerId=meta.get("farmerId", ""),
+                season=meta.get("season", "rabi-2025"),
+                type=tx_type,
+                category=meta.get("category", "misc"),
+                amount=float(amount),
+                notes=doc.get("description", ""),
+                ts=doc.get("ts", datetime.utcnow()),
+            )
+        except Exception as e:
+            logger.error(f"Error converting transaction document: {e}")
+            return None
+
+
+def create_transaction_repo(db=None):
+    """Factory function to create transaction repository"""
+    if db is None:
+        return TransactionRepoSync(None)
+    
+    # Check if async db (motor)
+    if 'AsyncIOMotor' in str(type(db)):
+        return TransactionRepo(db)
+    else:
+        return TransactionRepoSync(db)

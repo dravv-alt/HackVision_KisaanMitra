@@ -5,22 +5,24 @@ Run this script to populate the database with realistic data
 
 import sys
 import os
+from pathlib import Path
 from pymongo import MongoClient
 from datetime import datetime, timedelta
 import random
 
-# Add parent directory to path
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+# Add project root to path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from dotenv import load_dotenv
-load_dotenv()
+from Backend.env_loader import load_backend_env
+load_backend_env()
 
 # Import mock data
-exec(open('Backend/database/generate_mock_data.py').read())
+_mock_script = Path(__file__).resolve().parent / "generate_mock_data.py"
+exec(_mock_script.read_text(encoding="utf-8"))
 
 # MongoDB connection
-MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017")
-DB_NAME = "kisanmitra"
+MONGO_URI = os.getenv("MONGO_URI") or os.getenv("MONGODB_URI", "mongodb://localhost:27017")
+DB_NAME = os.getenv("DB_NAME") or os.getenv("MONGODB_DB_NAME", "KisaanMitra")
 
 def insert_mock_data():
     """Insert all mock data into MongoDB"""

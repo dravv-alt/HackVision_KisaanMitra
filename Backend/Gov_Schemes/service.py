@@ -8,11 +8,11 @@ from typing import Optional
 from .models import GovSchemesOutput
 from .constants import SchemeCategory
 from .repositories import (
-    FarmerRepo,
-    SchemeRepo,
+    create_farmer_repo,
+    create_scheme_repo,
     SchemeAPIClient,
-    AlertRepo,
-    AuditRepo
+    create_alert_repo,
+    create_audit_repo
 )
 from .engines import (
     SchemeFetchEngine,
@@ -28,13 +28,13 @@ class GovSchemesDisplayService:
     Orchestrates all engines and repositories
     """
     
-    def __init__(self):
-        # Initialize repositories
-        self.farmer_repo = FarmerRepo()
-        self.scheme_repo = SchemeRepo()
+    def __init__(self, db_client=None):
+        # Initialize repositories (using factory functions for MongoDB integration)
+        self.farmer_repo = create_farmer_repo(db_client)
+        self.scheme_repo = create_scheme_repo(db_client)
         self.api_client = SchemeAPIClient()
-        self.alert_repo = AlertRepo()
-        self.audit_repo = AuditRepo()
+        self.alert_repo = create_alert_repo(db_client)
+        self.audit_repo = create_audit_repo(db_client)
         
         # Initialize engines
         self.fetch_engine = SchemeFetchEngine(self.api_client, self.scheme_repo)

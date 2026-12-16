@@ -7,9 +7,9 @@ import os
 from typing import Dict
 from twilio.rest import Client
 from twilio.base.exceptions import TwilioRestException
-from dotenv import load_dotenv
+from Backend.env_loader import load_backend_env
 
-load_dotenv()
+load_backend_env()
 
 class TwilioAuthService:
     def __init__(self):

@@ -34,7 +34,7 @@ async def get_events(
 ):
     """Get all calendar events for a farmer"""
     try:
-        db = db_client["kisanmitra"]
+        db = db_client["KisaanMitra"]
         
         events = list(db.calendar_events.find({"farmer_id": farmer_id}).sort("date", 1))
         
@@ -57,7 +57,7 @@ async def create_event(
 ):
     """Create new calendar event"""
     try:
-        db = db_client["kisanmitra"]
+        db = db_client["KisaanMitra"]
         
         event = {
             "event_id": f"EVT{str(uuid.uuid4())[:8].upper()}",
@@ -92,7 +92,7 @@ async def update_event(
 ):
     """Update calendar event"""
     try:
-        db = db_client["kisanmitra"]
+        db = db_client["KisaanMitra"]
         
         update_data = {
             "title": request.title,
@@ -128,7 +128,7 @@ async def delete_event(
 ):
     """Delete calendar event"""
     try:
-        db = db_client["kisanmitra"]
+        db = db_client["KisaanMitra"]
         
         result = db.calendar_events.delete_one({"_id": ObjectId(event_id)})
         
@@ -151,7 +151,7 @@ async def mark_event_complete(
 ):
     """Mark event as completed"""
     try:
-        db = db_client["kisanmitra"]
+        db = db_client["KisaanMitra"]
         
         result = db.calendar_events.update_one(
             {"_id": ObjectId(event_id)},

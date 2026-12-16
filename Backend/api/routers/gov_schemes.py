@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
 from typing import Optional
 
-from Backend.api.dependencies import get_current_user
+from Backend.api.dependencies import get_current_user, get_db_client
 from Backend.Gov_Schemes.service import GovSchemesDisplayService
 from Backend.Gov_Schemes.models import GovSchemesOutput, SchemeRecord
 from Backend.Gov_Schemes.constants import SchemeCategory
@@ -14,13 +14,14 @@ async def get_schemes_display(
     state: Optional[str] = None,
     district: Optional[str] = None,
     force_refresh: bool = False,
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_user),
+    db_client = Depends(get_db_client)
 ):
     """
     Get eligible schemes, filtered by location/category, with voice summary.
     """
     try:
-        service = GovSchemesDisplayService()
+        service = GovSchemesDisplayService(db_client)
         
         # Use location from params or user profile
         filter_state = state or current_user.get("state")
@@ -40,13 +41,14 @@ async def get_schemes_display(
 @router.get("/schemes/{scheme_id}", response_model=SchemeRecord)
 async def get_scheme_details(
     scheme_id: str,
-    current_user = Depends(get_current_user)
+    current_user = Depends(get_current_user),
+    db_client = Depends(get_db_client)
 ):
     """
     Get detailed information for a specific scheme.
     """
     try:
-        service = GovSchemesDisplayService()
+        service = GovSchemesDisplayService(db_client)
         scheme = service.get_scheme_by_id(scheme_id)
         if not scheme:
             raise HTTPException(status_code=404, detail="Scheme not found")

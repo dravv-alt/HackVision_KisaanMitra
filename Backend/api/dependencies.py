@@ -7,6 +7,8 @@ except ImportError:
 
 from .config import settings
 
+DB_NAME = "KisaanMitra"
+
 class DatabaseSession:
     _client: Optional[MongoClient] = None
 
@@ -26,6 +28,13 @@ class DatabaseSession:
 def get_db_client():
     """Dependency to get MongoDB client"""
     return DatabaseSession.get_client()
+
+def get_sync_db():
+    """Dependency to get sync MongoDB database for sync repos"""
+    client = DatabaseSession.get_client()
+    if client:
+        return client[DB_NAME]
+    return None
 
 def get_current_user():
     """Mock authentication dependency"""

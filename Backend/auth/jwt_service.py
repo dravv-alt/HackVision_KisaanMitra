@@ -7,9 +7,9 @@ import os
 from datetime import datetime, timedelta
 from typing import Optional, Dict
 import jwt
-from dotenv import load_dotenv
+from Backend.env_loader import load_backend_env
 
-load_dotenv()
+load_backend_env()
 
 class JWTService:
     def __init__(self):

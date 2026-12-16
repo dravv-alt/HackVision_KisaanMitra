@@ -5,7 +5,9 @@ Coordinates all financial tracking operations
 
 from typing import Optional
 from Backend.Financial_tracking.models import FinanceModuleOutput, FinanceCard
-from Backend.Financial_tracking.repositories import TransactionRepo, SummaryRepo, CropRepo
+from Backend.Financial_tracking.repositories import (
+    create_transaction_repo, create_summary_repo, create_crop_repo
+)
 from Backend.Financial_tracking.engines import (
     LedgerEngine,
     ProfitLossEngine,
@@ -22,12 +24,12 @@ class FinanceTrackingService:
     Coordinates repos and engines to generate complete financial reports
     """
 
-    def __init__(self):
+    def __init__(self, db_client=None):
         """Initialize service with repositories and engines"""
-        # Repositories
-        self.transaction_repo = TransactionRepo()
-        self.summary_repo = SummaryRepo()
-        self.crop_repo = CropRepo()
+        # Repositories (using factory functions for MongoDB integration)
+        self.transaction_repo = create_transaction_repo(db_client)
+        self.summary_repo = create_summary_repo(db_client)
+        self.crop_repo = create_crop_repo(db_client)
         
         # Engines
         self.ledger_engine = LedgerEngine()
@@ -66,11 +68,7 @@ class FinanceTrackingService:
             if cached_summary:
                 print("✓ Using cached summary (use force_refresh=True to recompute)")
         
-        # Step 2: Seed mock data if DB empty (FALLBACK ONLY)
-        # This ensures hackathon demos never fail
-        self.transaction_repo.seed_mock_data_if_empty(farmerId, season)
-        
-        # Step 3: Fetch transactions
+        # Step 2: Fetch transactions (MongoDB already has seeded data)
         print("→ Fetching transactions...")
         transactions = self.transaction_repo.list_transactions(farmerId, season)
         print(f"  Found {len(transactions)} transactions")

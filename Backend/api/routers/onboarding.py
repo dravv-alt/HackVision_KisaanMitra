@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from typing import List, Optional
 from datetime import datetime
-from Backend.api.dependencies import get_db_client
+from Backend.api.dependencies import get_sync_db
 
 router = APIRouter(prefix="/onboarding", tags=["onboarding"])
 
@@ -29,13 +29,12 @@ class OnboardingCompleteResponse(BaseModel):
 @router.post("/complete", response_model=OnboardingCompleteResponse)
 async def complete_onboarding(
     request: OnboardingCompleteRequest,
-    db_client = Depends(get_db_client)
+    db = Depends(get_sync_db)
 ):
     """
     Complete the onboarding process and create/update farmer profile
     """
     try:
-        db = db_client["kisanmitra"]
         
         # Generate unique IDs (in production, use proper ID generation or get from auth)
         import uuid

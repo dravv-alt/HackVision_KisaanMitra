@@ -7,10 +7,13 @@
 # VOICE AGENT DEPENDENCIES
 # ============================================================================
 
-# Speech-to-Text (Whisper)
+# Speech-to-Text (Whisper — fallback, requires FFmpeg)
 openai-whisper>=20231117
-torch>=2.0.0
+# torch>=2.0.0
 torchaudio>=2.0.0
+
+# Speech-to-Text / Text-to-Speech (Sarvam AI — primary, no FFmpeg needed)
+sarvamai>=1.0.0
 
 # Translation
 argostranslate>=1.9.0
@@ -32,7 +35,7 @@ langchain-community>=0.0.20
 numpy>=1.24.0,<2.0.0
 pandas>=2.0.0
 scikit-learn>=1.3.0
-tensorflow>=2.13.0   # Uses 2.20.0 for Python 3.13
+# tensorflow>=2.13.0   # Uses 2.20.0 for Python 3.13
 
 # Data Validation & Settings
 pydantic>=2.0.0
@@ -44,8 +47,6 @@ pydantic-settings>=2.1.0
 
 # MongoDB
 pymongo>=4.0.0
-motor>=3.3.0
-dnspython>=2.4.0
 motor>=3.3.0
 dnspython>=2.4.0
 
@@ -70,7 +71,6 @@ Pillow>=10.0.0
 
 python-dotenv>=1.0.0
 python-dateutil>=2.8.0
-Pillow>=10.0.0
 
 # ============================================================================
 # OPTIONAL / INFRA

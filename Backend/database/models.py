@@ -1,19 +1,17 @@
 from datetime import datetime
-from typing import List, Optional, Any, Dict
-from pydantic import BaseModel, Field, EmailStr
+from typing import List, Optional, Any, Dict, Annotated
+from pydantic import BaseModel, Field, EmailStr, BeforeValidator
 from bson import ObjectId
 
-# Custom Pydantic type for ObjectId
-class PyObjectId(str):
-    @classmethod
-    def __get_validators__(cls):
-        yield cls.validate
-
-    @classmethod
-    def validate(cls, v):
-        if not ObjectId.is_valid(v):
-            raise ValueError("Invalid ObjectId")
+# Custom Pydantic type for ObjectId (v2 compatible)
+def validate_object_id(v: Any) -> str:
+    if isinstance(v, ObjectId):
         return str(v)
+    if isinstance(v, str) and ObjectId.is_valid(v):
+        return v
+    raise ValueError("Invalid ObjectId")
+
+PyObjectId = Annotated[str, BeforeValidator(validate_object_id)]
 
 class Location(BaseModel):
     state: Optional[str] = None

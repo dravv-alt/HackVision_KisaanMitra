@@ -10,7 +10,7 @@ from datetime import datetime
 
 from Backend.auth.twilio_service import get_twilio_service
 from Backend.auth.jwt_service import get_jwt_service
-from Backend.api.dependencies import get_db_client
+from Backend.api.dependencies import get_db_client, get_sync_db
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -64,7 +64,7 @@ async def send_otp(request: SendOTPRequest):
 @router.post("/verify-otp", response_model=VerifyOTPResponse)
 async def verify_otp(
     request: VerifyOTPRequest,
-    db_client = Depends(get_db_client)
+    db = Depends(get_sync_db)
 ):
     """
     Verify OTP and authenticate user
@@ -85,7 +85,6 @@ async def verify_otp(
         raise HTTPException(status_code=400, detail=verification_result["message"])
     
     # OTP verified - check if user exists in database
-    db = db_client["kisanmitra"]
     user = db.farmers.find_one({"phone": request.phone_number})
     
     is_new_user = user is None

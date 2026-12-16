@@ -1,64 +1,157 @@
 """
-Farmer Repository with Mock Fallback
+Farmer Repository with MongoDB Integration
+Shared farmer data access for Gov_Schemes module.
 """
 
-from typing import Optional
+from typing import Optional, List, Dict, Any
+import logging
+
+from motor.motor_asyncio import AsyncIOMotorDatabase
+from bson import ObjectId
+
 from ..models import FarmerProfile
 from ..constants import Language
 
+logger = logging.getLogger(__name__)
+
+COLLECTION_NAME = "farmers"
+
 
 class FarmerRepo:
-    """Repository for farmer data with mock fallback"""
+    """Repository for farmer data with MongoDB backend"""
     
-    def __init__(self):
-        # Mock in-memory storage (simulates DB)
-        self._mock_farmers = {}
-        self.seed_mock_farmers()
+    def __init__(self, db: Optional[AsyncIOMotorDatabase] = None):
+        self.db = db
     
-    def get_farmer(self, farmer_id: str) -> FarmerProfile:
+    def set_database(self, db: AsyncIOMotorDatabase):
+        """Set the database connection"""
+        self.db = db
+    
+    @property
+    def collection(self):
+        if self.db is None:
+            raise RuntimeError("Database not initialized")
+        return self.db[COLLECTION_NAME]
+    
+    async def get_farmer(self, farmer_id: str) -> Optional[FarmerProfile]:
         """
-        Get farmer profile by ID
-        Falls back to mock data if not found
+        Get farmer profile by ID from MongoDB
         """
-        if farmer_id in self._mock_farmers:
-            return self._mock_farmers[farmer_id]
-        
-        # Create mock farmer on-the-fly
-        mock_farmer = FarmerProfile(
-            farmerId=farmer_id,
-            language=Language.HINDI,
-            state="Maharashtra",
-            district="Pune",
-            pincode="411001"
-        )
-        self._mock_farmers[farmer_id] = mock_farmer
-        return mock_farmer
+        try:
+            doc = await self.collection.find_one({"_id": farmer_id})
+            
+            if not doc:
+                logger.warning(f"Farmer {farmer_id} not found")
+                return None
+            
+            return self._doc_to_model(doc)
+            
+        except Exception as e:
+            logger.error(f"Error getting farmer {farmer_id}: {e}")
+            return None
     
-    def seed_mock_farmers(self):
-        """Seed mock farmer data for testing"""
-        mock_data = [
-            FarmerProfile(
-                farmerId="FARMER001",
-                language=Language.HINDI,
-                state="Maharashtra",
-                district="Nashik",
-                pincode="422001"
-            ),
-            FarmerProfile(
-                farmerId="FARMER002",
-                language=Language.ENGLISH,
-                state="Punjab",
-                district="Ludhiana",
-                pincode="141001"
-            ),
-            FarmerProfile(
-                farmerId="FARMER003",
-                language=Language.HINDI,
-                state="Uttar Pradesh",
-                district="Lucknow",
-                pincode="226001"
-            ),
-        ]
+    async def get_farmers_by_state(self, state: str) -> List[FarmerProfile]:
+        """Get all farmers in a state"""
+        try:
+            farmers = []
+            cursor = self.collection.find({"location.state": state})
+            
+            async for doc in cursor:
+                farmer = self._doc_to_model(doc)
+                if farmer:
+                    farmers.append(farmer)
+            
+            return farmers
+        except Exception as e:
+            logger.error(f"Error getting farmers by state: {e}")
+            return []
+    
+    def _doc_to_model(self, doc: Dict[str, Any]) -> Optional[FarmerProfile]:
+        """Convert MongoDB document to FarmerProfile"""
+        if not doc:
+            return None
         
-        for farmer in mock_data:
-            self._mock_farmers[farmer.farmerId] = farmer
+        try:
+            location = doc.get("location", {})
+            lang_str = doc.get("language", "hi")
+            
+            try:
+                language = Language(lang_str)
+            except ValueError:
+                language = Language.HINDI
+            
+            return FarmerProfile(
+                farmerId=str(doc.get("_id", "")),
+                language=language,
+                state=location.get("state") or doc.get("state"),
+                district=location.get("district") or doc.get("district"),
+                pincode=location.get("pincode") or doc.get("pincode")
+            )
+        except Exception as e:
+            logger.error(f"Error converting farmer document: {e}")
+            return None
+
+
+# ============================================================================
+# LEGACY SYNC WRAPPER
+# ============================================================================
+class FarmerRepoSync:
+    """Synchronous MongoDB wrapper using pymongo"""
+    
+    def __init__(self, db=None):
+        self.db = db
+    
+    def set_database(self, db):
+        """Set the database connection"""
+        self.db = db
+    
+    @property
+    def collection(self):
+        if self.db is None:
+            raise RuntimeError("Database not initialized")
+        return self.db["farmers"]
+    
+    def get_farmer(self, farmer_id: str) -> Optional[FarmerProfile]:
+        """Get farmer profile from MongoDB"""
+        try:
+            doc = self.collection.find_one({"farmerId": farmer_id})
+            if not doc:
+                if ObjectId.is_valid(farmer_id):
+                    doc = self.collection.find_one({"_id": ObjectId(farmer_id)})
+            
+            return self._doc_to_model(doc) if doc else None
+        except Exception as e:
+            logger.error(f"Error getting farmer: {e}")
+            return None
+    
+    def _doc_to_model(self, doc: Dict[str, Any]) -> Optional[FarmerProfile]:
+        """Convert MongoDB document to FarmerProfile"""
+        if not doc:
+            return None
+        
+        try:
+            loc = doc.get("location", {})
+            return FarmerProfile(
+                farmerId=doc.get("farmerId", str(doc.get("_id", ""))),
+                name=doc.get("name", doc.get("fullName", "")),
+                phone=doc.get("phone", ""),
+                state=loc.get("state", doc.get("state", "")),
+                district=loc.get("district", doc.get("district", "")),
+                landArea=float(doc.get("landArea", doc.get("totalLandAcres", 0))),
+                annualIncome=float(doc.get("annualIncome", 0))
+            )
+        except Exception as e:
+            logger.error(f"Error converting farmer document: {e}")
+            return None
+
+
+def create_farmer_repo(db=None):
+    """Factory function to create farmer repository"""
+    if db is None:
+        return FarmerRepoSync(None)
+    
+    # Check if async db (motor)
+    if 'AsyncIOMotor' in str(type(db)):
+        return FarmerRepo(db)
+    else:
+        return FarmerRepoSync(db)

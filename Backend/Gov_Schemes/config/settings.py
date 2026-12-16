@@ -38,10 +38,13 @@ class Settings:
         Load .env file if it exists
         Uses simple key=value parsing (no external dependencies)
         """
-        # Look for .env in the gov_schemes directory
-        env_path = Path(__file__).parent.parent / ".env"
-        
-        if not env_path.exists():
+        # Load from Backend/.env first, then optional Gov_Schemes/.env fallback
+        candidate_paths = [
+            Path(__file__).resolve().parents[2] / ".env",
+            Path(__file__).resolve().parent.parent / ".env",
+        ]
+        env_path = next((p for p in candidate_paths if p.exists()), None)
+        if env_path is None:
             # No .env file - that's okay, use environment variables or defaults
             return
         

@@ -112,11 +112,16 @@ class ProfitLossEngine:
             else:
                 percent = 0.0
             
-            # Get category names
-            category_names = EXPENSE_CATEGORY_NAMES.get(
-                ExpenseCategory(category),
-                {"en": category, "hi": category}
-            )
+            # Get category names - try to match enum, fallback to category string
+            try:
+                cat_key = ExpenseCategory(category.upper())
+                category_names = EXPENSE_CATEGORY_NAMES.get(
+                    cat_key,
+                    {"en": category.title(), "hi": category.title()}
+                )
+            except ValueError:
+                # Category not in enum, use fallback
+                category_names = {"en": category.title(), "hi": category.title()}
             
             breakdown = ExpenseBreakdown(
                 category=category,
