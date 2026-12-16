@@ -352,13 +352,14 @@ async def get_dashboard_stats(
 
     alert_docs = await _fetch_documents(
         db,
-        ["alerts"],
+        ["alerts", "alerts_current_state"],
         query={
             "$and": [
-                {"is_read": False},
+                {"$or": [{"is_read": False}, {"status": "unread"}]},
                 {
                     "$or": [
                         {"farmer_id": farmer_id},
+                        {"farmerId": farmer_id},
                         *location_clauses,
                     ]
                 },
@@ -367,11 +368,12 @@ async def get_dashboard_stats(
         fallback_query={
             "$or": [
                 {"farmer_id": farmer_id},
+                {"farmerId": farmer_id},
                 *location_clauses,
             ]
         },
         sort_field="created_at",
-        limit=3,
+        limit=10,
     )
 
     weather_docs = await _fetch_documents(
@@ -401,7 +403,12 @@ async def get_dashboard_stats(
         )
     )
 
-    unread_alert_count = sum(1 for alert in alert_docs if not bool(alert.get("is_read", False)))
+    unread_alert_count = sum(
+        1
+        for alert in alert_docs
+        if str(alert.get("status", "")).lower() not in {"read", "cancelled"}
+        and not bool(alert.get("is_read", False))
+    )
 
     return {
         "farmer_id": farmer_id,

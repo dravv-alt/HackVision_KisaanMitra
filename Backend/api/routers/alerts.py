@@ -35,6 +35,48 @@ class CreateAlertRequest(BaseModel):
 
 # API Endpoints
 
+def _normalize_alert_status(raw_status: Optional[str], is_read: Optional[bool] = None) -> AlertStatus:
+    """Map stored alert status strings (including 'unread') to canonical AlertStatus."""
+    key = str(raw_status or "").strip().lower()
+    if key == "unread":
+        return AlertStatus.SENT
+    if key:
+        try:
+            return AlertStatus(key)
+        except ValueError:
+            pass
+    return AlertStatus.READ if is_read else AlertStatus.SENT
+
+
+def _normalize_alert_doc(doc: dict) -> dict:
+    """Normalize alerts and alerts_current_state document schemas for API callers."""
+    oid_str = str(doc["_id"])
+    status_enum = _normalize_alert_status(doc.get("status"), doc.get("is_read"))
+    is_read = bool(doc.get("is_read")) or status_enum in {AlertStatus.READ, AlertStatus.CANCELLED}
+    return {
+        "_id": oid_str,
+        "alert_id": str(doc.get("alert_id") or oid_str),
+        "farmer_id": doc.get("farmer_id") or doc.get("farmerId") or "",
+        "type": doc.get("type") or doc.get("alertType") or "general",
+        "priority": doc.get("priority") or "medium",
+        "title": doc.get("title") or "Farm Alert",
+        "message": doc.get("message") or "",
+        "status": status_enum.value,
+        "is_read": is_read,
+        "created_at": doc.get("created_at") or doc.get("createdAt"),
+    }
+
+
+def _find_alert_collection_and_doc(db, alert_id: str):
+    """Locate an alert document in either db.alerts or db.alerts_current_state."""
+    query = {"_id": ObjectId(alert_id)} if ObjectId.is_valid(alert_id) else {"alert_id": alert_id}
+    for col in (db.alerts, db.alerts_current_state):
+        existing = col.find_one(query)
+        if existing is not None:
+            return col, query, existing
+    return db.alerts, query, None
+
+
 @router.get("/{farmer_id}")
 async def get_alerts(
     farmer_id: str,
@@ -45,21 +87,25 @@ async def get_alerts(
     """Get all alerts for a farmer"""
     try:
         db = db_client["KisaanMitra"]
-        
-        query = {"farmer_id": farmer_id}
-        if unread_only:
-            query["is_read"] = False
-        if not include_dismissed:
-            query["status"] = {"$ne": AlertStatus.CANCELLED.value}
-        
-        alerts = list(db.alerts.find(query).sort("created_at", -1))
-        
-        for alert in alerts:
-            alert["_id"] = str(alert["_id"])
-            alert["alert_id"] = alert.get("alert_id", str(alert["_id"]))
-            if "status" not in alert:
-                alert["status"] = AlertStatus.READ.value if alert.get("is_read") else AlertStatus.SENT.value
-        
+
+        base_docs = list(db.alerts.find({"farmer_id": farmer_id}).sort("created_at", -1))
+        state_docs = list(
+            db.alerts_current_state.find({"$or": [{"farmer_id": farmer_id}, {"farmerId": farmer_id}]}).sort("createdAt", -1)
+        )
+
+        seen_ids = set()
+        alerts = []
+        for raw in base_docs + state_docs:
+            norm = _normalize_alert_doc(raw)
+            if norm["_id"] in seen_ids:
+                continue
+            seen_ids.add(norm["_id"])
+            if not include_dismissed and norm["status"] == AlertStatus.CANCELLED.value:
+                continue
+            if unread_only and norm["is_read"]:
+                continue
+            alerts.append(norm)
+
         return {
             "success": True,
             "alerts": alerts,
@@ -76,22 +122,22 @@ async def mark_alert_read(
     """Mark alert as read"""
     try:
         db = db_client["KisaanMitra"]
-        query = {"_id": ObjectId(alert_id)} if ObjectId.is_valid(alert_id) else {"alert_id": alert_id}
-        existing = db.alerts.find_one(query)
+        col, query, existing = _find_alert_collection_and_doc(db, alert_id)
         if not existing:
             raise HTTPException(status_code=404, detail="Alert not found")
 
-        current_status = AlertStatus(str(existing.get("status", AlertStatus.SENT.value)).lower())
+        current_status = _normalize_alert_status(existing.get("status"), existing.get("is_read"))
         if current_status != AlertStatus.READ:
             ALERT_STATUS_TRANSITIONS.assert_valid(current_status, AlertStatus.READ, "alert")
 
-        db.alerts.update_one(
+        col.update_one(
             query,
             {
                 "$set": {
                     "is_read": True,
                     "status": AlertStatus.READ.value,
-                    "read_at": datetime.utcnow()
+                    "read_at": datetime.utcnow(),
+                    "readAt": datetime.utcnow(),
                 }
             }
         )
@@ -116,21 +162,22 @@ async def mark_all_read(
     """Mark all alerts as read for a farmer"""
     try:
         db = db_client["KisaanMitra"]
-        
-        result = db.alerts.update_many(
+
+        res1 = db.alerts.update_many(
             {"farmer_id": farmer_id, "is_read": False, "status": {"$ne": AlertStatus.CANCELLED.value}},
-            {
-                "$set": {
-                    "is_read": True,
-                    "status": AlertStatus.READ.value,
-                    "read_at": datetime.utcnow()
-                }
-            }
+            {"$set": {"is_read": True, "status": AlertStatus.READ.value, "read_at": datetime.utcnow()}},
         )
-        
+        res2 = db.alerts_current_state.update_many(
+            {
+                "$or": [{"farmer_id": farmer_id}, {"farmerId": farmer_id}],
+                "status": {"$nin": [AlertStatus.READ.value, AlertStatus.CANCELLED.value]},
+            },
+            {"$set": {"is_read": True, "status": AlertStatus.READ.value, "readAt": datetime.utcnow()}},
+        )
+        total_mod = res1.modified_count + res2.modified_count
         return {
             "success": True,
-            "message": f"Marked {result.modified_count} alerts as read"
+            "message": f"Marked {total_mod} alerts as read"
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -143,15 +190,14 @@ async def dismiss_alert(
     """Transition an alert to cancelled/dismissed status."""
     try:
         db = db_client["KisaanMitra"]
-        query = {"_id": ObjectId(alert_id)} if ObjectId.is_valid(alert_id) else {"alert_id": alert_id}
-        existing = db.alerts.find_one(query)
+        col, query, existing = _find_alert_collection_and_doc(db, alert_id)
         if not existing:
             raise HTTPException(status_code=404, detail="Alert not found")
 
-        current_status = AlertStatus(str(existing.get("status", AlertStatus.SENT.value)).lower())
+        current_status = _normalize_alert_status(existing.get("status"), existing.get("is_read"))
         ALERT_STATUS_TRANSITIONS.assert_valid(current_status, AlertStatus.CANCELLED, "alert")
 
-        db.alerts.update_one(
+        col.update_one(
             query,
             {
                 "$set": {
@@ -177,8 +223,10 @@ async def delete_alert(
     """Delete/dismiss alert"""
     try:
         db = db_client["KisaanMitra"]
-        
-        result = db.alerts.delete_one({"_id": ObjectId(alert_id)})
+        col, query, existing = _find_alert_collection_and_doc(db, alert_id)
+        if not existing:
+            raise HTTPException(status_code=404, detail="Alert not found")
+        result = col.delete_one(query)
         
         if result.deleted_count == 0:
             raise HTTPException(status_code=404, detail="Alert not found")

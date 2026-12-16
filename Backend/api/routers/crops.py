@@ -40,6 +40,7 @@ CROP_STAGE_ALIASES = {
     "sowing": CropStage.SOWING,
     "germination": CropStage.GERMINATION,
     "tillering": CropStage.VEGETATIVE,
+    "during_farming": CropStage.VEGETATIVE,
     "vegetative": CropStage.VEGETATIVE,
     "vegetative growth": CropStage.VEGETATIVE,
     "flowering": CropStage.FLOWERING,
@@ -95,6 +96,47 @@ class UpdateCropRequest(BaseModel):
 
 # API Endpoints
 
+def _normalize_seeded_crop(doc: dict) -> dict:
+    """Normalize active_crops and seeded farmer_crops schemas for the API."""
+    oid_str = str(doc["_id"])
+    raw_stage = doc.get("current_stage") or doc.get("stage") or "vegetative"
+    try:
+        stage_val = normalize_crop_stage(raw_stage).value
+    except ValueError:
+        stage_val = CropStage.VEGETATIVE.value
+    raw_health = doc.get("health_status") or ("healthy" if doc.get("status", "active") == "active" else doc.get("status"))
+    try:
+        health_val = normalize_health_status(raw_health)
+    except ValueError:
+        health_val = "healthy"
+    return {
+        "_id": oid_str,
+        "active_crop_id": str(doc.get("active_crop_id") or oid_str),
+        "farmer_id": doc.get("farmer_id") or doc.get("farmerId") or "",
+        "crop_id": doc.get("crop_id") or doc.get("cropKey") or "",
+        "crop_name": doc.get("crop_name") or str(doc.get("cropKey") or "Crop").title(),
+        "area_acres": float(doc.get("area_acres") or doc.get("areaAllocatedAcres") or 1.0),
+        "planting_date": str(doc.get("planting_date") or doc.get("sowingDate") or ""),
+        "expected_harvest_date": str(doc.get("expected_harvest_date") or doc.get("expectedHarvestDate") or ""),
+        "current_stage": stage_val,
+        "health_status": health_val,
+        "health_score": int(doc.get("health_score") if doc.get("health_score") is not None else 85),
+        "last_watered": doc.get("last_watered"),
+        "last_fertilized": doc.get("last_fertilized"),
+        "notes": doc.get("notes") or "",
+    }
+
+
+def _find_crop_collection_and_doc(db, crop_id: str):
+    """Find crop document in active_crops or seeded farmer_crops."""
+    query = _crop_id_query(crop_id)
+    for col in (db.active_crops, db.farmer_crops):
+        existing = col.find_one(query)
+        if existing is not None:
+            return col, query, existing
+    return db.active_crops, query, None
+
+
 @router.get("/active/{farmer_id}")
 async def get_active_crops(
     farmer_id: str,
@@ -103,13 +145,17 @@ async def get_active_crops(
     """Get all active crops for a farmer"""
     try:
         db = db_client["KisaanMitra"]
-        
-        crops = list(db.active_crops.find({"farmer_id": farmer_id}))
-        
-        for crop in crops:
-            crop["_id"] = str(crop["_id"])
-            crop["active_crop_id"] = crop.get("active_crop_id", str(crop["_id"]))
-        
+
+        active_docs = list(db.active_crops.find({"farmer_id": farmer_id}))
+        seeded_docs = list(db.farmer_crops.find({"$or": [{"farmer_id": farmer_id}, {"farmerId": farmer_id}]}))
+        seen_ids = set()
+        crops = []
+        for raw_doc in active_docs + seeded_docs:
+            norm = _normalize_seeded_crop(raw_doc)
+            if norm["_id"] not in seen_ids:
+                seen_ids.add(norm["_id"])
+                crops.append(norm)
+
         return {
             "success": True,
             "crops": crops,
@@ -165,15 +211,14 @@ async def update_crop(
     """Update crop details"""
     try:
         db = db_client["KisaanMitra"]
-        crop_query = {"_id": ObjectId(crop_id)} if ObjectId.is_valid(crop_id) else {"active_crop_id": crop_id}
-        existing = db.active_crops.find_one(crop_query)
+        col, crop_query, existing = _find_crop_collection_and_doc(db, crop_id)
         if not existing:
             raise HTTPException(status_code=404, detail="Crop not found")
 
         update_data = {"updated_at": datetime.utcnow()}
 
         if request.current_stage:
-            current_enum = normalize_crop_stage(existing.get("current_stage"))
+            current_enum = normalize_crop_stage(existing.get("current_stage") or existing.get("stage"))
             try:
                 target_enum = normalize_crop_stage(request.current_stage)
             except ValueError:
@@ -181,6 +226,8 @@ async def update_crop(
             if not request.force:
                 CROP_STAGE_TRANSITIONS.assert_valid(current_enum, target_enum, "active_crop")
             update_data["current_stage"] = target_enum.value
+            if col is db.farmer_crops:
+                update_data["stage"] = target_enum.value
         if request.health_status:
             update_data["health_status"] = normalize_health_status(request.health_status)
         if request.health_score is not None:
@@ -188,7 +235,7 @@ async def update_crop(
         if request.notes is not None:
             update_data["notes"] = request.notes
 
-        db.active_crops.update_one(crop_query, {"$set": update_data})
+        col.update_one(crop_query, {"$set": update_data})
         
         return {
             "success": True,
@@ -217,8 +264,8 @@ async def delete_crop(
     """Delete/harvest crop"""
     try:
         db = db_client["KisaanMitra"]
-        
-        result = db.active_crops.delete_one(_crop_id_query(crop_id))
+        col, crop_query, _ = _find_crop_collection_and_doc(db, crop_id)
+        result = col.delete_one(crop_query)
         
         if result.deleted_count == 0:
             raise HTTPException(status_code=404, detail="Crop not found")
@@ -240,9 +287,9 @@ async def water_crop(
     """Log watering activity"""
     try:
         db = db_client["KisaanMitra"]
-        
-        result = db.active_crops.update_one(
-            _crop_id_query(crop_id),
+        col, crop_query, _ = _find_crop_collection_and_doc(db, crop_id)
+        result = col.update_one(
+            crop_query,
             {
                 "$set": {
                     "last_watered": datetime.utcnow(),
@@ -271,9 +318,9 @@ async def fertilize_crop(
     """Log fertilizing activity"""
     try:
         db = db_client["KisaanMitra"]
-        
-        result = db.active_crops.update_one(
-            _crop_id_query(crop_id),
+        col, crop_query, _ = _find_crop_collection_and_doc(db, crop_id)
+        result = col.update_one(
+            crop_query,
             {
                 "$set": {
                     "last_fertilized": datetime.utcnow(),

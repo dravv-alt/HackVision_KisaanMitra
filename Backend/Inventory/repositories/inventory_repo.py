@@ -370,7 +370,7 @@ class inventoryRepoSync:
                 itemId=str(doc.get("_id", "")),
                 farmerId=doc.get("farmerId", ""),
                 cropKey=doc.get("cropKey", ""),
-                cropName=doc.get("cropName", ""),
+                cropName=doc.get("cropName") or str(doc.get("cropKey") or "Crop").title(),
                 quantityKg=float(doc.get("quantityKg", 0)),
                 qualityGrade=quality,
                 storageType=storage,

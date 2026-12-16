@@ -445,7 +445,7 @@ async def get_inventory_dashboard_view(
             stock_cards.append({
                 "_id": str(doc["_id"]),
                 "itemId": str(doc["_id"]),
-                "cropName": doc.get("cropName") or doc.get("itemName") or "Crop",
+                "cropName": doc.get("cropName") or doc.get("itemName") or str(doc.get("cropKey") or "Crop").title(),
                 "quantityKg": float(doc.get("quantityKg") or 0),
                 "healthStatus": str(doc.get("healthStatus") or "good").lower(),
                 "storageLocation": doc.get("storageLocation") or "Home",
