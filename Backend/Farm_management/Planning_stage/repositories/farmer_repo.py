@@ -33,7 +33,7 @@ class FarmerRepository:
             try:
                 # Handle ObjectId validation
                 if ObjectId.is_valid(farmer_id):
-                    doc = self.db_client.kisanmitra.farmers.find_one({"_id": ObjectId(farmer_id)})
+                    doc = self.db_client.KisaanMitra.farmers.find_one({"_id": ObjectId(farmer_id)})
                     if doc:
                         return self._map_doc_to_profile(doc)
             except Exception as e:
@@ -48,7 +48,7 @@ class FarmerRepository:
         
         # Determine Enum values safely
         try:
-            soil_enum = SoilType(doc.get("soilType", "Alluvial").title())
+            soil_enum = SoilType(str(doc.get("soilType", "alluvial")).strip().lower())
         except ValueError:
             soil_enum = SoilType.ALLUVIAL
             

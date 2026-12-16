@@ -7,12 +7,12 @@ from typing import Optional
 
 from .models import inventoryModuleOutput
 from .repositories import (
-    FarmerRepo,
-    inventoryRepo,
-    inventoryLogRepo,
-    MarketRepo,
-    AlertRepo,
-    AuditRepo
+    create_farmer_repo,
+    create_inventory_repo,
+    create_inventory_log_repo,
+    create_market_repo,
+    create_alert_repo,
+    create_audit_repo
 )
 from .engines import (
     StockEngine,
@@ -30,14 +30,14 @@ class inventoryService:
     Orchestrates all engines and repositories
     """
     
-    def __init__(self):
-        # Initialize repositories
-        self.farmer_repo = FarmerRepo()
-        self.inventory_repo = inventoryRepo()
-        self.log_repo = inventoryLogRepo()
-        self.market_repo = MarketRepo()
-        self.alert_repo = AlertRepo()
-        self.audit_repo = AuditRepo()
+    def __init__(self, db_client=None):
+        # Initialize repositories (using factory functions for MongoDB integration)
+        self.farmer_repo = create_farmer_repo(db_client)
+        self.inventory_repo = create_inventory_repo(db_client)
+        self.log_repo = create_inventory_log_repo(db_client)
+        self.market_repo = create_market_repo(db_client)
+        self.alert_repo = create_alert_repo(db_client)
+        self.audit_repo = create_audit_repo(db_client)
         
         # Initialize engines
         self.stock_engine = StockEngine()
@@ -213,21 +213,11 @@ class inventoryService:
     ) -> inventoryModuleOutput:
         """
         Simulate a spoilage action and return updated dashboard
-        
-        Args:
-            farmer_id: Farmer ID
-            item_id: Item with spoilage
-            quantity_kg: Quantity spoiled
-            notes: Optional notes
-            
-        Returns:
-            Updated inventory dashboard
         """
         from .models import inventoryLogEntry
         from .constants import inventoryAction
         import uuid
         
-        # Create spoilage log entry
         log_entry = inventoryLogEntry(
             logId=str(uuid.uuid4()),
             farmerId=farmer_id,
@@ -238,15 +228,106 @@ class inventoryService:
             ts=datetime.now()
         )
         
-        # Add log
         self.log_repo.add_log(log_entry)
-        
-        # Audit log
         self.audit_repo.log(
             farmer_id,
             "simulate_spoilage",
             {"itemId": item_id, "quantity": quantity_kg}
         )
         
-        # Return updated dashboard
         return self.get_inventory_dashboard(farmer_id, include_reminders=False)
+
+    def add_stock(
+        self,
+        farmer_id: str,
+        crop_name: str,
+        quantity_kg: float,
+        notes: Optional[str] = None,
+    ) -> dict:
+        """Add stock for a crop (updates matching item or creates a new one)."""
+        from datetime import timedelta
+        import uuid
+        from .models import inventoryItem, inventoryLogEntry
+        from .constants import inventoryAction, QualityGrade, StorageType, StockStage, HealthStatus
+
+        if quantity_kg <= 0:
+            return {"success": False, "message": "Quantity must be positive"}
+
+        crop_key = crop_name.strip().lower()
+        items = self.inventory_repo.list_items(farmer_id) if self.inventory_repo.db is not None else []
+        existing = next((i for i in items if i.cropKey == crop_key or i.cropName.lower() == crop_key), None)
+
+        if existing:
+            log_entry = inventoryLogEntry(
+                logId=str(uuid.uuid4()),
+                farmerId=farmer_id,
+                itemId=existing.itemId,
+                action=inventoryAction.ADD,
+                quantityKg=quantity_kg,
+                notes=notes or f"Added {quantity_kg}kg via voice/service",
+                ts=datetime.now(),
+            )
+            self.log_repo.add_log(log_entry)
+            new_qty = existing.quantityKg + quantity_kg
+            if self.inventory_repo.db is not None:
+                self.inventory_repo.update_item(existing.itemId, {"quantityKg": new_qty, "stage": StockStage.STORED.value})
+            return {"success": True, "item_id": existing.itemId, "new_quantity": new_qty}
+
+        now = datetime.utcnow()
+        new_item = inventoryItem(
+            itemId=str(uuid.uuid4()),
+            farmerId=farmer_id,
+            cropKey=crop_key,
+            cropName=crop_name.strip().title(),
+            quantityKg=quantity_kg,
+            qualityGrade=QualityGrade.A,
+            storageType=StorageType.HOME,
+            storedAt=now,
+            shelfLifeDays=30,
+            expectedSellBy=now + timedelta(days=30),
+            stage=StockStage.STORED,
+            healthStatus=HealthStatus.GOOD,
+            notes=notes or "Added via voice/service",
+        )
+        if self.inventory_repo.db is not None:
+            self.inventory_repo.add_item(new_item)
+        return {"success": True, "item_id": new_item.itemId, "new_quantity": quantity_kg}
+
+    def subtract_stock(
+        self,
+        farmer_id: str,
+        crop_name: str,
+        quantity_kg: float,
+        notes: Optional[str] = None,
+    ) -> dict:
+        """Subtract stock for a crop with non-negative and terminal state guards."""
+        import uuid
+        from .models import inventoryLogEntry
+        from .constants import inventoryAction, StockStage
+
+        if quantity_kg <= 0:
+            return {"success": False, "message": "Quantity must be positive"}
+
+        crop_key = crop_name.strip().lower()
+        items = self.inventory_repo.list_items(farmer_id) if self.inventory_repo.db is not None else []
+        existing = next((i for i in items if i.cropKey == crop_key or i.cropName.lower() == crop_key), None)
+        if not existing:
+            return {"success": False, "message": f"No stock found for {crop_name}"}
+        if existing.quantityKg < quantity_kg:
+            return {"success": False, "message": f"Insufficient {crop_name} stock ({existing.quantityKg}kg available)"}
+
+        new_qty = existing.quantityKg - quantity_kg
+        new_stage = StockStage.SOLD_COMPLETE if new_qty == 0 else StockStage.SOLD_PARTIAL
+        log_entry = inventoryLogEntry(
+            logId=str(uuid.uuid4()),
+            farmerId=farmer_id,
+            itemId=existing.itemId,
+            action=inventoryAction.SELL,
+            quantityKg=quantity_kg,
+            notes=notes or f"Sold/used {quantity_kg}kg via voice/service",
+            ts=datetime.now(),
+        )
+        self.log_repo.add_log(log_entry)
+        if self.inventory_repo.db is not None:
+            self.inventory_repo.update_item(existing.itemId, {"quantityKg": new_qty, "stage": new_stage.value})
+        return {"success": True, "item_id": existing.itemId, "new_quantity": new_qty}

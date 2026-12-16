@@ -44,9 +44,9 @@ class PreSeedingService:
         """
         # Repositories
         self.farmer_repo = farmer_repo or FarmerRepository(db_client)
-        self.crop_repo = crop_repo or CropRepository(db_client)
-        self.scheme_repo = scheme_repo or SchemeRepository(db_client)
-        self.reminder_repo = reminder_repo or ReminderRepository(db_client)
+        self.crop_repo = crop_repo or CropRepository()
+        self.scheme_repo = scheme_repo or SchemeRepository()
+        self.reminder_repo = reminder_repo or ReminderRepository()
         
         # Engines
         self.weather_engine = WeatherEngine(api_key=weather_api_key)
@@ -75,6 +75,11 @@ class PreSeedingService:
         farmer = self.farmer_repo.get_farmer(request.farmer_id)
         if not farmer:
             raise ValueError(f"Farmer not found: {request.farmer_id}")
+
+        if request.soil_type is not None:
+            farmer.soil_type = request.soil_type
+        if request.land_size_acres is not None and request.land_size_acres > 0:
+            farmer.land_size_acres = request.land_size_acres
         
         print(f"✓ Farmer Profile: {farmer.location.state}, {farmer.location.district}")
         print(f"  - Soil: {farmer.soil_type.value}, Irrigation: {farmer.irrigation_type.value}")

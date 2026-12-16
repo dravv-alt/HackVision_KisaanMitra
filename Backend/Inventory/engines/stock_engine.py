@@ -7,6 +7,49 @@ from datetime import datetime
 
 from ..models import inventoryItem, inventoryLogEntry
 from ..constants import inventoryAction, StockStage
+from Backend.state_machine import TransitionTable
+
+
+STOCK_STAGE_TRANSITIONS = TransitionTable(
+    allowed={
+        StockStage.STORED: {
+            StockStage.STORED,
+            StockStage.DRYING,
+            StockStage.PACKED,
+            StockStage.READY_TO_SELL,
+            StockStage.SOLD_PARTIAL,
+            StockStage.SOLD_COMPLETE,
+        },
+        StockStage.DRYING: {
+            StockStage.DRYING,
+            StockStage.STORED,
+            StockStage.PACKED,
+            StockStage.READY_TO_SELL,
+        },
+        StockStage.PACKED: {
+            StockStage.PACKED,
+            StockStage.READY_TO_SELL,
+            StockStage.SOLD_PARTIAL,
+            StockStage.SOLD_COMPLETE,
+        },
+        StockStage.READY_TO_SELL: {
+            StockStage.READY_TO_SELL,
+            StockStage.SOLD_PARTIAL,
+            StockStage.SOLD_COMPLETE,
+        },
+        StockStage.SOLD_PARTIAL: {
+            StockStage.SOLD_PARTIAL,
+            StockStage.STORED,
+            StockStage.PACKED,
+            StockStage.READY_TO_SELL,
+            StockStage.SOLD_COMPLETE,
+        },
+        StockStage.SOLD_COMPLETE: {
+            StockStage.STORED,
+        },
+    },
+    terminal=(),
+)
 
 
 class StockEngine:
@@ -40,30 +83,32 @@ class StockEngine:
             
             item = item_map[log.itemId]
             
-            # Apply quantity changes
+            # Apply quantity changes with stage transition guards
             if log.action == inventoryAction.ADD:
+                STOCK_STAGE_TRANSITIONS.assert_valid(item.stage, StockStage.STORED, "stock_item")
                 item.quantityKg += log.quantityKg
                 item.stage = StockStage.STORED
                 
             elif log.action == inventoryAction.SELL:
-                item.quantityKg = max(0, item.quantityKg - log.quantityKg)
-                
-                # Update stage based on remaining quantity
-                if item.quantityKg == 0:
-                    item.stage = StockStage.SOLD_COMPLETE
-                elif item.quantityKg > 0:
-                    item.stage = StockStage.SOLD_PARTIAL
+                new_qty = max(0, item.quantityKg - log.quantityKg)
+                target_stage = StockStage.SOLD_COMPLETE if new_qty == 0 else StockStage.SOLD_PARTIAL
+                STOCK_STAGE_TRANSITIONS.assert_valid(item.stage, target_stage, "stock_item")
+                item.quantityKg = new_qty
+                item.stage = target_stage
                     
             elif log.action == inventoryAction.SPOILAGE:
-                item.quantityKg = max(0, item.quantityKg - log.quantityKg)
+                new_qty = max(0, item.quantityKg - log.quantityKg)
+                if new_qty == 0:
+                    STOCK_STAGE_TRANSITIONS.assert_valid(item.stage, StockStage.SOLD_COMPLETE, "stock_item")
+                    item.stage = StockStage.SOLD_COMPLETE
+                item.quantityKg = new_qty
                 item.spoilageRisk = "high"
                 
             elif log.action == inventoryAction.TRANSFER:
-                # Transfer doesn't change quantity, just location/stage
+                STOCK_STAGE_TRANSITIONS.assert_valid(item.stage, StockStage.PACKED, "stock_item")
                 item.stage = StockStage.PACKED
                 
             elif log.action == inventoryAction.UPDATE_GRADE:
-                # Grade update handled separately
                 pass
             
             # Update timestamp

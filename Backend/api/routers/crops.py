@@ -11,8 +11,70 @@ from bson import ObjectId
 import uuid
 
 from Backend.api.dependencies import get_db_client
+from Backend.Farm_management.Farming_stage.models import CropStage
+from Backend.state_machine import TransitionTable, InvalidTransitionError
 
 router = APIRouter(prefix="/crops", tags=["Active Crops"])
+
+CROP_STAGE_ORDER = [
+    CropStage.SOWING,
+    CropStage.GERMINATION,
+    CropStage.VEGETATIVE,
+    CropStage.FLOWERING,
+    CropStage.FRUITING,
+    CropStage.MATURATION,
+    CropStage.HARVEST_READY,
+]
+
+CROP_STAGE_TRANSITIONS = TransitionTable(
+    allowed={
+        CROP_STAGE_ORDER[i]: set(CROP_STAGE_ORDER[i:])
+        for i in range(len(CROP_STAGE_ORDER) - 1)
+    } | {CropStage.HARVEST_READY: set()},
+    terminal={CropStage.HARVEST_READY},
+)
+
+CROP_STAGE_ALIASES = {
+    "सीडिंग": CropStage.SOWING,
+    "seeding": CropStage.SOWING,
+    "sowing": CropStage.SOWING,
+    "germination": CropStage.GERMINATION,
+    "tillering": CropStage.VEGETATIVE,
+    "vegetative": CropStage.VEGETATIVE,
+    "vegetative growth": CropStage.VEGETATIVE,
+    "flowering": CropStage.FLOWERING,
+    "pod formation": CropStage.FRUITING,
+    "bulb development": CropStage.MATURATION,
+    "fruiting": CropStage.FRUITING,
+    "maturation": CropStage.MATURATION,
+    "harvest_ready": CropStage.HARVEST_READY,
+    "harvest ready": CropStage.HARVEST_READY,
+}
+
+HEALTH_STATUS_ALIASES = {
+    "स्वस्थ": "healthy",
+    "healthy": "healthy",
+    "good": "healthy",
+    "needs_attention": "needs_attention",
+    "needs attention": "needs_attention",
+    "thirsty": "needs_attention",
+    "warning": "needs_attention",
+    "critical": "critical",
+}
+
+
+def normalize_crop_stage(raw_stage: Optional[str]) -> CropStage:
+    key = str(raw_stage or "sowing").strip().lower()
+    if key in CROP_STAGE_ALIASES:
+        return CROP_STAGE_ALIASES[key]
+    return CropStage(key)
+
+
+def normalize_health_status(raw_status: Optional[str]) -> str:
+    key = str(raw_status or "healthy").strip().lower()
+    if key in HEALTH_STATUS_ALIASES:
+        return HEALTH_STATUS_ALIASES[key]
+    raise ValueError(f"Invalid health_status '{raw_status}'. Expected healthy, needs_attention, or critical.")
 
 # Request/Response Models
 class AddCropRequest(BaseModel):
@@ -29,6 +91,7 @@ class UpdateCropRequest(BaseModel):
     health_status: Optional[str] = None
     health_score: Optional[int] = None
     notes: Optional[str] = None
+    force: bool = False
 
 # API Endpoints
 
@@ -39,7 +102,7 @@ async def get_active_crops(
 ):
     """Get all active crops for a farmer"""
     try:
-        db = db_client["kisanmitra"]
+        db = db_client["KisaanMitra"]
         
         crops = list(db.active_crops.find({"farmer_id": farmer_id}))
         
@@ -62,7 +125,7 @@ async def add_crop(
 ):
     """Add new active crop"""
     try:
-        db = db_client["kisanmitra"]
+        db = db_client["KisaanMitra"]
         
         crop = {
             "active_crop_id": f"AC{str(uuid.uuid4())[:8].upper()}",
@@ -72,8 +135,8 @@ async def add_crop(
             "area_acres": request.area_acres,
             "planting_date": request.planting_date,
             "expected_harvest_date": request.expected_harvest_date,
-            "current_stage": "सीडिंग",
-            "health_status": "स्वस्थ",
+            "current_stage": CropStage.SOWING.value,
+            "health_status": "healthy",
             "health_score": 100,
             "last_watered": datetime.utcnow(),
             "last_fertilized": None,
@@ -101,35 +164,50 @@ async def update_crop(
 ):
     """Update crop details"""
     try:
-        db = db_client["kisanmitra"]
-        
-        update_data = {"updated_at": datetime.utcnow()}
-        
-        if request.current_stage:
-            update_data["current_stage"] = request.current_stage
-        if request.health_status:
-            update_data["health_status"] = request.health_status
-        if request.health_score is not None:
-            update_data["health_score"] = request.health_score
-        if request.notes:
-            update_data["notes"] = request.notes
-        
-        result = db.active_crops.update_one(
-            {"_id": ObjectId(crop_id)},
-            {"$set": update_data}
-        )
-        
-        if result.matched_count == 0:
+        db = db_client["KisaanMitra"]
+        crop_query = {"_id": ObjectId(crop_id)} if ObjectId.is_valid(crop_id) else {"active_crop_id": crop_id}
+        existing = db.active_crops.find_one(crop_query)
+        if not existing:
             raise HTTPException(status_code=404, detail="Crop not found")
+
+        update_data = {"updated_at": datetime.utcnow()}
+
+        if request.current_stage:
+            current_enum = normalize_crop_stage(existing.get("current_stage"))
+            try:
+                target_enum = normalize_crop_stage(request.current_stage)
+            except ValueError:
+                raise HTTPException(status_code=400, detail=f"Invalid crop stage '{request.current_stage}'")
+            if not request.force:
+                CROP_STAGE_TRANSITIONS.assert_valid(current_enum, target_enum, "active_crop")
+            update_data["current_stage"] = target_enum.value
+        if request.health_status:
+            update_data["health_status"] = normalize_health_status(request.health_status)
+        if request.health_score is not None:
+            update_data["health_score"] = max(0, min(100, int(request.health_score)))
+        if request.notes is not None:
+            update_data["notes"] = request.notes
+
+        db.active_crops.update_one(crop_query, {"$set": update_data})
         
         return {
             "success": True,
-            "message": "Crop updated successfully"
+            "message": "Crop updated successfully",
+            "updated_fields": {k: v for k, v in update_data.items() if k != "updated_at"},
         }
+    except InvalidTransitionError as e:
+        raise HTTPException(status_code=409, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     except HTTPException:
         raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+def _crop_id_query(crop_id: str) -> dict:
+    """Resolve active crop by Mongo ObjectId or string active_crop_id."""
+    return {"_id": ObjectId(crop_id)} if ObjectId.is_valid(crop_id) else {"active_crop_id": crop_id}
+
 
 @router.delete("/{crop_id}")
 async def delete_crop(
@@ -138,9 +216,9 @@ async def delete_crop(
 ):
     """Delete/harvest crop"""
     try:
-        db = db_client["kisanmitra"]
+        db = db_client["KisaanMitra"]
         
-        result = db.active_crops.delete_one({"_id": ObjectId(crop_id)})
+        result = db.active_crops.delete_one(_crop_id_query(crop_id))
         
         if result.deleted_count == 0:
             raise HTTPException(status_code=404, detail="Crop not found")
@@ -161,10 +239,10 @@ async def water_crop(
 ):
     """Log watering activity"""
     try:
-        db = db_client["kisanmitra"]
+        db = db_client["KisaanMitra"]
         
         result = db.active_crops.update_one(
-            {"_id": ObjectId(crop_id)},
+            _crop_id_query(crop_id),
             {
                 "$set": {
                     "last_watered": datetime.utcnow(),
@@ -192,10 +270,10 @@ async def fertilize_crop(
 ):
     """Log fertilizing activity"""
     try:
-        db = db_client["kisanmitra"]
+        db = db_client["KisaanMitra"]
         
         result = db.active_crops.update_one(
-            {"_id": ObjectId(crop_id)},
+            _crop_id_query(crop_id),
             {
                 "$set": {
                     "last_fertilized": datetime.utcnow(),

@@ -58,6 +58,8 @@ class PlanningRequest(BaseModel):
     season: Optional[Season] = None  # Auto-detect if missing
     risk_preference: RiskPreference = RiskPreference.BALANCED
     budget_level: Optional[str] = None
+    soil_type: Optional[SoilType] = None
+    land_size_acres: Optional[float] = None
 
 
 # ============================================================================
