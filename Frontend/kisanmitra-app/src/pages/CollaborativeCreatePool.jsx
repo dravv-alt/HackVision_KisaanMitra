@@ -3,20 +3,22 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Users, Save } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch } from '../utils/apiClient';
+import ContourDivider from '../components/krishi/ContourDivider';
+import { useLanguage } from '../context/LanguageContext';
 
 const CollaborativeCreatePool = () => {
     const navigate = useNavigate();
+    const { t } = useLanguage();
     const [loading, setLoading] = useState(false);
     const [form, setForm] = useState({
         req_type: 'pool_land',
         land_size: '5',
-        crop_pref: 'Wheat'
+        crop_pref: 'Wheat',
     });
 
     const handleSubmit = async (event) => {
         event.preventDefault();
         setLoading(true);
-
         try {
             const response = await apiFetch('/collaborative/land-pool', {
                 method: 'POST',
@@ -30,64 +32,95 @@ const CollaborativeCreatePool = () => {
 
             if (!response.ok) {
                 const errData = await response.json().catch(() => ({}));
-                throw new Error(errData.detail || 'Unable to create land pool');
+                throw new Error(errData.detail || t('cpErrorToast'));
             }
 
-            toast.success('Land pool created!');
+            toast.success(t('cpCreatedToast'));
             navigate('/collaborative');
         } catch (error) {
-            toast.error(error.message);
+            toast.error(error.message || t('cpErrorToast'));
         } finally {
             setLoading(false);
         }
     };
 
     return (
-        <div className="fade-in" style={{ maxWidth: '900px', margin: '0 auto', paddingBottom: '80px' }}>
-            <button onClick={() => navigate('/collaborative')} style={{ background: 'none', border: 'none', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '20px', cursor: 'pointer' }}>
-                <ArrowLeft size={18} /> Back to Collaborative Farming
+        <div className="fade-in" style={{ maxWidth: '820px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '20px', paddingBottom: '64px' }}>
+            <button
+                type="button"
+                onClick={() => navigate('/collaborative')}
+                className="km-btn-secondary"
+                style={{ width: 'fit-content', padding: '8px 14px', fontSize: '0.82rem' }}
+            >
+                <ArrowLeft size={16} /> {t('cpBack')}
             </button>
 
-            <div className="card" style={{ padding: '32px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
-                    <div style={{ padding: '10px', borderRadius: '12px', backgroundColor: '#E8F5E9', color: 'var(--color-primary-green)' }}>
-                        <Users size={24} />
-                    </div>
-                    <div>
-                        <h2 style={{ margin: 0 }}>Create Land Pool</h2>
-                        <p style={{ margin: 0, color: 'var(--color-text-muted)' }}>Create a pooling request and send it to the live backend.</p>
-                    </div>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '14px' }}>
+                <div style={{ width: '46px', height: '46px', borderRadius: '14px', background: '#1b1510', color: '#f5b726', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                    <Users size={22} />
                 </div>
+                <div>
+                    <h1 style={{ margin: 0, fontSize: 'clamp(1.65rem, 2.8vw, 2.2rem)', fontWeight: 800, lineHeight: 1.05 }}>{t('cpTitle')}</h1>
+                    <p style={{ margin: '6px 0 0 0', fontSize: '0.92rem', color: 'var(--km-ink-secondary)' }}>{t('cpSub')}</p>
+                </div>
+            </div>
 
-                <form onSubmit={handleSubmit} style={{ display: 'grid', gap: '20px' }}>
-                    <label style={{ display: 'grid', gap: '8px' }}>
-                        <span style={{ fontWeight: '700' }}>Request Type</span>
-                        <select value={form.req_type} onChange={(event) => setForm({ ...form, req_type: event.target.value })} style={{ padding: '12px 16px', borderRadius: '12px', border: '1px solid var(--color-border)' }}>
-                            <option value="pool_land">Pool land with neighbors</option>
-                            <option value="seek_partner">Seek partner for collaboration</option>
+            <ContourDivider />
+
+            <section className="km-loam-plate" style={{ borderRadius: '22px', padding: '28px 26px', margin: 0 }}>
+                <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+                    <label style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                        <span style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'rgba(243,236,224,0.65)' }}>
+                            {t('cpReqType')}
+                        </span>
+                        <select
+                            className="km-select-line"
+                            value={form.req_type}
+                            onChange={(e) => setForm({ ...form, req_type: e.target.value })}
+                        >
+                            <option value="pool_land">{t('cpReqPool')}</option>
+                            <option value="seek_partner">{t('cpReqPartner')}</option>
                         </select>
                     </label>
 
-                    <label style={{ display: 'grid', gap: '8px' }}>
-                        <span style={{ fontWeight: '700' }}>Land Size (acres)</span>
-                        <input type="number" min="0.5" step="0.5" value={form.land_size} onChange={(event) => setForm({ ...form, land_size: event.target.value })} style={{ padding: '12px 16px', borderRadius: '12px', border: '1px solid var(--color-border)' }} />
-                    </label>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '22px' }}>
+                        <label style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            <span style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'rgba(243,236,224,0.65)' }}>
+                                {t('cpLandSize')}
+                            </span>
+                            <input
+                                type="number"
+                                min="0.5"
+                                step="0.5"
+                                className="km-input-line km-num"
+                                value={form.land_size}
+                                onChange={(e) => setForm({ ...form, land_size: e.target.value })}
+                            />
+                        </label>
 
-                    <label style={{ display: 'grid', gap: '8px' }}>
-                        <span style={{ fontWeight: '700' }}>Crop Preference</span>
-                        <input type="text" value={form.crop_pref} onChange={(event) => setForm({ ...form, crop_pref: event.target.value })} style={{ padding: '12px 16px', borderRadius: '12px', border: '1px solid var(--color-border)' }} />
-                    </label>
+                        <label style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                            <span style={{ fontSize: '0.76rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'rgba(243,236,224,0.65)' }}>
+                                {t('cpCropPref')}
+                            </span>
+                            <input
+                                type="text"
+                                className="km-input-line"
+                                value={form.crop_pref}
+                                onChange={(e) => setForm({ ...form, crop_pref: e.target.value })}
+                            />
+                        </label>
+                    </div>
 
-                    <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
-                        <button type="submit" disabled={loading} style={{ padding: '12px 20px', borderRadius: '12px', border: 'none', backgroundColor: 'var(--color-primary-green)', color: 'white', fontWeight: '700', display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
-                            <Save size={18} /> {loading ? 'Creating...' : 'Create Pool'}
+                    <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', paddingTop: '6px' }}>
+                        <button type="submit" disabled={loading} className="km-btn-brass" style={{ padding: '11px 22px' }}>
+                            <Save size={17} /> {loading ? t('cpCreating') : t('cpCreateBtn')}
                         </button>
-                        <button type="button" onClick={() => navigate('/collaborative')} style={{ padding: '12px 20px', borderRadius: '12px', border: '1px solid var(--color-border)', backgroundColor: 'white', fontWeight: '700', cursor: 'pointer' }}>
-                            Cancel
+                        <button type="button" onClick={() => navigate('/collaborative')} className="km-btn-ghost-loam">
+                            {t('cancel')}
                         </button>
                     </div>
                 </form>
-            </div>
+            </section>
         </div>
     );
 };

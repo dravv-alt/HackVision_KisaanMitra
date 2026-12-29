@@ -1,184 +1,184 @@
 import React, { useState } from 'react';
-import { X, Check, IndianRupee, Calendar, Tag, FileText } from 'lucide-react';
+import { X, Check, IndianRupee, Calendar, Tag } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
-const COLORS = {
-    primary: "#2F6F3E",
-    primaryDark: "#251C14",
-    accentOchre: "#E59C0B",
-    textMain: "#1B1510",
-    textSec: "#4B4036",
-    bgLight: "#E9E0CE",
-    cardBeige: "#DFD3BD",
-};
+const CATEGORIES = [
+    { value: 'Seeds', labelKey: 'txCatSeeds' },
+    { value: 'Fertilizers', labelKey: 'txCatFertilizers' },
+    { value: 'Labor', labelKey: 'txCatLabor' },
+    { value: 'Machinery', labelKey: 'txCatMachinery' },
+    { value: 'Harvest', labelKey: 'txCatHarvest' },
+    { value: 'Other', labelKey: 'txCatOther' },
+];
 
 const AddTransactionModal = ({ isOpen, onClose, onSave }) => {
+    const { t, language } = useLanguage();
     const [formData, setFormData] = useState({
-        type: 'expense', // or 'income'
+        type: 'expense',
         title: '',
         amount: '',
         category: 'Seeds',
         date: new Date().toISOString().split('T')[0],
-        description: ''
+        description: '',
     });
 
     if (!isOpen) return null;
 
     const handleChange = (e) => {
         const { name, value } = e.target;
-        setFormData(prev => ({
-            ...prev,
-            [name]: value
-        }));
+        setFormData((prev) => ({ ...prev, [name]: value }));
     };
 
     const handleSubmit = (e) => {
         e.preventDefault();
+        const locale = language === 'hi' ? 'hi-IN' : language === 'mr' ? 'mr-IN' : 'en-IN';
         onSave({
             ...formData,
             id: Date.now(),
-            dateFormatted: new Date(formData.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })
+            dateFormatted: new Date(formData.date).toLocaleDateString(locale, { day: 'numeric', month: 'short' }),
         });
         onClose();
-        // Reset form slightly delayed or just rely on unmount/remount if managed by parent
         setFormData({
             type: 'expense',
             title: '',
             amount: '',
             category: 'Seeds',
             date: new Date().toISOString().split('T')[0],
-            description: ''
+            description: '',
         });
     };
 
     return (
-        <div style={{
-            position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-            backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center',
-            zIndex: 1000, backdropFilter: 'blur(4px)'
-        }}>
-            <div className="fade-in" style={{
-                backgroundColor: 'white', borderRadius: '24px', padding: '32px',
-                width: '100%', maxWidth: '500px',
-                boxShadow: '0 20px 50px rgba(0,0,0,0.2)'
-            }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-                    <h3 style={{ margin: 0, fontSize: '1.5rem', fontWeight: '900', color: COLORS.textMain }}>Add Transaction</h3>
-                    <button onClick={onClose} style={{
-                        background: 'none', border: 'none', cursor: 'pointer',
-                        padding: '8px', borderRadius: '50%', backgroundColor: COLORS.bgLight
-                    }}>
-                        <X size={24} color={COLORS.textSec} />
+        <div className="km-sheet-backdrop" onClick={onClose}>
+            <div
+                className="km-sheet km-loam-plate"
+                style={{ maxWidth: '460px', borderRadius: '22px', padding: '26px', margin: 0 }}
+                onClick={(e) => e.stopPropagation()}
+            >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '22px' }}>
+                    <h3 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 800, color: '#f7f1e6' }}>
+                        {t('txAddTitle')}
+                    </h3>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label={t('cancel')}
+                        style={{
+                            width: '34px',
+                            height: '34px',
+                            borderRadius: '999px',
+                            border: '1px solid rgba(243,236,224,0.2)',
+                            background: 'rgba(243,236,224,0.06)',
+                            color: '#f3ece0',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                        }}
+                    >
+                        <X size={18} />
                     </button>
                 </div>
 
-                <form onSubmit={handleSubmit}>
-                    {/* Type Toggle */}
-                    <div style={{ display: 'flex', gap: '12px', marginBottom: '24px' }}>
+                <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                    {/* Type toggle */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', padding: '4px', borderRadius: '999px', background: 'rgba(243,236,224,0.07)' }}>
                         <button
                             type="button"
-                            onClick={() => setFormData({ ...formData, type: 'expense' })}
+                            onClick={() => setFormData((prev) => ({ ...prev, type: 'expense' }))}
                             style={{
-                                flex: 1, padding: '12px', borderRadius: '12px', border: 'none',
-                                backgroundColor: formData.type === 'expense' ? '#FFEBEE' : COLORS.bgLight,
-                                color: formData.type === 'expense' ? '#C62828' : COLORS.textSec,
-                                fontWeight: 'bold', cursor: 'pointer', transition: 'all 0.2s'
+                                padding: '9px 12px',
+                                borderRadius: '999px',
+                                border: 'none',
+                                cursor: 'pointer',
+                                fontWeight: 700,
+                                fontSize: '0.84rem',
+                                background: formData.type === 'expense' ? '#c8431b' : 'transparent',
+                                color: formData.type === 'expense' ? '#f7f1e6' : 'rgba(243,236,224,0.68)',
                             }}
                         >
-                            Expense (Out)
+                            {t('txExpenseOut')}
                         </button>
                         <button
                             type="button"
-                            onClick={() => setFormData({ ...formData, type: 'income' })}
+                            onClick={() => setFormData((prev) => ({ ...prev, type: 'income' }))}
                             style={{
-                                flex: 1, padding: '12px', borderRadius: '12px', border: 'none',
-                                backgroundColor: formData.type === 'income' ? '#E8F5E9' : COLORS.bgLight,
-                                color: formData.type === 'income' ? '#2E7D32' : COLORS.textSec,
-                                fontWeight: 'bold', cursor: 'pointer', transition: 'all 0.2s'
+                                padding: '9px 12px',
+                                borderRadius: '999px',
+                                border: 'none',
+                                cursor: 'pointer',
+                                fontWeight: 700,
+                                fontSize: '0.84rem',
+                                background: formData.type === 'income' ? '#2f6f3e' : 'transparent',
+                                color: formData.type === 'income' ? '#f7f1e6' : 'rgba(243,236,224,0.68)',
                             }}
                         >
-                            Income (In)
+                            {t('txIncomeIn')}
                         </button>
                     </div>
 
-                    {/* Inputs */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-                        <div style={{ position: 'relative' }}>
-                            <Tag size={18} color={COLORS.textSec} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)' }} />
-                            <input
-                                type="text"
-                                name="title"
-                                placeholder="What is this for? (e.g. Wheat Seeds)"
-                                value={formData.title}
-                                onChange={handleChange}
-                                required
-                                style={{
-                                    width: '100%', padding: '14px 14px 14px 48px', borderRadius: '12px',
-                                    border: `1px solid ${COLORS.textSec}40`, fontSize: '1rem', outline: 'none',
-                                    backgroundColor: COLORS.bgLight
-                                }}
-                            />
-                        </div>
-
-                        <div style={{ position: 'relative' }}>
-                            <IndianRupee size={18} color={COLORS.textSec} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)' }} />
-                            <input
-                                type="number"
-                                name="amount"
-                                placeholder="Amount"
-                                value={formData.amount}
-                                onChange={handleChange}
-                                required
-                                style={{
-                                    width: '100%', padding: '14px 14px 14px 48px', borderRadius: '12px',
-                                    border: `1px solid ${COLORS.textSec}40`, fontSize: '1rem', outline: 'none',
-                                    backgroundColor: COLORS.bgLight
-                                }}
-                            />
-                        </div>
-
-                        <div style={{ display: 'flex', gap: '16px' }}>
-                            <div style={{ position: 'relative', flex: 1 }}>
-                                <Calendar size={18} color={COLORS.textSec} style={{ position: 'absolute', left: '16px', top: '50%', transform: 'translateY(-50%)' }} />
-                                <input
-                                    type="date"
-                                    name="date"
-                                    value={formData.date}
-                                    onChange={handleChange}
-                                    style={{
-                                        width: '100%', padding: '14px 14px 14px 48px', borderRadius: '12px',
-                                        border: `1px solid ${COLORS.textSec}40`, fontSize: '1rem', outline: 'none',
-                                        backgroundColor: COLORS.bgLight
-                                    }}
-                                />
-                            </div>
-                            <select
-                                name="category"
-                                value={formData.category}
-                                onChange={handleChange}
-                                style={{
-                                    flex: 1, padding: '14px', borderRadius: '12px',
-                                    border: `1px solid ${COLORS.textSec}40`, fontSize: '1rem', outline: 'none',
-                                    backgroundColor: COLORS.bgLight
-                                }}
-                            >
-                                <option>Seeds</option>
-                                <option>Fertilizers</option>
-                                <option>Labor</option>
-                                <option>Machinery</option>
-                                <option>Harvest</option>
-                                <option>Other</option>
-                            </select>
-                        </div>
+                    {/* Title */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <Tag size={16} color="rgba(245,183,38,0.85)" />
+                        <input
+                            type="text"
+                            name="title"
+                            className="km-input-line"
+                            placeholder={t('txTitlePlaceholder')}
+                            value={formData.title}
+                            onChange={handleChange}
+                            required
+                        />
                     </div>
 
-                    <button type="submit" style={{
-                        width: '100%', padding: '16px', borderRadius: '16px',
-                        backgroundColor: COLORS.primary, color: 'white', fontSize: '1.1rem',
-                        fontWeight: 'bold', border: 'none', marginTop: '32px', cursor: 'pointer',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px'
-                    }}>
-                        <Check size={20} /> Save Transaction
-                    </button>
+                    {/* Amount */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <IndianRupee size={16} color="rgba(245,183,38,0.85)" />
+                        <input
+                            type="number"
+                            name="amount"
+                            min="1"
+                            step="any"
+                            className="km-input-line km-num"
+                            placeholder={t('txAmountPlaceholder')}
+                            value={formData.amount}
+                            onChange={handleChange}
+                            required
+                        />
+                    </div>
+
+                    {/* Date & Category */}
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <Calendar size={15} color="rgba(245,183,38,0.85)" />
+                            <input
+                                type="date"
+                                name="date"
+                                className="km-input-line km-num"
+                                value={formData.date}
+                                onChange={handleChange}
+                            />
+                        </div>
+                        <select
+                            name="category"
+                            className="km-select-line"
+                            value={formData.category}
+                            onChange={handleChange}
+                        >
+                            {CATEGORIES.map((c) => (
+                                <option key={c.value} value={c.value}>{t(c.labelKey)}</option>
+                            ))}
+                        </select>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: '10px', marginTop: '8px' }}>
+                        <button type="submit" className="km-btn-brass" style={{ flex: 1, padding: '12px 18px' }}>
+                            <Check size={17} /> {t('txSaveBtn')}
+                        </button>
+                        <button type="button" className="km-btn-ghost-loam" onClick={onClose}>
+                            {t('cancel')}
+                        </button>
+                    </div>
                 </form>
             </div>
         </div>
