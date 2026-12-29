@@ -3,20 +3,20 @@
    ========================================================================== */
 
 :root {
-  --ai-response-bg: #E8F3EC;
-  --warning-accent: #FEF3C7;
-  --background: #F6F3EC;
-  --card-bg: #FFFFFF;
+  --ai-response-bg: rgba(47, 111, 62, 0.14);
+  --warning-accent: rgba(245, 183, 38, 0.2);
+  --background: #f3ece0;
+  --card-bg: rgba(252, 248, 240, 0.92);
 
-  --text-primary: #18221C;
-  --text-secondary: #4E5D53;
-  --user-message-bg: #FFFFFF;
-  --success-green: #2D6A4F;
-  --neutral-gray: #D4CEC0;
+  --text-primary: #1b1510;
+  --text-secondary: rgba(27, 21, 16, 0.72);
+  --user-message-bg: #ffffff;
+  --success-green: #2f6f3e;
+  --neutral-gray: rgba(27, 21, 16, 0.22);
 
-  --mic-active: #40916C;
-  --mic-idle: #2D6A4F;
-  --card-border: #E5E0D5;
+  --mic-active: #e59c0b;
+  --mic-idle: #1b1510;
+  --card-border: rgba(27, 21, 16, 0.14);
 
   --space-xs: 4px;
   --space-sm: 8px;
@@ -115,8 +115,8 @@
 .voice-interface-overlay {
   position: fixed;
   inset: 0;
-  background-color: rgba(19, 42, 32, 0.55);
-  backdrop-filter: blur(6px);
+  background-color: rgba(15, 11, 8, 0.62);
+  backdrop-filter: blur(8px);
   z-index: 9999;
   display: flex;
   align-items: flex-end;
@@ -185,22 +185,22 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  background: linear-gradient(135deg, #132A20 0%, #1B4332 100%);
-  color: #FFFFFF;
+  border-bottom: 1px solid rgba(243, 236, 224, 0.14);
+  background: linear-gradient(135deg, #251c14 0%, #17110c 100%);
+  color: #f7f1e6;
 }
 
 .mic-btn-large {
   width: 120px;
   height: 120px;
   border-radius: 50%;
-  border: 6px solid #FFFFFF;
-  background: linear-gradient(135deg, #2D6A4F 0%, #1B4332 100%);
-  color: #FFFFFF;
+  border: 5px solid rgba(245, 183, 38, 0.35);
+  background: linear-gradient(135deg, #e59c0b 0%, #b87800 100%);
+  color: #1b1510;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 12px 32px rgba(27, 67, 50, 0.35);
+  box-shadow: 0 12px 32px rgba(27, 21, 16, 0.32);
   cursor: pointer;
   transition: all 0.25s ease;
   animation: pulse-idle 2.4s ease-in-out infinite;

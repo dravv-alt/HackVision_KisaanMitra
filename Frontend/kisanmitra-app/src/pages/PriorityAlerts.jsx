@@ -1,50 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import {
-    Search,
-    CloudRain,
-    Bug,
-    IndianRupee,
-    TrendingDown,
-    Sun,
-    AlertTriangle,
-    Sprout,
-    CheckCheck,
-    X
-} from 'lucide-react';
+import { Search, CheckCheck, X } from 'lucide-react';
 import { apiFetch, getActiveFarmerId } from '../utils/apiClient';
-import SpotlightCard from '../components/ui/SpotlightCard';
+import { useLanguage } from '../context/LanguageContext';
 import AnimatedTabs from '../components/ui/AnimatedTabs';
-import { BentoGrid, BentoItem } from '../components/ui/BentoGrid';
-import '../styles/global.css';
 
-const FALLBACK_ALERTS = [
-    {
-        id: 'sample-1',
-        icon: CloudRain,
-        category: 'weather',
-        type: 'critical',
-        tag: 'Critical',
-        title: 'Heavy Rain Warning',
-        desc: 'Heavy rainfall expected in next 4 hours. Secure harvested crops.',
-        footerIcon: CloudRain,
-        footerText: 'Weather',
-        time: 'Offline preview'
-    },
-    {
-        id: 'sample-2',
-        icon: Bug,
-        category: 'pest',
-        type: 'warning',
-        tag: 'Warning',
-        title: 'Pest Alert',
-        desc: 'Pest warning in neighboring village. Check leaves for white spots.',
-        footerIcon: Bug,
-        footerText: 'Pest Control',
-        time: 'Offline preview'
-    }
-];
-
-const mapAlertVisual = (alert) => {
+const mapAlertItem = (alert) => {
     const rawType = (alert.type || 'general').toLowerCase();
     const priority = (alert.priority || 'medium').toLowerCase();
     const cardType = priority === 'high' || priority === 'critical'
@@ -53,44 +13,37 @@ const mapAlertVisual = (alert) => {
             ? 'info'
             : 'warning';
 
-    let icon = AlertTriangle;
     let category = 'general';
-    let footerText = 'General';
+    let label = 'General';
     if (rawType.includes('weather') || rawType.includes('rain')) {
-        icon = CloudRain;
         category = 'weather';
-        footerText = 'Weather';
+        label = 'Weather';
     } else if (rawType.includes('pest') || rawType.includes('disease')) {
-        icon = Bug;
         category = 'pests';
-        footerText = 'Pest Control';
+        label = 'Pest Control';
     } else if (rawType.includes('market') || rawType.includes('price') || rawType.includes('mandi')) {
-        icon = IndianRupee;
-        category = 'mandi prices';
-        footerText = 'Mandi Prices';
+        category = 'mandi';
+        label = 'Mandi';
     } else if (rawType.includes('irrigation') || rawType.includes('water') || rawType.includes('crop')) {
-        icon = Sprout;
         category = 'general';
-        footerText = 'Crop Care';
+        label = 'Crop Care';
     }
 
     return {
         id: alert.alert_id || alert._id,
-        isLive: true,
         isRead: Boolean(alert.is_read || alert.status === 'read'),
-        icon,
         category,
         type: cardType,
         tag: (alert.priority || cardType).toUpperCase(),
         title: alert.title || 'Farm Alert',
         desc: alert.message || '',
-        footerIcon: icon,
-        footerText,
-        time: alert.created_at ? String(alert.created_at).slice(0, 10) : 'Recent'
+        label,
+        time: alert.created_at ? String(alert.created_at).slice(0, 10) : 'Recent',
     };
 };
 
 const PriorityAlerts = () => {
+    const { t } = useLanguage();
     const farmerId = getActiveFarmerId();
     const [filter, setFilter] = useState('all');
     const [searchText, setSearchText] = useState('');
@@ -104,7 +57,7 @@ const PriorityAlerts = () => {
             if (res.ok) {
                 const data = await res.json();
                 const list = Array.isArray(data.alerts) ? data.alerts : [];
-                setAlerts(list.map(mapAlertVisual));
+                setAlerts(list.map(mapAlertItem));
             }
         } catch (err) {
             console.error('Failed to fetch alerts:', err);
@@ -115,7 +68,7 @@ const PriorityAlerts = () => {
 
     useEffect(() => {
         fetchAlerts();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [farmerId]);
 
     const handleMarkRead = async (alertId) => {
@@ -133,192 +86,153 @@ const PriorityAlerts = () => {
         if (res.ok) await fetchAlerts();
     };
 
-    const sourceList = alerts.length > 0 ? alerts : (!loading ? FALLBACK_ALERTS : []);
-    const filteredAlerts = sourceList.filter((a) => {
-        const matchesCat = filter === 'all' || a.category === filter || a.footerText.toLowerCase().includes(filter);
+    const filteredAlerts = alerts.filter((a) => {
+        const matchesCat = filter === 'all' || a.category === filter;
         const q = searchText.trim().toLowerCase();
         const matchesSearch = !q || a.title.toLowerCase().includes(q) || a.desc.toLowerCase().includes(q);
         return matchesCat && matchesSearch;
     });
 
     return (
-        <div className="fade-in">
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', marginBottom: '40px' }}>
-                <div style={{ display: 'flex', alignItems: 'end', justifyContent: 'space-between', flexWrap: 'wrap', gap: '24px' }}>
-                    <div>
-                        <h2 style={{ fontSize: '2rem', fontWeight: '900', margin: 0, color: 'var(--color-text-dark)' }}>Priority Alerts</h2>
-                        <p style={{ fontSize: '1.1rem', color: 'var(--color-text-muted)', marginTop: '4px' }}>Real-time updates on Weather, Pests, and Mandi Prices.</p>
-                    </div>
-                    <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
-                        <div style={{ position: 'relative', width: '280px', maxWidth: '100%' }}>
-                            <Search size={20} style={{ position: 'absolute', left: '12px', top: '12px', color: 'var(--color-text-muted)' }} />
-                            <input
-                                id="alert-search"
-                                name="alert-search"
-                                type="text"
-                                value={searchText}
-                                onChange={(e) => setSearchText(e.target.value)}
-                                placeholder="Search alerts..."
-                                style={{
-                                    width: '100%',
-                                    padding: '11px 12px 11px 42px',
-                                    borderRadius: '12px',
-                                    border: '1px solid var(--km-border)',
-                                    backgroundColor: 'var(--km-surface)',
-                                    outline: 'none',
-                                    fontSize: '0.95rem'
-                                }}
-                            />
-                        </div>
-                        {alerts.length > 0 && (
-                            <button
-                                onClick={handleMarkAllRead}
-                                style={{
-                                    padding: '12px 16px',
-                                    borderRadius: '12px',
-                                    border: '1px solid var(--color-border)',
-                                    backgroundColor: 'white',
-                                    color: 'var(--color-text-dark)',
-                                    fontWeight: '600',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                    gap: '6px',
-                                    cursor: 'pointer'
-                                }}
-                            >
-                                <CheckCheck size={18} /> Mark All Read
-                            </button>
-                        )}
-                    </div>
-                </div>
-
+        <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
                 <div>
-                    <AnimatedTabs
-                        layoutId="alerts-filter-tab"
-                        activeTab={filter}
-                        onChange={(id) => setFilter(id)}
-                        tabs={[
-                            { id: 'all', label: 'All Alerts' },
-                            { id: 'weather', label: 'Weather' },
-                            { id: 'pests', label: 'Pests' },
-                            { id: 'mandi prices', label: 'Mandi Prices' },
-                        ]}
-                    />
+                    <h1 style={{ fontSize: 'clamp(1.7rem, 3vw, 2.25rem)', fontWeight: 800, margin: 0, lineHeight: 1.05 }}>
+                        {t('priorityAlerts')}
+                    </h1>
+                    <p style={{ margin: '6px 0 0 0', fontSize: '0.92rem', color: 'var(--km-ink-secondary)' }}>
+                        {t('navAlerts')}
+                    </p>
                 </div>
 
-                <BentoGrid minColWidth="340px" gap="22px">
-                    {loading && (
-                        <div className="card" style={{ padding: '24px', color: 'var(--color-text-muted)' }}>Loading alerts...</div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                    <div style={{ position: 'relative', width: '240px', maxWidth: '100%' }}>
+                        <Search size={16} style={{ position: 'absolute', left: '2px', top: '10px', color: 'var(--km-ink-muted)' }} />
+                        <input
+                            id="alert-search"
+                            name="alert-search"
+                            type="text"
+                            value={searchText}
+                            onChange={(e) => setSearchText(e.target.value)}
+                            placeholder={t('search')}
+                            className="km-input-line"
+                            style={{ paddingLeft: '26px' }}
+                        />
+                    </div>
+                    {alerts.length > 0 && (
+                        <button type="button" className="km-btn-secondary" onClick={handleMarkAllRead}>
+                            <CheckCheck size={16} /> Mark all read
+                        </button>
                     )}
-                    {!loading && filteredAlerts.length === 0 && (
-                        <div className="card" style={{ padding: '24px', color: 'var(--color-text-muted)' }}>No active alerts match your filter.</div>
-                    )}
-                    {filteredAlerts.map((alert, idx) => (
-                        <BentoItem key={alert.id} index={idx}>
-                            <AlertCard
-                                icon={alert.icon}
-                                type={alert.type}
-                                tag={alert.tag}
-                                title={alert.title}
-                                desc={alert.desc}
-                                footerIcon={alert.footerIcon}
-                                footerText={alert.footerText}
-                                time={alert.time}
-                                isRead={alert.isRead}
-                                onMarkRead={alert.isLive ? () => handleMarkRead(alert.id) : undefined}
-                                onDismiss={alert.isLive ? () => handleDismiss(alert.id) : undefined}
-                            />
-                        </BentoItem>
-                    ))}
-                </BentoGrid>
+                </div>
+            </div>
+
+            <AnimatedTabs
+                layoutId="alerts-filter-tab"
+                activeTab={filter}
+                onChange={setFilter}
+                tabs={[
+                    { id: 'all', label: t('viewAll') },
+                    { id: 'weather', label: t('weatherFallback') },
+                    { id: 'pests', label: 'Pests' },
+                    { id: 'mandi', label: t('mandiRates') },
+                ]}
+            />
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                {loading && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                        <div className="km-skeleton" style={{ height: '64px', borderRadius: '12px' }} />
+                        <div className="km-skeleton" style={{ height: '64px', borderRadius: '12px' }} />
+                    </div>
+                )}
+
+                {!loading && filteredAlerts.length === 0 && (
+                    <div style={{ padding: '24px 6px', fontSize: '0.92rem', color: 'var(--km-ink-secondary)' }}>
+                        {t('allClearAlerts')}
+                    </div>
+                )}
+
+                {!loading && filteredAlerts.map((alert) => {
+                    const isCritical = alert.type === 'critical';
+                    const isWarning = alert.type === 'warning';
+                    const dotColor = isCritical ? '#ff5c28' : isWarning ? '#f5b726' : '#5bb6ea';
+                    return (
+                        <div
+                            key={alert.id}
+                            className="km-sonar"
+                            style={{
+                                opacity: alert.isRead ? 0.68 : 1,
+                                alignItems: 'flex-start',
+                                padding: '16px 18px',
+                            }}
+                        >
+                            <div className="km-sonar-ring" aria-hidden="true" style={{ marginTop: '2px' }}>
+                                <span className="km-sonar-core" style={{ background: dotColor }} />
+                            </div>
+
+                            <div style={{ flex: 1, minWidth: 0 }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                                    <span style={{ fontSize: '0.98rem', fontWeight: 700, color: '#f7f1e6' }}>
+                                        {alert.title}
+                                    </span>
+                                    <span style={{
+                                        fontSize: '0.66rem',
+                                        fontWeight: 800,
+                                        padding: '2px 7px',
+                                        borderRadius: '4px',
+                                        background: isCritical ? '#c8431b' : isWarning ? '#e59c0b' : 'rgba(91,182,234,0.22)',
+                                        color: isCritical ? '#fff' : isWarning ? '#1b1510' : '#a7dcfa',
+                                    }}>
+                                        {alert.tag}
+                                    </span>
+                                </div>
+                                {alert.desc && (
+                                    <p style={{ margin: '5px 0 8px 0', fontSize: '0.86rem', color: 'rgba(243,236,224,0.78)', lineHeight: 1.48 }}>
+                                        {alert.desc}
+                                    </p>
+                                )}
+                                <div className="km-num" style={{ fontSize: '0.7rem', color: 'rgba(243,236,224,0.52)' }}>
+                                    {alert.label} · {alert.time}
+                                </div>
+                            </div>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+                                {!alert.isRead && (
+                                    <button
+                                        type="button"
+                                        className="km-btn-ghost-loam"
+                                        style={{ padding: '5px 11px', fontSize: '0.74rem' }}
+                                        onClick={() => handleMarkRead(alert.id)}
+                                    >
+                                        Read
+                                    </button>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={() => handleDismiss(alert.id)}
+                                    aria-label="Dismiss alert"
+                                    style={{
+                                        width: '28px',
+                                        height: '28px',
+                                        borderRadius: '999px',
+                                        border: '1px solid rgba(243,236,224,0.22)',
+                                        background: 'transparent',
+                                        color: 'rgba(243,236,224,0.72)',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        cursor: 'pointer',
+                                    }}
+                                >
+                                    <X size={13} />
+                                </button>
+                            </div>
+                        </div>
+                    );
+                })}
             </div>
         </div>
-    );
-};
-
-const AlertCard = ({ icon, type, tag, title, desc, footerIcon, footerText, time, isRead, onMarkRead, onDismiss }) => {
-    const Icon = icon;
-    const FooterIcon = footerIcon;
-
-    // Theme Definitions
-    const themes = {
-        critical: {
-            barColor: '#C2410C',
-            iconColor: '#C2410C',
-            tagBg: '#FFEDD5',
-            tagText: '#9A3412',
-            hoverShadow: 'rgba(194, 65, 12, 0.14)'
-        },
-        warning: {
-            barColor: '#D97706',
-            iconColor: '#B45309',
-            tagBg: '#FEF3C7',
-            tagText: '#B45309',
-            hoverShadow: 'rgba(217, 119, 6, 0.14)'
-        },
-        info: {
-            barColor: '#0369A1',
-            iconColor: '#0369A1',
-            tagBg: '#E0F2FE',
-            tagText: '#0369A1',
-            hoverShadow: 'rgba(3, 105, 161, 0.14)'
-        }
-    };
-
-    const theme = themes[type] || themes.info;
-
-    return (
-        <SpotlightCard
-            padding="24px"
-            borderRadius="20px"
-            spotlightColor={theme.hoverShadow}
-            style={{ height: '100%' }}
-        >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '16px' }}>
-                <div style={{ width: '50px', height: '50px', backgroundColor: theme.tagBg, borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                    <Icon size={25} color={theme.iconColor} />
-                </div>
-                <span style={{
-                    padding: '5px 11px',
-                    backgroundColor: theme.tagBg,
-                    color: theme.tagText,
-                    borderRadius: '9999px',
-                    fontSize: '0.72rem',
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.04em'
-                }}>{tag}</span>
-            </div>
-
-            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '8px', lineHeight: 1.3, color: 'var(--km-ink)' }}>{title}</h3>
-            <p style={{ fontSize: '0.94rem', color: 'var(--km-ink-secondary)', lineHeight: 1.55, margin: '0 0 22px 0' }}>{desc}</p>
-
-            <div style={{ marginTop: 'auto', paddingTop: '14px', borderTop: '1px solid var(--km-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.84rem', color: 'var(--km-ink-muted)', gap: '8px', flexWrap: 'wrap' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-                    <FooterIcon size={15} /> {footerText} • {time}
-                </div>
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                    {onMarkRead && !isRead && (
-                        <button
-                            onClick={onMarkRead}
-                            style={{ padding: '5px 11px', borderRadius: '8px', border: '1px solid var(--km-neem-700)', backgroundColor: 'var(--km-neem-50)', color: 'var(--km-neem-800)', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer' }}
-                        >
-                            Mark Read
-                        </button>
-                    )}
-                    {isRead && <span style={{ fontSize: '0.78rem', color: 'var(--km-neem-700)', fontWeight: 700 }}>Read</span>}
-                    {onDismiss && (
-                        <button
-                            onClick={onDismiss}
-                            title="Dismiss alert"
-                            style={{ padding: '5px 8px', borderRadius: '8px', border: '1px solid var(--km-border)', backgroundColor: '#FFFFFF', color: 'var(--km-ink-secondary)', fontSize: '0.78rem', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
-                        >
-                            <X size={14} />
-                        </button>
-                    )}
-                </div>
-            </div>
-        </SpotlightCard>
     );
 };
 

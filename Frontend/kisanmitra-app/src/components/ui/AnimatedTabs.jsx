@@ -41,9 +41,9 @@ const AnimatedTabs = ({ tabs = [], activeTab, onChange, layoutId = 'km-active-ta
               padding: '9px 16px',
               borderRadius: '10px',
               backgroundColor: 'transparent',
-              color: isActive ? '#FFFFFF' : 'var(--km-ink-secondary)',
+              color: isActive ? '#f5b726' : 'var(--km-ink-secondary)',
               fontFamily: 'var(--font-display)',
-              fontSize: '0.88rem',
+              fontSize: '0.84rem',
               fontWeight: isActive ? 700 : 600,
               whiteSpace: 'nowrap',
               zIndex: 1,
@@ -58,8 +58,8 @@ const AnimatedTabs = ({ tabs = [], activeTab, onChange, layoutId = 'km-active-ta
                   position: 'absolute',
                   inset: 0,
                   borderRadius: '10px',
-                  background: 'linear-gradient(135deg, #2D6A4F 0%, #1B4332 100%)',
-                  boxShadow: '0 3px 10px rgba(27, 67, 50, 0.24)',
+                  background: '#1b1510',
+                  boxShadow: '0 4px 12px rgba(27, 21, 16, 0.2)',
                   zIndex: -1,
                 }}
               />
