@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Check, Sprout, TrendingUp, ShieldCheck, CloudRain } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import MapComponent from '../components/MapComponent';
-import BorderBeam from '../components/ui/BorderBeam';
-import CircularProgress from '../components/ui/CircularProgress';
+import BotanicalGlyph from '../components/krishi/BotanicalGlyph';
+import CycleTicks from '../components/krishi/CycleTicks';
+import ContourDivider from '../components/krishi/ContourDivider';
 import { apiFetch, getActiveFarmerId } from '../utils/apiClient';
-import '../styles/global.css';
 
 const SOIL_MAP = {
     'Black Soil': 'black',
@@ -13,7 +13,7 @@ const SOIL_MAP = {
     'Alluvial Soil': 'alluvial',
     black: 'black',
     red: 'red',
-    alluvial: 'alluvial'
+    alluvial: 'alluvial',
 };
 
 const toAcres = (area, unit) => {
@@ -23,83 +23,10 @@ const toAcres = (area, unit) => {
     return num;
 };
 
-const CropCard = ({ crop, recommended, onSelect }) => {
-    const scoreMatch = String(crop.season || '').match(/Score\s+(\d+)/i);
-    const scoreValue = scoreMatch ? Number(scoreMatch[1]) : 85;
-    const inner = (
-        <div style={{ padding: '20px', position: 'relative' }}>
-            {recommended && (
-                <div style={{ marginBottom: '10px' }}>
-                    <span className="km-badge km-badge-green">Best Choice</span>
-                </div>
-            )}
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
-                <div style={{ flex: 1 }}>
-                    <h3 style={{ fontSize: '1.22rem', fontWeight: 800, margin: '0 0 4px 0', color: 'var(--km-ink)' }}>{crop.name}</h3>
-                    <p style={{ color: 'var(--km-ink-secondary)', fontSize: '0.88rem', margin: 0 }}>
-                        {typeof crop.duration === 'number' || /^\d+$/.test(String(crop.duration).trim())
-                            ? `${crop.duration} days`
-                            : crop.duration} • {crop.season}
-                    </p>
-                </div>
-                <CircularProgress
-                    value={scoreValue}
-                    max={100}
-                    size={58}
-                    strokeWidth={5}
-                    color={recommended ? 'var(--km-neem-700)' : 'var(--km-marigold-600)'}
-                    label={`${scoreValue}`}
-                    sublabel="Score"
-                />
-            </div>
-
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px', alignItems: 'center' }}>
-                <span className="km-badge km-badge-green">
-                    <TrendingUp size={12} /> High Demand
-                </span>
-                <span className="km-badge km-badge-marigold">
-                    <ShieldCheck size={12} /> {crop.profit} Profit
-                </span>
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', fontSize: '0.86rem', color: 'var(--km-ink-secondary)', marginBottom: '16px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <CloudRain size={15} /> Suitable Weather
-                </div>
-                <div>Soil: {crop.soil}</div>
-            </div>
-
-            <button
-                type="button"
-                onClick={() => onSelect && onSelect(crop)}
-                className="km-btn-primary"
-                style={{ width: '100%', padding: '12px' }}
-            >
-                Select {crop.name} <Check size={17} />
-            </button>
-        </div>
-    );
-
-    if (recommended) {
-        return (
-            <BorderBeam radius={20} colorFrom="#2F6F3E" colorTo="#E59C0B" style={{ marginBottom: '18px' }}>
-                {inner}
-            </BorderBeam>
-        );
-    }
-
-    return (
-        <div className="card" style={{ padding: 0, marginBottom: '16px', overflow: 'hidden' }}>
-            {inner}
-        </div>
-    );
-};
-
 const PlanningStage = () => {
     const navigate = useNavigate();
     const farmerId = getActiveFarmerId();
-    const [step, setStep] = useState(1); // 1: Input Details, 2: Recommendations
+    const [step, setStep] = useState(1);
     const [loading, setLoading] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
     const [planOutput, setPlanOutput] = useState(null);
@@ -108,10 +35,11 @@ const PlanningStage = () => {
         area: '5',
         unit: 'acre',
         soil: 'Black Soil',
-        season: 'Rabi'
+        season: 'Rabi',
     });
 
-    const handleNext = async () => {
+    const handleNext = async (e) => {
+        if (e) e.preventDefault();
         setLoading(true);
         setErrorMsg('');
         try {
@@ -122,17 +50,14 @@ const PlanningStage = () => {
                     farmer_id: farmerId,
                     season: (formData.season || 'rabi').toLowerCase(),
                     soil_type: SOIL_MAP[formData.soil] || 'alluvial',
-                    land_size_acres: toAcres(formData.area, formData.unit)
-                })
+                    land_size_acres: toAcres(formData.area, formData.unit),
+                }),
             });
             const data = await res.json().catch(() => ({}));
-            if (!res.ok) {
-                throw new Error(data.detail || 'Planning recommendations failed');
-            }
+            if (!res.ok) throw new Error(data.detail || 'Planning recommendations failed');
             setPlanOutput(data);
             setStep(2);
         } catch (err) {
-            console.error('Pre-seeding call failed:', err);
             setErrorMsg(err.message || 'Could not load live recommendations.');
             setPlanOutput(null);
             setStep(2);
@@ -141,60 +66,61 @@ const PlanningStage = () => {
         }
     };
 
+    const cards = planOutput?.crop_cards?.length > 0 ? planOutput.crop_cards : [
+        { crop_name: 'Wheat (Sharbati)', score: 92, profit_level: 'High', reasons: ['Suitable soil and rabi season'], sowing_window_hint: '120 days' },
+        { crop_name: 'Mustard', score: 84, profit_level: 'Medium-High', reasons: ['Low water requirement'], sowing_window_hint: '100 days' },
+        { crop_name: 'Chickpea (Chana)', score: 80, profit_level: 'Medium', reasons: ['Nitrogen-fixing rabi pulse'], sowing_window_hint: '110 days' },
+    ];
+
     return (
-        <div style={{ paddingBottom: '80px' }}>
-            {/* Header */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '22px' }}>
-                <div>
-                    <h2 style={{ fontSize: '1.5rem', fontWeight: 800, margin: '0 0 2px 0' }}>
-                        {step === 1 ? 'Planning: Farm Details' : 'Recommended Crops'}
-                    </h2>
-                    <p style={{ fontSize: '0.9rem', color: 'var(--km-ink-secondary)', margin: 0 }}>
-                        {step === 1 ? 'Share your land, soil & season for tailored crop recommendations.' : 'Ranked by soil suitability, season fit & market demand.'}
-                    </p>
+        <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+            <div className="km-page-pad" style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
+                    <div>
+                        <h1 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.3rem)', fontWeight: 800, margin: 0, lineHeight: 1.04 }}>
+                            {step === 1 ? 'Pre-Seeding Plan' : 'Recommended Crops'}
+                        </h1>
+                        <p style={{ margin: '6px 0 0 0', fontSize: '0.94rem', color: 'var(--km-ink-secondary)' }}>
+                            {step === 1
+                                ? 'Enter your acreage, soil type, and season to rank your strongest crops.'
+                                : `${formData.area} ${formData.unit} · ${formData.soil} · ${formData.season}`}
+                        </p>
+                    </div>
+                    {step === 2 && (
+                        <button type="button" className="km-btn-secondary" onClick={() => setStep(1)}>
+                            <ArrowLeft size={15} /> Edit Details
+                        </button>
+                    )}
                 </div>
-                {step === 2 && (
-                    <button
-                        type="button"
-                        onClick={() => setStep(1)}
-                        className="km-btn-secondary"
-                    >
-                        <ArrowLeft size={16} /> Edit Details
-                    </button>
-                )}
-            </div>
 
-            {step === 1 ? (
-                <div style={{ maxWidth: '600px', margin: '0 auto' }}>
-                    <div className="card">
-                        <h3 style={{ marginBottom: '16px', fontSize: '1.1rem' }}>Enter Details</h3>
-
-                        <div style={{ marginBottom: '16px' }}>
-                            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>Farm Size</label>
-                            <div style={{ display: 'flex', gap: '8px' }}>
+                {step === 1 ? (
+                    <form onSubmit={handleNext} style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                        gap: '24px',
+                        alignItems: 'end',
+                        paddingTop: '18px',
+                        borderTop: '1px solid rgba(27,21,16,0.18)',
+                    }}>
+                        <div>
+                            <label htmlFor="plan-area" style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--km-ink-secondary)', marginBottom: '4px' }}>
+                                Farm size
+                            </label>
+                            <div style={{ display: 'flex', gap: '10px', alignItems: 'baseline' }}>
                                 <input
+                                    id="plan-area"
                                     type="number"
-                                    placeholder="e.g. 5"
+                                    min="0.1"
+                                    step="any"
+                                    className="km-input-line km-num"
                                     value={formData.area}
                                     onChange={(e) => setFormData({ ...formData, area: e.target.value })}
-                                    style={{
-                                        flex: 1,
-                                        padding: '12px',
-                                        borderRadius: '8px',
-                                        border: '1px solid #ccc',
-                                        fontSize: '1rem'
-                                    }}
                                 />
                                 <select
+                                    className="km-select-line"
+                                    style={{ width: '110px', flexShrink: 0 }}
                                     value={formData.unit}
                                     onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
-                                    style={{
-                                        padding: '12px',
-                                        borderRadius: '8px',
-                                        border: '1px solid #ccc',
-                                        backgroundColor: 'white',
-                                        fontSize: '1rem'
-                                    }}
                                 >
                                     <option value="acre">Acre</option>
                                     <option value="bigha">Bigha</option>
@@ -203,19 +129,15 @@ const PlanningStage = () => {
                             </div>
                         </div>
 
-                        <div style={{ marginBottom: '16px' }}>
-                            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>Soil Type</label>
+                        <div>
+                            <label htmlFor="plan-soil" style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--km-ink-secondary)', marginBottom: '4px' }}>
+                                Soil type
+                            </label>
                             <select
+                                id="plan-soil"
+                                className="km-select-line"
                                 value={formData.soil}
                                 onChange={(e) => setFormData({ ...formData, soil: e.target.value })}
-                                style={{
-                                    width: '100%',
-                                    padding: '12px',
-                                    borderRadius: '8px',
-                                    border: '1px solid #ccc',
-                                    backgroundColor: 'white',
-                                    fontSize: '1rem'
-                                }}
                             >
                                 <option value="Black Soil">Black Soil (Kali Mitti)</option>
                                 <option value="Red Soil">Red Soil (Lal Mitti)</option>
@@ -223,19 +145,15 @@ const PlanningStage = () => {
                             </select>
                         </div>
 
-                        <div style={{ marginBottom: '24px' }}>
-                            <label style={{ display: 'block', marginBottom: '8px', fontWeight: '500' }}>Season</label>
+                        <div>
+                            <label htmlFor="plan-season" style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--km-ink-secondary)', marginBottom: '4px' }}>
+                                Season
+                            </label>
                             <select
+                                id="plan-season"
+                                className="km-select-line"
                                 value={formData.season}
                                 onChange={(e) => setFormData({ ...formData, season: e.target.value })}
-                                style={{
-                                    width: '100%',
-                                    padding: '12px',
-                                    borderRadius: '8px',
-                                    border: '1px solid #ccc',
-                                    backgroundColor: 'white',
-                                    fontSize: '1rem'
-                                }}
                             >
                                 <option value="Rabi">Rabi (Winter)</option>
                                 <option value="Kharif">Kharif (Monsoon)</option>
@@ -243,72 +161,108 @@ const PlanningStage = () => {
                             </select>
                         </div>
 
-                        <button
-                            onClick={handleNext}
-                            disabled={loading}
-                            style={{
-                                width: '100%',
-                                padding: '14px',
-                                backgroundColor: 'var(--color-primary-green)',
-                                color: 'white',
-                                borderRadius: '8px',
-                                fontWeight: 'bold',
-                                fontSize: '1rem',
-                                cursor: loading ? 'not-allowed' : 'pointer'
-                            }}
-                        >
-                            {loading ? 'Analyzing Soil & Weather...' : 'Find Best Crops'}
-                        </button>
-                    </div>
-                </div>
-            ) : (
-                <div style={{ maxWidth: '600px', margin: '0 auto' }}>
-                    <div className="card" style={{ padding: '0', overflow: 'hidden', marginBottom: '24px', border: '1px solid var(--color-border)' }}>
+                        <div>
+                            <button type="submit" disabled={loading} className="km-btn-primary" style={{ width: '100%', padding: '12px 20px' }}>
+                                {loading ? 'Analyzing...' : <>Find Best Crops <ArrowRight size={16} /></>}
+                            </button>
+                        </div>
+                    </form>
+                ) : (
+                    <div style={{ borderRadius: '18px', overflow: 'hidden', border: '1px solid var(--km-border)' }}>
                         <MapComponent
                             lat={30.90}
                             lon={75.85}
-                            height="180px"
+                            height="190px"
                             zoom={13}
-                            markers={[
-                                { lat: 30.90, lon: 75.85, popupText: "Your Farm Location" }
-                            ]}
+                            markers={[{ lat: 30.90, lon: 75.85, popupText: 'Your Farm Location' }]}
                         />
-                        <div style={{ padding: '8px 16px', background: '#F1F8E9', color: '#33691E', fontSize: '0.9rem', fontWeight: '500' }}>
-                            {planOutput?.header || `Soil Analysis for ${formData.area || 5} ${formData.unit}`}
-                            {planOutput?.weather_summary ? ` • ${planOutput.weather_summary}` : ''}
-                        </div>
                     </div>
+                )}
 
-                    {errorMsg && (
-                        <div style={{ marginBottom: '16px', padding: '10px 12px', borderRadius: '10px', backgroundColor: '#FDF2D6', color: '#92400E', fontSize: '0.9rem' }}>
-                            {errorMsg} (Showing fallback suggestions)
+                {step === 2 && errorMsg && (
+                    <div style={{ fontSize: '0.86rem', color: 'var(--km-clay-700)', fontWeight: 600 }}>
+                        {errorMsg} — showing fallback suggestions.
+                    </div>
+                )}
+            </div>
+
+            <ContourDivider />
+
+            <section className="km-loam-plate">
+                <div className="km-loam-inner">
+                    {step === 1 ? (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '24px' }}>
+                            <div>
+                                <div className="km-num" style={{ fontSize: '0.72rem', color: '#f5b726', fontWeight: 700 }}>01</div>
+                                <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: '4px' }}>Soil Compatibility</div>
+                                <p style={{ fontSize: '0.84rem', color: 'rgba(243,236,224,0.68)', margin: '4px 0 0 0' }}>Matches water retention and nutrients against candidate crops.</p>
+                            </div>
+                            <div>
+                                <div className="km-num" style={{ fontSize: '0.72rem', color: '#f5b726', fontWeight: 700 }}>02</div>
+                                <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: '4px' }}>Weather Window</div>
+                                <p style={{ fontSize: '0.84rem', color: 'rgba(243,236,224,0.68)', margin: '4px 0 0 0' }}>Factors seasonal temperature and sowing window into rankings.</p>
+                            </div>
+                            <div>
+                                <div className="km-num" style={{ fontSize: '0.72rem', color: '#f5b726', fontWeight: 700 }}>03</div>
+                                <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: '4px' }}>Profitability Rank</div>
+                                <p style={{ fontSize: '0.84rem', color: 'rgba(243,236,224,0.68)', margin: '4px 0 0 0' }}>Highlights strongest margin potential for your landholding size.</p>
+                            </div>
+                        </div>
+                    ) : (
+                        <div>
+                            <div className="km-section-head">
+                                <span>{planOutput?.header || 'Suitability Ranking'}</span>
+                                <span className="km-num" style={{ fontSize: '0.72rem', opacity: 0.65 }}>{cards.length} crops</span>
+                            </div>
+                            <div style={{ borderTop: '1px solid rgba(243,236,224,0.18)' }}>
+                                {cards.map((card, idx) => {
+                                    const score = Math.round(card.score || 85);
+                                    const durationText = card.sowing_window_hint || (card.crop_requirements?.duration_days ? `${card.crop_requirements.duration_days} days` : 'Season crop');
+                                    const displayName = card.crop_name_hi ? `${card.crop_name} (${card.crop_name_hi})` : card.crop_name;
+                                    return (
+                                        <div key={card.crop_name || idx} style={{
+                                            display: 'grid',
+                                            gridTemplateColumns: '48px minmax(0, 1fr) auto',
+                                            gap: '16px',
+                                            alignItems: 'center',
+                                            padding: '20px 0',
+                                            borderBottom: '1px dashed rgba(243,236,224,0.18)',
+                                        }}>
+                                            <BotanicalGlyph name={card.crop_name} stage={idx === 1 ? 'flowering' : 'vegetative'} status="ok" index={idx} size={46} />
+                                            <div style={{ minWidth: 0 }}>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                                                    <span style={{ fontSize: '1.14rem', fontWeight: 800 }}>{displayName}</span>
+                                                    {idx === 0 && (
+                                                        <span style={{ padding: '2px 8px', borderRadius: '999px', background: '#e59c0b', color: '#1b1510', fontSize: '0.68rem', fontWeight: 800 }}>
+                                                            Top Match
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div style={{ fontSize: '0.8rem', color: 'rgba(243,236,224,0.68)', margin: '3px 0 9px 0' }}>
+                                                    {durationText} · {String(card.profit_level || 'High').toUpperCase()} profit
+                                                    {card.reasons?.[0] ? ` · ${card.reasons[0]}` : ''}
+                                                </div>
+                                                <CycleTicks value={score} max={100} tone={idx === 0 ? 'brass' : 'ok'} dark ticks={20} />
+                                            </div>
+                                            <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-end' }}>
+                                                <div className="km-num" style={{ fontSize: '1.1rem', fontWeight: 700, color: '#f5b726' }}>{score}<span style={{ fontSize: '0.68rem', opacity: 0.55 }}>/100</span></div>
+                                                <button
+                                                    type="button"
+                                                    className={idx === 0 ? 'km-btn-brass' : 'km-btn-ghost-loam'}
+                                                    style={{ padding: '6px 13px', fontSize: '0.76rem' }}
+                                                    onClick={() => navigate(`/farm-management/farming?crop=${encodeURIComponent(card.crop_name)}`)}
+                                                >
+                                                    <Check size={13} /> Select
+                                                </button>
+                                            </div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
                         </div>
                     )}
-
-                    <p style={{ marginBottom: '16px', color: 'var(--color-text-muted)' }}>
-                        Based on <strong>{formData.area || 5} {formData.unit}</strong> of <strong>{formData.soil}</strong> in <strong>{formData.season}</strong> season.
-                    </p>
-
-                    {(planOutput?.crop_cards?.length > 0 ? planOutput.crop_cards : [
-                        { crop_name: 'Wheat (Sharbati)', score: 92, profit_level: 'High', reasons: ['Suitable soil and rabi season'], risks: [], sowing_window_hint: '120 days' },
-                        { crop_name: 'Mustard', score: 84, profit_level: 'Medium-High', reasons: ['Low water requirement'], risks: [], sowing_window_hint: '100 days' },
-                        { crop_name: 'Chickpea (Chana)', score: 80, profit_level: 'Medium', reasons: ['Nitrogen fixing rabi pulse'], risks: [], sowing_window_hint: '110 days' }
-                    ]).map((card, idx) => (
-                        <CropCard
-                            key={card.crop_name || idx}
-                            recommended={idx === 0}
-                            onSelect={(c) => navigate(`/farm-management/farming?crop=${encodeURIComponent(c.name)}`)}
-                            crop={{
-                                name: card.crop_name_hi ? `${card.crop_name} (${card.crop_name_hi})` : card.crop_name,
-                                duration: card.sowing_window_hint || card.crop_requirements?.duration_days || 110,
-                                season: `${formData.season} • Score ${Math.round(card.score || 85)}`,
-                                profit: card.profit_level ? String(card.profit_level).toUpperCase() : 'HIGH',
-                                soil: `${formData.soil}${card.reasons?.[0] ? ` • ${card.reasons[0]}` : ''}`
-                            }}
-                        />
-                    ))}
                 </div>
-            )}
+            </section>
         </div>
     );
 };

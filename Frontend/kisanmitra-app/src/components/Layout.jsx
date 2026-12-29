@@ -64,7 +64,18 @@ const Layout = () => {
         }
     };
 
-    const isFullBleed = ['/dashboard', '/farm-management', '/active-crops', '/finance', '/schemes', '/inventory'].includes(location.pathname);
+    const isFullBleed = [
+        '/dashboard',
+        '/farm-management',
+        '/farm-management/planning',
+        '/farm-management/farming',
+        '/farm-management/post-harvest',
+        '/active-crops',
+        '/finance',
+        '/schemes',
+        '/inventory',
+        '/collaborative',
+    ].includes(location.pathname);
     const isDashboard = location.pathname === '/dashboard';
     const pageTitle = getPageTitle(location.pathname);
 
