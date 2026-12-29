@@ -9,7 +9,6 @@ import {
     Tooltip,
     CartesianGrid,
     ReferenceLine,
-    LabelList,
     PieChart as RePieChart,
     Pie,
     Cell,
@@ -26,6 +25,7 @@ import { useLanguage } from '../context/LanguageContext';
 import { getActiveFarmerId } from '../utils/apiClient';
 import { formatINR, localizeCrop, localizeStatus, KM_CHART_PALETTE, formatCompactINR } from '../utils/formatters';
 import { KmChartGradients, KmChartTooltip } from '../components/krishi/ChartPrimitives';
+import BahiCashWaterfall from '../components/krishi/BahiCashWaterfall';
 
 const formatCurrency = (amount) =>
     new Intl.NumberFormat('en-IN', {
@@ -138,12 +138,6 @@ const Finance = () => {
     const cashSum = Math.max(incomeVal + expenseVal, 1);
     const inPct = Math.round((incomeVal / cashSum) * 100);
     const outPct = 100 - inPct;
-
-    const cashFlowChartData = [
-        { name: t('finIncome'), amount: incomeVal, fill: 'url(#kmGradLeaf)', swatch: '#7ed957' },
-        { name: t('finExpense'), amount: expenseVal, fill: 'url(#kmGradClay)', swatch: '#ff7a52' },
-        { name: t('finNet'), amount: Math.max(0, incomeVal - expenseVal), fill: 'url(#kmGradBrass)', swatch: '#f5b726' },
-    ];
 
     const donutData = expenseCategories
         .map((item, idx) => ({
@@ -284,21 +278,14 @@ const Finance = () => {
                                         {netMarginPct >= 0 ? `+${netMarginPct}%` : `${netMarginPct}%`} {t('finNet')}
                                     </span>
                                 </div>
-                                <div style={{ width: '100%', height: '270px' }}>
-                                    <ResponsiveContainer width="100%" height="100%">
-                                        <BarChart data={cashFlowChartData} margin={{ top: 26, right: 10, left: 0, bottom: 4 }}>
-                                            <KmChartGradients />
-                                            <CartesianGrid strokeDasharray="3 4" stroke="rgba(243,236,224,0.1)" vertical={false} />
-                                            <XAxis dataKey="name" tick={{ fill: '#f3ece0', fontSize: 12, fontWeight: 600 }} axisLine={{ stroke: 'rgba(243,236,224,0.18)' }} tickLine={false} />
-                                            <YAxis tickFormatter={formatCompactINR} tick={{ fill: 'rgba(243,236,224,0.58)', fontSize: 11, fontFamily: 'Martian Mono, monospace' }} axisLine={false} tickLine={false} width={58} />
-                                            <Tooltip content={<KmChartTooltip />} cursor={{ fill: 'rgba(243,236,224,0.05)' }} />
-                                            <Bar dataKey="amount" radius={[8, 8, 2, 2]} barSize={58}>
-                                                {cashFlowChartData.map((entry) => <Cell key={entry.name} fill={entry.fill} />)}
-                                                <LabelList dataKey="amount" position="top" formatter={formatCompactINR} style={{ fill: '#f7f1e6', fontSize: 11, fontWeight: 700, fontFamily: 'Martian Mono, monospace' }} />
-                                            </Bar>
-                                        </BarChart>
-                                    </ResponsiveContainer>
-                                </div>
+                                <BahiCashWaterfall
+                                    income={incomeVal}
+                                    expense={expenseVal}
+                                    categories={donutData}
+                                    incomeLabel={t('finIncome')}
+                                    expenseLabel={t('finExpense')}
+                                    netLabel={t('finNet')}
+                                />
                             </div>
 
                             <div>

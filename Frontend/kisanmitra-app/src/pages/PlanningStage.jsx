@@ -5,6 +5,7 @@ import MapComponent from '../components/MapComponent';
 import BotanicalGlyph from '../components/krishi/BotanicalGlyph';
 import CycleTicks from '../components/krishi/CycleTicks';
 import ContourDivider from '../components/krishi/ContourDivider';
+import CropSuitabilityRadar from '../components/krishi/CropSuitabilityRadar';
 import { useLanguage } from '../context/LanguageContext';
 import { apiFetch, getActiveFarmerId } from '../utils/apiClient';
 import { localizeCrop, localizeStatus } from '../utils/formatters';
@@ -32,6 +33,7 @@ const PlanningStage = () => {
     const [step, setStep] = useState(1);
     const [loading, setLoading] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
+    const [compareIdx, setCompareIdx] = useState(1);
     const [planOutput, setPlanOutput] = useState(null);
 
     const [formData, setFormData] = useState({
@@ -217,50 +219,72 @@ const PlanningStage = () => {
                                 <span>{planOutput?.header || t('plnRanking')}</span>
                                 <span className="km-num" style={{ fontSize: '0.72rem', opacity: 0.65 }}>{cards.length} {t('plnCropsCount')}</span>
                             </div>
-                            <div style={{ borderTop: '1px solid rgba(243,236,224,0.18)' }}>
-                                {cards.map((card, idx) => {
-                                    const score = Math.round(card.score || 85);
-                                    const durationText = card.sowing_window_hint || (card.crop_requirements?.duration_days ? `${card.crop_requirements.duration_days} days` : 'Season crop');
-                                    const displayName = localizeCrop(card.crop_name, language);
-                                    return (
-                                        <div key={card.crop_name || idx} style={{
-                                            display: 'grid',
-                                            gridTemplateColumns: '48px minmax(0, 1fr) auto',
-                                            gap: '16px',
-                                            alignItems: 'center',
-                                            padding: '20px 0',
-                                            borderBottom: '1px dashed rgba(243,236,224,0.18)',
-                                        }}>
-                                            <BotanicalGlyph name={card.crop_name} stage={idx === 1 ? 'flowering' : 'vegetative'} status="ok" index={idx} size={46} />
-                                            <div style={{ minWidth: 0 }}>
-                                                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                                                    <span style={{ fontSize: '1.14rem', fontWeight: 800 }}>{displayName}</span>
-                                                    {idx === 0 && (
-                                                        <span style={{ padding: '2px 8px', borderRadius: '999px', background: '#e59c0b', color: '#1b1510', fontSize: '0.68rem', fontWeight: 800 }}>
-                                                            {t('plnTopMatch')}
-                                                        </span>
-                                                    )}
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))', gap: '32px', alignItems: 'start' }}>
+                                <div style={{ borderTop: '1px solid rgba(243,236,224,0.18)' }}>
+                                    {cards.map((card, idx) => {
+                                        const score = Math.round(card.score || 85);
+                                        const durationText = card.sowing_window_hint || (card.crop_requirements?.duration_days ? `${card.crop_requirements.duration_days} days` : 'Season crop');
+                                        const displayName = localizeCrop(card.crop_name, language);
+                                        const isCompared = idx > 0 && idx === compareIdx;
+                                        return (
+                                            <div
+                                                key={card.crop_name || idx}
+                                                onMouseEnter={() => { if (idx > 0) setCompareIdx(idx); }}
+                                                onClick={() => { if (idx > 0) setCompareIdx(idx); }}
+                                                style={{
+                                                    display: 'grid',
+                                                    gridTemplateColumns: '48px minmax(0, 1fr) auto',
+                                                    gap: '16px',
+                                                    alignItems: 'center',
+                                                    padding: '18px 8px',
+                                                    borderBottom: '1px dashed rgba(243,236,224,0.18)',
+                                                    cursor: idx > 0 ? 'pointer' : 'default',
+                                                    background: isCompared ? 'rgba(140, 224, 99, 0.06)' : 'transparent',
+                                                    borderRadius: '10px',
+                                                }}
+                                            >
+                                                <BotanicalGlyph name={card.crop_name} stage={idx === 1 ? 'flowering' : 'vegetative'} status="ok" index={idx} size={46} />
+                                                <div style={{ minWidth: 0 }}>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                                                        <span style={{ fontSize: '1.1rem', fontWeight: 800 }}>{displayName}</span>
+                                                        {idx === 0 && (
+                                                            <span style={{ padding: '2px 8px', borderRadius: '999px', background: '#e59c0b', color: '#1b1510', fontSize: '0.68rem', fontWeight: 800 }}>
+                                                                {t('plnTopMatch')}
+                                                            </span>
+                                                        )}
+                                                    </div>
+                                                    <div style={{ fontSize: '0.8rem', color: 'rgba(243,236,224,0.68)', margin: '3px 0 9px 0' }}>
+                                                        {durationText} · {localizeStatus(card.profit_level || 'high', language)} {t('plnProfit')}
+                                                        {card.reasons?.[0] ? ` · ${card.reasons[0]}` : ''}
+                                                    </div>
+                                                    <CycleTicks value={score} max={100} tone={idx === 0 ? 'brass' : 'ok'} dark ticks={20} />
                                                 </div>
-                                                <div style={{ fontSize: '0.8rem', color: 'rgba(243,236,224,0.68)', margin: '3px 0 9px 0' }}>
-                                                    {durationText} · {localizeStatus(card.profit_level || 'high', language)} {t('plnProfit')}
-                                                    {card.reasons?.[0] ? ` · ${card.reasons[0]}` : ''}
+                                                <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-end' }}>
+                                                    <div className="km-num" style={{ fontSize: '1.1rem', fontWeight: 700, color: '#f5b726' }}>{score}<span style={{ fontSize: '0.68rem', opacity: 0.55 }}>/100</span></div>
+                                                    <button
+                                                        type="button"
+                                                        className={idx === 0 ? 'km-btn-brass' : 'km-btn-ghost-loam'}
+                                                        style={{ padding: '6px 13px', fontSize: '0.76rem' }}
+                                                        onClick={(e) => { e.stopPropagation(); navigate(`/farm-management/farming?crop=${encodeURIComponent(card.crop_name)}`); }}
+                                                    >
+                                                        <Check size={13} /> {t('plnSelect')}
+                                                    </button>
                                                 </div>
-                                                <CycleTicks value={score} max={100} tone={idx === 0 ? 'brass' : 'ok'} dark ticks={20} />
                                             </div>
-                                            <div style={{ textAlign: 'right', display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'flex-end' }}>
-                                                <div className="km-num" style={{ fontSize: '1.1rem', fontWeight: 700, color: '#f5b726' }}>{score}<span style={{ fontSize: '0.68rem', opacity: 0.55 }}>/100</span></div>
-                                                <button
-                                                    type="button"
-                                                    className={idx === 0 ? 'km-btn-brass' : 'km-btn-ghost-loam'}
-                                                    style={{ padding: '6px 13px', fontSize: '0.76rem' }}
-                                                    onClick={() => navigate(`/farm-management/farming?crop=${encodeURIComponent(card.crop_name)}`)}
-                                                >
-                                                    <Check size={13} /> {t('plnSelect')}
-                                                </button>
-                                            </div>
-                                        </div>
-                                    );
-                                })}
+                                        );
+                                    })}
+                                </div>
+
+                                {cards.length > 0 && (
+                                    <div style={{ padding: '18px', borderRadius: '18px', background: 'rgba(255,248,235,0.04)', border: '1px solid rgba(243,236,224,0.14)' }}>
+                                        <CropSuitabilityRadar
+                                            topCard={cards[0]}
+                                            compareCard={cards[compareIdx] || null}
+                                            topLabel={localizeCrop(cards[0]?.crop_name, language)}
+                                            compareLabel={cards[compareIdx] ? localizeCrop(cards[compareIdx]?.crop_name, language) : null}
+                                        />
+                                    </div>
+                                )}
                             </div>
                         </div>
                     )}

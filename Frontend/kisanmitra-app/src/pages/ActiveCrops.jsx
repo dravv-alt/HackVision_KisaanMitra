@@ -7,6 +7,7 @@ import { formatLabel, localizeCrop, localizeStage } from '../utils/formatters';
 import { useLanguage } from '../context/LanguageContext';
 import BotanicalGlyph from '../components/krishi/BotanicalGlyph';
 import CycleTicks from '../components/krishi/CycleTicks';
+import SeasonLifecycleDial from '../components/krishi/SeasonLifecycleDial';
 import ConfirmSheet from '../components/krishi/ConfirmSheet';
 import AnimatedTabs from '../components/ui/AnimatedTabs';
 
@@ -199,11 +200,9 @@ const ActiveCrops = () => {
                                     )}
                                 </div>
 
-                                <div style={{ textAlign: 'right' }}>
-                                    <div className="km-num" style={{ fontSize: '1.08rem', fontWeight: 700 }}>
-                                        {crop.day}<span style={{ fontSize: '0.7rem', opacity: 0.48 }}>/{crop.totalDays}</span>
-                                    </div>
-                                    <div style={{ fontSize: '0.74rem', fontWeight: 700, color: crop.tone === 'warn' ? 'var(--km-clay-700)' : 'var(--km-leaf-800)' }}>
+                                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
+                                    <SeasonLifecycleDial stageKey={crop.stageKey} day={crop.day} totalDays={crop.totalDays} tone={crop.tone} size={62} />
+                                    <div style={{ fontSize: '0.72rem', fontWeight: 700, color: crop.tone === 'warn' ? 'var(--km-clay-700)' : 'var(--km-leaf-800)' }}>
                                         {crop.tone === 'warn' ? t('needsWatch') : t('healthy')}
                                     </div>
                                 </div>
