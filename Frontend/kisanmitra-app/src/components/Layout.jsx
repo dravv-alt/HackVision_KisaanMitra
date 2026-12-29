@@ -64,6 +64,7 @@ const Layout = () => {
         }
     };
 
+    const isFullBleed = location.pathname === '/dashboard' || location.pathname === '/farm-management' || location.pathname === '/active-crops';
     const isDashboard = location.pathname === '/dashboard';
     const pageTitle = getPageTitle(location.pathname);
 
@@ -127,7 +128,7 @@ const Layout = () => {
             </header>
 
             <main className="km-main">
-                <Outlet />
+                {isFullBleed ? <Outlet /> : <div className="km-page-pad"><Outlet /></div>}
             </main>
 
             <VoiceAgent showFab={false} />

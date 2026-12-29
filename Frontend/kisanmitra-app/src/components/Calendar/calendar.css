@@ -1,7 +1,11 @@
-/* KisanMitra Calendar Styles — Neem, Kora & Marigold */
+/* KisaanMitra Calendar — harmonizes on both sky surface and black-loam earth plate */
 .rbc-calendar {
   font-family: var(--font-family);
   color: var(--km-ink);
+}
+
+.km-loam-plate .rbc-calendar {
+  color: var(--km-parchment);
 }
 
 .rbc-month-view,
@@ -10,83 +14,110 @@
   border: 1px solid var(--km-border) !important;
   border-radius: 14px;
   overflow: hidden;
-  background-color: var(--km-surface);
+  background: rgba(252, 248, 240, 0.72);
+}
+
+.km-loam-plate .rbc-month-view,
+.km-loam-plate .rbc-time-view,
+.km-loam-plate .rbc-agenda-view {
+  border-color: rgba(243, 236, 224, 0.16) !important;
+  background: rgba(255, 248, 235, 0.04);
 }
 
 .rbc-toolbar {
   flex-wrap: wrap;
   gap: 8px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
+}
+
+.rbc-toolbar .rbc-toolbar-label {
+  font-weight: 700;
 }
 
 .rbc-toolbar button {
   color: var(--km-ink);
   font-family: var(--font-display);
   font-weight: 600;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   border: 1px solid var(--km-border) !important;
-  border-radius: 8px !important;
-  padding: 6px 12px;
-  background-color: var(--km-surface);
+  border-radius: 999px !important;
+  padding: 5px 13px;
+  background: rgba(252, 248, 240, 0.65);
+}
+
+.km-loam-plate .rbc-toolbar button {
+  color: var(--km-parchment);
+  border-color: rgba(243, 236, 224, 0.22) !important;
+  background: rgba(255, 248, 235, 0.06);
 }
 
 .rbc-toolbar button:active,
 .rbc-toolbar button.rbc-active {
-  background-color: var(--km-neem-700) !important;
-  border-color: var(--km-neem-700) !important;
-  color: #FFFFFF !important;
+  background: var(--km-leaf-700) !important;
+  border-color: var(--km-leaf-700) !important;
+  color: #faf5eb !important;
   box-shadow: none !important;
 }
 
+.km-loam-plate .rbc-toolbar button.rbc-active {
+  background: var(--km-brass-600) !important;
+  border-color: var(--km-brass-600) !important;
+  color: var(--km-loam-900) !important;
+}
+
 .rbc-toolbar button:hover {
-  background-color: var(--km-neem-50);
-  color: var(--km-neem-800);
-  border-color: var(--km-neem-700) !important;
+  border-color: var(--km-brass-600) !important;
 }
 
 .rbc-event {
-  background-color: var(--km-neem-700);
+  background: var(--km-leaf-700);
   border-radius: 6px;
   border: none;
   padding: 2px 6px;
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   font-weight: 600;
 }
 
-.rbc-agenda-view table.rbc-agenda-table {
-  border: none;
-}
-
-.rbc-agenda-view table.rbc-agenda-table tbody > tr > td {
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--km-border);
-}
-
 .rbc-header {
-  padding: 10px 8px;
+  padding: 9px 8px;
   font-family: var(--font-display);
-  font-size: 0.8rem;
+  font-size: 0.74rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--km-ink-secondary);
-  background-color: var(--km-surface-tint);
+  background: rgba(27, 21, 16, 0.05);
   border-bottom: 1px solid var(--km-border) !important;
+}
+
+.km-loam-plate .rbc-header {
+  color: rgba(243, 236, 224, 0.72);
+  background: rgba(255, 248, 235, 0.06);
+  border-bottom-color: rgba(243, 236, 224, 0.14) !important;
 }
 
 .rbc-date-cell {
   padding: 6px 8px;
+  font-family: var(--font-mono);
   font-weight: 600;
-  font-size: 0.82rem;
+  font-size: 0.72rem;
   color: var(--km-ink-secondary);
 }
 
+.km-loam-plate .rbc-date-cell {
+  color: rgba(243, 236, 224, 0.72);
+}
+
 .rbc-off-range-bg {
-  background-color: #FAF8F4;
+  background: rgba(27, 21, 16, 0.04);
+}
+
+.km-loam-plate .rbc-off-range-bg {
+  background: rgba(0, 0, 0, 0.22);
 }
 
 .rbc-today {
-  background-color: var(--km-neem-50) !important;
+  background: rgba(245, 183, 38, 0.16) !important;
 }
 
 .rbc-day-bg + .rbc-day-bg,
@@ -94,12 +125,25 @@
   border-color: var(--km-border) !important;
 }
 
+.km-loam-plate .rbc-day-bg + .rbc-day-bg,
+.km-loam-plate .rbc-month-row + .rbc-month-row {
+  border-color: rgba(243, 236, 224, 0.12) !important;
+}
+
+.rbc-agenda-view table.rbc-agenda-table tbody > tr > td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--km-border);
+}
+
+.km-loam-plate .rbc-agenda-view table.rbc-agenda-table tbody > tr > td {
+  border-bottom-color: rgba(243, 236, 224, 0.12);
+}
+
 .calendar-compact .rbc-toolbar {
   margin-bottom: 10px;
-  font-size: 0.8rem;
 }
 
 .calendar-compact .rbc-header {
-  font-size: 0.72rem;
+  font-size: 0.68rem;
   padding: 6px 4px;
 }
