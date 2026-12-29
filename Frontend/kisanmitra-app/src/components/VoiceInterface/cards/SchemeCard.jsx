@@ -1,8 +1,10 @@
 import React from 'react';
 import { Volume2, ArrowRight, Eye } from 'lucide-react';
 import '../styles/voice-interface.css';
+import { useLanguage } from '../../../context/LanguageContext';
 
 const SchemeCard = ({ title, benefitAmount, description, isTopRecommendation }) => {
+    const { t } = useLanguage();
     return (
         <div className="voice-card animate-fade-in" style={{
             backgroundColor: '#E8F0EA', // Sage Light from design
@@ -19,17 +21,17 @@ const SchemeCard = ({ title, benefitAmount, description, isTopRecommendation }) 
                             borderRadius: '12px', width: 'fit-content', marginBottom: '6px',
                             textTransform: 'uppercase', letterSpacing: '0.5px'
                         }}>
-                            Top Recommendation
+                            {t('vcTopRec')}
                         </div>
                     )}
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-primary-green)', fontSize: '0.9rem', fontWeight: 'bold' }}>
-                        <Volume2 size={16} /> Reading summary...
+                        <Volume2 size={16} /> {t('vcReadingSummary')}
                     </div>
                 </div>
 
                 {/* Benefit Amount (Right Side) */}
                 <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--color-text-secondary)', textTransform: 'uppercase' }}>Benefit Amount</div>
+                    <div style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--color-text-secondary)', textTransform: 'uppercase' }}>{t('vcBenefitAmount')}</div>
                     <div style={{ fontSize: '1.25rem', fontWeight: '900', color: 'var(--color-text-dark)' }}>{benefitAmount}</div>
                 </div>
             </div>
@@ -54,7 +56,7 @@ const SchemeCard = ({ title, benefitAmount, description, isTopRecommendation }) 
             {/* Actions */}
             <div style={{ display: 'flex', gap: '12px' }}>
                 <button className="voice-card-cta" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-                    Check Eligibility <ArrowRight size={18} />
+                    {t('vcCheckElig')} <ArrowRight size={18} />
                 </button>
                 <button style={{
                     flex: 1,
@@ -67,7 +69,7 @@ const SchemeCard = ({ title, benefitAmount, description, isTopRecommendation }) 
                     cursor: 'pointer',
                     display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px'
                 }}>
-                    View Details <Eye size={18} />
+                    {t('vcViewDetails')} <Eye size={18} />
                 </button>
             </div>
         </div>

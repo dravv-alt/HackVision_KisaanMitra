@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOnboarding } from '../../context/OnboardingContext';
+import { useLanguage } from '../../context/LanguageContext';
 import BackButton from '../../components/BackButton';
 
 const FarmSizeInput = () => {
     const navigate = useNavigate();
     const { onboardingData, updateOnboardingData } = useOnboarding();
+    const { t } = useLanguage();
     const [size, setSize] = useState(onboardingData.farmSize || '');
     const [unit, setUnit] = useState(onboardingData.farmSizeUnit || 'Bigha'); // Default Bigha
 
@@ -41,14 +43,14 @@ const FarmSizeInput = () => {
                         />
                         <div className="flex items-center gap-2 select-none">
                             <span className="material-symbols-outlined text-[#85A38B] dark:text-[#9AB8A0]">agriculture</span>
-                            <h2 className="text-[#1E281F] dark:text-white text-lg font-bold tracking-tight">KisanMitra</h2>
+                            <h2 className="text-[#1E281F] dark:text-white text-lg font-bold tracking-tight">{t('kisanMitra')}</h2>
                         </div>
                         <div className="size-10"></div>
                     </header>
                     <main className="flex-1 flex flex-col items-center px-6 py-4">
                         <div className="w-full flex flex-col items-center justify-center py-4">
                             <h1 className="text-[#1B1510] dark:text-white text-[28px] sm:text-[32px] font-bold leading-tight text-center mb-6 px-2 tracking-tight max-w-full">
-                                Aapki Zameen Kitni Hai?
+                                {t('obSizeHeading')}
                             </h1>
                             <div className="w-full max-w-[240px] relative mb-8 group">
                                 <input
@@ -64,13 +66,13 @@ const FarmSizeInput = () => {
                             <div className="w-full max-w-[260px] bg-[#DFD3BD] dark:bg-[#252f26] p-1.5 rounded-xl flex items-center mb-8">
                                 <label className="flex-1 cursor-pointer h-11 relative" onClick={() => setUnit('Bigha')}>
                                     <div className={`absolute inset-0 flex items-center justify-center rounded-lg text-sm font-bold transition-all duration-200 z-10 ${unit === 'Bigha' ? 'text-white' : 'text-[#4B4036] dark:text-gray-400'}`}>
-                                        Bigha
+                                        {t('bigha')}
                                     </div>
                                     <div className={`absolute inset-0 rounded-lg transition-all duration-200 ${unit === 'Bigha' ? 'bg-[#2F6F3E] shadow-sm' : 'bg-transparent'}`}></div>
                                 </label>
                                 <label className="flex-1 cursor-pointer h-11 relative" onClick={() => setUnit('Acre')}>
                                     <div className={`absolute inset-0 flex items-center justify-center rounded-lg text-sm font-bold transition-all duration-200 z-10 ${unit === 'Acre' ? 'text-white' : 'text-[#4B4036] dark:text-gray-400'}`}>
-                                        Acre
+                                        {t('acre')}
                                     </div>
                                     <div className={`absolute inset-0 rounded-lg transition-all duration-200 ${unit === 'Acre' ? 'bg-[#2F6F3E] shadow-sm' : 'bg-transparent'}`}></div>
                                 </label>
@@ -81,7 +83,7 @@ const FarmSizeInput = () => {
                                     <div className="absolute inset-0 rounded-full border border-[#9AB8A0]/30 scale-110 opacity-0 group-hover:opacity-100 group-hover:scale-125 transition-all duration-500"></div>
                                 </button>
                                 <p className="text-[#657A69] dark:text-[#8aa] text-base font-medium text-center">
-                                    Bol kar bhi bata sakte hain
+                                    {t('obSizeVoiceHint')}
                                 </p>
                             </div>
                         </div>
@@ -92,13 +94,13 @@ const FarmSizeInput = () => {
                             updateOnboardingData('farmSizeUnit', unit);
                             navigate('/onboarding/crops');
                         }} className="w-full h-12 bg-[#2F6F3E] hover:bg-[#251C14] text-white text-base font-bold rounded-xl shadow-md transition-all transform active:scale-[0.98] flex items-center justify-center gap-2 group">
-                            Continue
+                            {t('obContinue')}
                             <span className="material-symbols-outlined text-[20px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
                         </button>
                     </div>
                 </div>
                 <div className="mt-6 text-[#657A69] text-sm hidden sm:block">
-                    Press <span className="font-mono bg-white dark:bg-[#222] px-1.5 py-0.5 rounded text-xs border border-[#E8E6DC] dark:border-[#444] text-[#1E281F]">Enter</span> to continue
+                    {t('obPressEnter')}
                 </div>
             </div>
         </div>

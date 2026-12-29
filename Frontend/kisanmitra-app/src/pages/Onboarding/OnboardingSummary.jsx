@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOnboarding } from '../../context/OnboardingContext';
+import { useLanguage } from '../../context/LanguageContext';
 import BackButton from '../../components/BackButton';
 
 const OnboardingSummary = () => {
     const navigate = useNavigate();
-    const { onboardingData, saveFarmerProfile, t } = useOnboarding();
+    const { onboardingData, saveFarmerProfile } = useOnboarding();
+    const { t } = useLanguage();
     const [isSaving, setIsSaving] = useState(false);
     const [error, setError] = useState(null);
 
@@ -66,7 +68,7 @@ const OnboardingSummary = () => {
             navigate('/dashboard', { replace: true });
         } catch (err) {
             console.error('Error saving profile:', err);
-            setError('Failed to save your profile. Please try again.');
+            setError(t('obSaveError'));
         } finally {
             setIsSaving(false);
         }
@@ -80,7 +82,7 @@ const OnboardingSummary = () => {
                         <div className="size-8 flex items-center justify-center text-[#99AF93]">
                             <span className="material-symbols-outlined text-3xl">agriculture</span>
                         </div>
-                        <h2 className="text-lg font-bold leading-tight tracking-[-0.015em] text-[#2C2C2C] dark:text-white">KisanMitra</h2>
+                        <h2 className="text-lg font-bold leading-tight tracking-[-0.015em] text-[#2C2C2C] dark:text-white">{t('kisanMitra')}</h2>
                     </div>
                     <BackButton
                         fallbackTo="/onboarding/crops"

@@ -47,19 +47,19 @@ const FarmingStage = () => {
                     </div>
                     <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
                         <select id="farming-crop-select" className="km-select-line" style={{ width: '130px' }} value={crop} onChange={(e) => setCrop(e.target.value)}>
-                            <option value="Wheat">Wheat</option>
-                            <option value="Rice">Rice</option>
-                            <option value="Tomato">Tomato</option>
-                            <option value="Potato">Potato</option>
-                            <option value="Onion">Onion</option>
-                            <option value="Cotton">Cotton</option>
+                            <option value="Wheat">{t('optWheat')}</option>
+                            <option value="Rice">{t('optRice')}</option>
+                            <option value="Tomato">{t('optTomato')}</option>
+                            <option value="Potato">{t('optPotato')}</option>
+                            <option value="Onion">{t('optOnion')}</option>
+                            <option value="Cotton">{t('optCotton')}</option>
                         </select>
                         <select id="farming-stage-select" className="km-select-line" style={{ width: '145px' }} value={stage} onChange={(e) => setStage(e.target.value)}>
-                            <option value="sowing">Sowing</option>
-                            <option value="vegetative">Vegetative</option>
-                            <option value="flowering">Flowering</option>
-                            <option value="fruiting">Fruiting</option>
-                            <option value="harvest_ready">Harvest Ready</option>
+                            <option value="sowing">{t('optSowing')}</option>
+                            <option value="vegetative">{t('optVegetative')}</option>
+                            <option value="flowering">{t('optFlowering')}</option>
+                            <option value="fruiting">{t('optFruiting')}</option>
+                            <option value="harvest_ready">{t('optHarvestReady')}</option>
                         </select>
                     </div>
                 </div>

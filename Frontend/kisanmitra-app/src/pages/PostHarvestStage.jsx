@@ -103,12 +103,12 @@ const PostHarvestStage = () => {
                         <div>
                             <label htmlFor="ph-crop" style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--km-ink-secondary)', marginBottom: '4px' }}>{t('phCropLabel')}</label>
                             <select id="ph-crop" className="km-select-line" value={crop} onChange={(e) => setCrop(e.target.value)}>
-                                <option value="wheat">Wheat</option>
-                                <option value="rice">Rice</option>
-                                <option value="onion">Onion</option>
-                                <option value="potato">Potato</option>
-                                <option value="tomato">Tomato</option>
-                                <option value="cotton">Cotton</option>
+                                <option value="wheat">{t('optWheat')}</option>
+                                <option value="rice">{t('optRice')}</option>
+                                <option value="onion">{t('optOnion')}</option>
+                                <option value="potato">{t('optPotato')}</option>
+                                <option value="tomato">{t('optTomato')}</option>
+                                <option value="cotton">{t('optCotton')}</option>
                             </select>
                         </div>
                         <div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { TrendingDown, PieChart } from 'lucide-react';
 import '../styles/voice-interface.css';
+import { useLanguage } from '../../../context/LanguageContext';
 
 const FinanceCard = ({
     month,
@@ -14,6 +15,7 @@ const FinanceCard = ({
     net_profit,
     top_expenses,
 }) => {
+    const { t } = useLanguage();
     const resolvedExpense =
         totalExpense ?? formatted_expense ?? (total_expense !== undefined ? `₹${Number(total_expense).toLocaleString()}` : '₹0');
     const resolvedIncome =
@@ -30,17 +32,17 @@ const FinanceCard = ({
             {/* Header */}
             <div className="voice-card-header">
                 <span style={{ fontSize: '24px' }}>📊</span>
-                <span className="voice-card-title">{month ? `Expense Report - ${month}` : 'Financial Overview'}</span>
+                <span className="voice-card-title">{month ? `${t('vcExpenseReport')} - ${month}` : t('vcFinOverview')}</span>
             </div>
 
             {resolvedIncome !== null && resolvedProfit !== null && (
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', marginTop: '12px' }}>
                     <div style={{ padding: '10px 12px', backgroundColor: '#E8F5E9', borderRadius: '10px' }}>
-                        <div style={{ fontSize: '0.72rem', color: '#2E7D32', fontWeight: 'bold' }}>INCOME</div>
+                        <div style={{ fontSize: '0.72rem', color: '#2E7D32', fontWeight: 'bold', textTransform: 'uppercase' }}>{t('vcIncome')}</div>
                         <div style={{ fontSize: '1.1rem', fontWeight: '800', color: '#1B5E20' }}>{resolvedIncome}</div>
                     </div>
                     <div style={{ padding: '10px 12px', backgroundColor: 'var(--km-surface-tint)', borderRadius: '10px', border: '1px solid var(--km-border)' }}>
-                        <div style={{ fontSize: '0.72rem', color: 'var(--km-ink-secondary)', fontWeight: 'bold' }}>NET PROFIT</div>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--km-ink-secondary)', fontWeight: 'bold', textTransform: 'uppercase' }}>{t('vcNetProfit')}</div>
                         <div style={{ fontSize: '1.1rem', fontWeight: '800', color: 'var(--km-ink)' }}>{resolvedProfit}</div>
                     </div>
                 </div>
@@ -58,7 +60,7 @@ const FinanceCard = ({
                 alignItems: 'center'
             }}>
                 <div>
-                    <div style={{ fontSize: '0.85rem', color: '#6B6358', marginBottom: '4px', fontWeight: 'bold' }}>TOTAL SPENT</div>
+                    <div style={{ fontSize: '0.85rem', color: '#6B6358', marginBottom: '4px', fontWeight: 'bold', textTransform: 'uppercase' }}>{t('vcTotalSpent')}</div>
                     <div style={{ fontSize: '1.75rem', fontWeight: '900', color: '#D9724C' }}>{resolvedExpense}</div>
                 </div>
                 <div style={{
@@ -74,7 +76,7 @@ const FinanceCard = ({
             {/* Breakdown */}
             {resolvedCategories.length > 0 && (
                 <div style={{ marginBottom: '8px' }}>
-                    <div style={{ fontSize: '0.9rem', color: '#6B6358', fontWeight: 'bold', marginBottom: '8px' }}>Top Categories</div>
+                    <div style={{ fontSize: '0.9rem', color: '#6B6358', fontWeight: 'bold', marginBottom: '8px' }}>{t('vcTopCategories')}</div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         {resolvedCategories.map((cat, idx) => (
                             <div key={idx} style={{
@@ -103,7 +105,7 @@ const FinanceCard = ({
                 fontSize: '0.9rem',
                 cursor: 'pointer'
             }}>
-                <PieChart size={16} /> View Full Analysis
+                <PieChart size={16} /> {t('vcViewAnalysis')}
             </div>
         </div>
     );

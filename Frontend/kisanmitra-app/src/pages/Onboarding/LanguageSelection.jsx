@@ -1,13 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOnboarding } from '../../context/OnboardingContext';
+import { useLanguage } from '../../context/LanguageContext';
 import BackButton from '../../components/BackButton';
 
 const LanguageSelection = () => {
     const navigate = useNavigate();
     const { onboardingData, updateOnboardingData } = useOnboarding();
+    const { t, changeLanguage } = useLanguage();
     const [selected, setSelected] = useState(onboardingData.language || 'hi');
-    // Snippet shows Hindi checked, Marathi unchecked.
+
+    const handleSelect = (lang) => {
+        setSelected(lang);
+        changeLanguage(lang);
+    };
 
     // Helper to get classes for selected vs unselected
     const getCardClasses = (lang) => {
@@ -26,7 +32,7 @@ const LanguageSelection = () => {
                         <div className="size-8 flex items-center justify-center text-[#9CAF88]">
                             <span className="material-symbols-outlined text-3xl">agriculture</span>
                         </div>
-                        <h2 className="text-[#2C3E2C] text-xl font-bold leading-tight tracking-[-0.015em]">KisanMitra</h2>
+                        <h2 className="text-[#2C3E2C] text-xl font-bold leading-tight tracking-[-0.015em]">{t('kisanMitra')}</h2>
                     </div>
                     <BackButton
                         fallbackTo="/login"
@@ -38,13 +44,13 @@ const LanguageSelection = () => {
             <div className="flex-1 flex flex-col items-center justify-center px-4 py-8 md:py-12">
                 <div className="w-full max-w-[500px] flex flex-col gap-8">
                     <div className="flex flex-col gap-2 text-center md:text-left">
-                        <h1 className="text-[#2C3E2C] text-4xl md:text-5xl font-black leading-tight tracking-[-0.02em]">Apni Bhasha Chune</h1>
-                        <p className="text-[#9CAF88] font-bold text-lg leading-normal">Choose your language</p>
+                        <h1 className="text-[#2C3E2C] text-4xl md:text-5xl font-black leading-tight tracking-[-0.02em]">{t('obLangHeading')}</h1>
+                        <p className="text-[#9CAF88] font-bold text-lg leading-normal">{t('obLangSub')}</p>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
 
                         {/* Hindi */}
-                        <div onClick={() => setSelected('hi')} className={getCardClasses('hi')}>
+                        <div onClick={() => handleSelect('hi')} className={getCardClasses('hi')}>
                             <div className="flex items-center gap-3">
                                 <div className="flex flex-col items-start md:items-center">
                                     <span className="text-[#2C3E2C] text-xl font-bold leading-tight">हिंदी</span>
@@ -57,7 +63,7 @@ const LanguageSelection = () => {
                         </div>
 
                         {/* Marathi */}
-                        <div onClick={() => setSelected('mr')} className={getCardClasses('mr')}>
+                        <div onClick={() => handleSelect('mr')} className={getCardClasses('mr')}>
                             <div className="flex items-center gap-3">
                                 <div className="flex flex-col items-start md:items-center">
                                     <span className="text-[#2C3E2C] text-xl font-bold leading-tight">मराठी</span>
@@ -70,7 +76,7 @@ const LanguageSelection = () => {
                         </div>
 
                         {/* English */}
-                        <div onClick={() => setSelected('en')} className={getCardClasses('en')}>
+                        <div onClick={() => handleSelect('en')} className={getCardClasses('en')}>
                             <div className="flex items-center gap-3">
                                 <div className="flex flex-col items-start md:items-center">
                                     <span className="text-[#2C3E2C] text-xl font-bold leading-tight">English</span>
@@ -89,16 +95,16 @@ const LanguageSelection = () => {
                             <span className="material-symbols-outlined text-3xl text-white">mic</span>
                         </button>
                         <p className="text-sm font-semibold leading-normal text-center bg-white px-4 py-2 rounded-full border border-[#D4C8B4] text-[#4B4036]">
-                            Aap bol kar bhi bhasha chune sakte hain
+                            {t('obLangVoiceHint')}
                         </p>
                     </div>
                     <div className="pt-4">
                         <button onClick={() => {
+                            changeLanguage(selected);
                             updateOnboardingData('language', selected);
                             navigate('/onboarding/location');
                         }} className="w-full flex items-center justify-center gap-2 h-14 rounded-xl bg-[#2F6F3E] hover:bg-[#251C14] text-white text-lg font-bold tracking-[0.015em] transition-colors shadow-md">
-                            <span>Aage Badhein</span>
-                            <span className="opacity-80 text-sm font-normal">(Continue)</span>
+                            <span>{t('obContinue')}</span>
                             <span className="material-symbols-outlined ml-1 text-xl">arrow_forward</span>
                         </button>
                     </div>

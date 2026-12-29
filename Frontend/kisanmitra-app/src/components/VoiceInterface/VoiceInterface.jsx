@@ -6,8 +6,10 @@ import ListeningState from './ListeningState';
 import ConversationView from './ConversationView';
 import { toast } from 'sonner';
 import { apiFetch, getActiveFarmerId } from '../../utils/apiClient';
+import { useLanguage } from '../../context/LanguageContext';
 
 const VoiceInterface = ({ isOpen, onClose }) => {
+    const { t } = useLanguage();
     const [viewState, setViewState] = useState('idle'); // idle, listening, conversation
     const [messages, setMessages] = useState([]);
     const [isProcessing, setIsProcessing] = useState(false);
@@ -66,7 +68,7 @@ const VoiceInterface = ({ isOpen, onClose }) => {
 
         } catch (error) {
             console.error('Error accessing microphone:', error);
-            toast.error('Could not access microphone. Please check permissions.');
+            toast.error(t('viMicErr'));
             setViewState('idle');
         }
     };
@@ -136,7 +138,7 @@ const VoiceInterface = ({ isOpen, onClose }) => {
             appendBackendResponse(data);
         } catch (error) {
             console.error('Error processing audio:', error);
-            addMessage('ai', 'माफ़ करें, मुझे आपकी बात समझने में समस्या हुई। कृपया फिर से कोशिश करें।');
+            addMessage('ai', t('viProcErr'));
         } finally {
             setIsProcessing(false);
         }
@@ -170,7 +172,7 @@ const VoiceInterface = ({ isOpen, onClose }) => {
             appendBackendResponse(data);
         } catch (error) {
             console.error('Error processing text:', error);
-            addMessage('ai', 'माफ़ करें, मुझे आपकी बात समझने में समस्या हुई। कृपया फिर से कोशिश करें।');
+            addMessage('ai', t('viProcErr'));
         } finally {
             setIsProcessing(false);
         }
@@ -207,7 +209,7 @@ const VoiceInterface = ({ isOpen, onClose }) => {
                     <button onClick={onClose} style={{ background: 'rgba(255,255,255,0.12)', border: 'none', cursor: 'pointer', width: '36px', height: '36px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} aria-label="Close voice assistant">
                         <X size={20} color="#FFFFFF" />
                     </button>
-                    <span style={{ fontSize: '1.05rem', fontWeight: '700', fontFamily: 'var(--font-display)', letterSpacing: '-0.01em' }}>KisanMitra Voice</span>
+                    <span style={{ fontSize: '1.05rem', fontWeight: '700', fontFamily: 'var(--font-display)', letterSpacing: '-0.01em' }}>{t('viTitle')}</span>
                     <div style={{ width: '34px', height: '34px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                         <User size={17} color="#FFFFFF" />
                     </div>
@@ -234,7 +236,7 @@ const VoiceInterface = ({ isOpen, onClose }) => {
                                 fontWeight: 'bold'
                             }}
                         >
-                            बोलना बंद करें (Stop Speaking)
+                            {t('viStopSpeaking')}
                         </button>
                     </div>
                 )}
@@ -273,7 +275,7 @@ const VoiceInterface = ({ isOpen, onClose }) => {
                                     type="text"
                                     value={textInput}
                                     onChange={(e) => setTextInput(e.target.value)}
-                                    placeholder="अपना सवाल टाइप करें... (Type your question...)"
+                                    placeholder={t('viTypePlaceholder')}
                                     disabled={isProcessing}
                                     style={{
                                         flex: 1,
@@ -300,7 +302,7 @@ const VoiceInterface = ({ isOpen, onClose }) => {
                                     }}
                                 >
                                     <Send size={18} />
-                                    {isProcessing ? 'भेज रहे हैं...' : 'भेजें'}
+                                    {isProcessing ? t('viSending') : t('viSend')}
                                 </button>
                             </form>
                         </div>

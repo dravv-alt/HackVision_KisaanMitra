@@ -1,8 +1,10 @@
 import React from 'react';
 import { Brain } from 'lucide-react';
 import './styles/voice-interface.css';
+import { useLanguage } from '../../context/LanguageContext';
 
 const ContextIndicator = ({ contextItems }) => {
+    const { t } = useLanguage();
     return (
         <div style={{
             backgroundColor: 'rgba(255, 249, 196, 0.3)',
@@ -16,7 +18,7 @@ const ContextIndicator = ({ contextItems }) => {
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                 <Brain size={16} color="var(--color-text-secondary)" />
                 <span style={{ fontSize: '0.8rem', fontWeight: '600', color: 'var(--color-text-secondary)', textTransform: 'uppercase' }}>
-                    Context Used
+                    {t('viContextUsed')}
                 </span>
             </div>
 

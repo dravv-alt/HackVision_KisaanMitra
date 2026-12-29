@@ -1,8 +1,10 @@
 import React from 'react';
 import { Package, AlertTriangle, CheckCircle } from 'lucide-react';
 import '../styles/voice-interface.css';
+import { useLanguage } from '../../../context/LanguageContext';
 
 const StockCard = ({ crop_name, quantity_kg, health_status, shelf_life_days, reasons = [] }) => {
+    const { t } = useLanguage();
     const statusLower = String(health_status || 'good').toLowerCase();
     const isCritical = statusLower === 'critical';
     const isWarning = statusLower === 'warning';
@@ -14,7 +16,7 @@ const StockCard = ({ crop_name, quantity_kg, health_status, shelf_life_days, rea
             <div className="voice-card-header" style={{ justifyContent: 'space-between' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Package size={20} color="#2F6F3E" />
-                    <span className="voice-card-title">{crop_name} Stock</span>
+                    <span className="voice-card-title">{crop_name} {t('vcStockSuffix')}</span>
                 </div>
                 <span style={{
                     padding: '4px 10px',
@@ -35,12 +37,12 @@ const StockCard = ({ crop_name, quantity_kg, health_status, shelf_life_days, rea
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', margin: '12px 0' }}>
                 <div style={{ padding: '12px', backgroundColor: 'var(--km-surface-tint)', borderRadius: '10px', border: '1px solid var(--km-border)' }}>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--km-ink-secondary)', fontWeight: 'bold' }}>QUANTITY</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--km-ink-secondary)', fontWeight: 'bold', textTransform: 'uppercase' }}>{t('vcQuantity')}</div>
                     <div style={{ fontSize: '1.3rem', fontWeight: '900', color: 'var(--km-ink)' }}>{quantity_kg} kg</div>
                 </div>
                 <div style={{ padding: '12px', backgroundColor: 'var(--km-surface-tint)', borderRadius: '10px', border: '1px solid var(--km-border)' }}>
-                    <div style={{ fontSize: '0.75rem', color: 'var(--km-ink-secondary)', fontWeight: 'bold' }}>SHELF LIFE</div>
-                    <div style={{ fontSize: '1.3rem', fontWeight: '900', color: 'var(--km-ink)' }}>{shelf_life_days} days</div>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--km-ink-secondary)', fontWeight: 'bold', textTransform: 'uppercase' }}>{t('vcShelfLife')}</div>
+                    <div style={{ fontSize: '1.3rem', fontWeight: '900', color: 'var(--km-ink)' }}>{shelf_life_days} {t('vcDaysShort')}</div>
                 </div>
             </div>
 

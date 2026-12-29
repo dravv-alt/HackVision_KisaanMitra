@@ -5,25 +5,27 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Search, Mic, ArrowUpRight } from 'lucide-react';
 import DockGlyph from '../krishi/DockGlyph';
+import { useLanguage } from '../../context/LanguageContext';
 
-const ACTIONS = [
-  { group: 'Quick Actions', id: 'voice', glyph: 'alerts', label: 'Ask KisaanMitra Voice Assistant', hint: 'बोलकर पूछें', action: 'voice', isVoice: true },
-  { group: 'Quick Actions', id: 'doctor', glyph: 'farm', label: 'Scan Crop Leaf (Crop Doctor)', hint: 'पत्ती जांच', path: '/farm-management/farming' },
-  { group: 'Quick Actions', id: 'mandi', glyph: 'finance', label: 'Compare Mandi Prices & Sell', hint: 'मंडी भाव', path: '/farm-management/post-harvest' },
-  { group: 'Quick Actions', id: 'pool', glyph: 'collaborative', label: 'Create a Land Pool', hint: 'साझा खेती', path: '/collaborative/create-pool' },
-  { group: 'Workspace', id: 'dashboard', glyph: 'dashboard', label: 'Dashboard', hint: 'डैशबोर्ड', path: '/dashboard' },
-  { group: 'Workspace', id: 'crops', glyph: 'farm', label: 'Active Crops', hint: 'उभी पिके / खड़ी फसलें', path: '/active-crops' },
-  { group: 'Workspace', id: 'planning', glyph: 'farm', label: 'Planning Stage (Pre-Seeding)', hint: 'बुआई योजना', path: '/farm-management/planning' },
-  { group: 'Workspace', id: 'calendar', glyph: 'farm', label: 'Calendar & Tasks', hint: 'कैलेंडर', path: '/farm-management/calendar' },
-  { group: 'Workspace', id: 'collab', glyph: 'collaborative', label: 'Collaborative Farming & Rentals', hint: 'किराया व समूह', path: '/collaborative' },
-  { group: 'Workspace', id: 'inventory', glyph: 'inventory', label: 'Inventory & Stored Harvest', hint: 'भंडार', path: '/inventory' },
-  { group: 'Workspace', id: 'finance', glyph: 'finance', label: 'Bahi-Khata Finance Ledger', hint: 'बही-खाता', path: '/finance' },
-  { group: 'Workspace', id: 'schemes', glyph: 'schemes', label: 'Government Schemes & Subsidies', hint: 'सरकारी योजनाएं', path: '/schemes' },
-  { group: 'Workspace', id: 'alerts', glyph: 'alerts', label: 'Priority Alerts', hint: 'चेतावनियां', path: '/alerts' },
+const ACTION_DEFS = [
+  { groupKey: 'cmdGroupQuick', id: 'voice', glyph: 'alerts', labelKey: 'cmdVoice', action: 'voice', isVoice: true },
+  { groupKey: 'cmdGroupQuick', id: 'doctor', glyph: 'farm', labelKey: 'cmdDoctor', path: '/farm-management/farming' },
+  { groupKey: 'cmdGroupQuick', id: 'mandi', glyph: 'finance', labelKey: 'cmdMandi', path: '/farm-management/post-harvest' },
+  { groupKey: 'cmdGroupQuick', id: 'pool', glyph: 'collaborative', labelKey: 'cmdPool', path: '/collaborative/create-pool' },
+  { groupKey: 'cmdGroupWorkspace', id: 'dashboard', glyph: 'dashboard', labelKey: 'dashboard', path: '/dashboard' },
+  { groupKey: 'cmdGroupWorkspace', id: 'crops', glyph: 'farm', labelKey: 'cmdActiveCrops', path: '/active-crops' },
+  { groupKey: 'cmdGroupWorkspace', id: 'planning', glyph: 'farm', labelKey: 'cmdPlanning', path: '/farm-management/planning' },
+  { groupKey: 'cmdGroupWorkspace', id: 'calendar', glyph: 'farm', labelKey: 'cmdCalendar', path: '/farm-management/calendar' },
+  { groupKey: 'cmdGroupWorkspace', id: 'collab', glyph: 'collaborative', labelKey: 'cmdCollab', path: '/collaborative' },
+  { groupKey: 'cmdGroupWorkspace', id: 'inventory', glyph: 'inventory', labelKey: 'cmdInventory', path: '/inventory' },
+  { groupKey: 'cmdGroupWorkspace', id: 'finance', glyph: 'finance', labelKey: 'cmdFinance', path: '/finance' },
+  { groupKey: 'cmdGroupWorkspace', id: 'schemes', glyph: 'schemes', labelKey: 'cmdSchemes', path: '/schemes' },
+  { groupKey: 'cmdGroupWorkspace', id: 'alerts', glyph: 'alerts', labelKey: 'cmdAlerts', path: '/alerts' },
 ];
 
 const CommandPalette = ({ open, onOpenChange }) => {
   const navigate = useNavigate();
+  const { t } = useLanguage();
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -47,7 +49,7 @@ const CommandPalette = ({ open, onOpenChange }) => {
     if (item.path) navigate(item.path);
   };
 
-  const groups = ['Quick Actions', 'Workspace'];
+  const groupKeys = ['cmdGroupQuick', 'cmdGroupWorkspace'];
 
   return (
     <AnimatePresence>
@@ -94,7 +96,7 @@ const CommandPalette = ({ open, onOpenChange }) => {
                 <Search size={18} color="rgba(243,236,224,0.55)" />
                 <Command.Input
                   autoFocus
-                  placeholder="Jump to a tool, crop, mandi, or ask in Hindi..."
+                  placeholder={t('cmdPlaceholder')}
                   style={{
                     flex: 1,
                     border: 'none',
@@ -120,40 +122,40 @@ const CommandPalette = ({ open, onOpenChange }) => {
 
               <Command.List style={{ maxHeight: '360px', overflowY: 'auto', padding: '8px' }}>
                 <Command.Empty style={{ padding: '24px', textAlign: 'center', color: 'rgba(243,236,224,0.6)', fontSize: '0.9rem' }}>
-                  No matching tool or page found.
+                  {t('cmdEmpty')}
                 </Command.Empty>
 
-                {groups.map((group) => (
-                  <Command.Group key={group} heading={group} style={{ padding: '4px 0' }}>
-                    {ACTIONS.filter((a) => a.group === group).map((item) => (
-                      <Command.Item
-                        key={item.id}
-                        value={`${item.label} ${item.hint}`}
-                        onSelect={() => handleSelect(item)}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: '12px',
-                          padding: '10px 12px',
-                          borderRadius: '12px',
-                          cursor: 'pointer',
-                          fontSize: '0.9rem',
-                          color: '#f3ece0',
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <span style={{ color: item.isVoice ? '#f5b726' : 'rgba(243,236,224,0.7)', display: 'flex' }}>
-                            {item.isVoice ? <Mic size={17} /> : <DockGlyph kind={item.glyph} />}
-                          </span>
-                          <span style={{ fontWeight: 600 }}>{item.label}</span>
-                        </div>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', color: 'rgba(243,236,224,0.52)' }}>
-                          {item.hint}
-                          <ArrowUpRight size={13} />
-                        </span>
-                      </Command.Item>
-                    ))}
+                {groupKeys.map((gKey) => (
+                  <Command.Group key={gKey} heading={t(gKey)} style={{ padding: '4px 0' }}>
+                    {ACTION_DEFS.filter((a) => a.groupKey === gKey).map((item) => {
+                      const label = t(item.labelKey);
+                      return (
+                        <Command.Item
+                          key={item.id}
+                          value={`${label} ${item.id}`}
+                          onSelect={() => handleSelect(item)}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: '12px',
+                            padding: '10px 12px',
+                            borderRadius: '12px',
+                            cursor: 'pointer',
+                            fontSize: '0.9rem',
+                            color: '#f3ece0',
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <span style={{ color: item.isVoice ? '#f5b726' : 'rgba(243,236,224,0.7)', display: 'flex' }}>
+                              {item.isVoice ? <Mic size={17} /> : <DockGlyph kind={item.glyph} />}
+                            </span>
+                            <span style={{ fontWeight: 600 }}>{label}</span>
+                          </div>
+                          <ArrowUpRight size={14} color="rgba(243,236,224,0.48)" />
+                        </Command.Item>
+                      );
+                    })}
                   </Command.Group>
                 ))}
               </Command.List>

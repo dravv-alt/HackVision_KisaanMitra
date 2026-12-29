@@ -8,8 +8,10 @@ import StockCard from './cards/StockCard';
 import ContextIndicator from './ContextIndicator';
 import AudioPlayer from './AudioPlayer';
 import TranscriptBox from './TranscriptBox';
+import { useLanguage } from '../../context/LanguageContext';
 
 const ConversationView = ({ messages, onQuickReply }) => {
+    const { t } = useLanguage();
     const chatEndRef = useRef(null);
 
     const scrollToBottom = () => {
@@ -72,10 +74,10 @@ const ConversationView = ({ messages, onQuickReply }) => {
                 return (
                     <ConfirmationCard
                         key={idx}
-                        question={details.question || card.summary || 'Confirm action?'}
+                        question={details.question || card.summary || t('vcConfirmQ')}
                         details={details.items || details.details || []}
-                        onConfirm={() => onQuickReply?.('Yes')}
-                        onCancel={() => onQuickReply?.('No')}
+                        onConfirm={() => onQuickReply?.(t('vcYes'))}
+                        onCancel={() => onQuickReply?.(t('vcNo'))}
                     />
                 );
             default:
@@ -90,7 +92,7 @@ const ConversationView = ({ messages, onQuickReply }) => {
             <div className="chat-area">
                 {messages.length === 0 && (
                     <div style={{ textAlign: 'center', color: 'var(--text-secondary)', marginTop: '40px' }}>
-                        Start speaking to see conversation here...
+                        {t('viStartHint')}
                     </div>
                 )}
 

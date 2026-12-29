@@ -1,8 +1,10 @@
 import React from 'react';
 import { Zap } from 'lucide-react';
 import '../styles/voice-interface.css';
+import { useLanguage } from '../../../context/LanguageContext';
 
 const ConfirmationCard = ({ question, details, onConfirm, onCancel }) => {
+    const { t } = useLanguage();
     return (
         <div className="voice-card" style={{
             backgroundColor: '#FFF9C4', // --warning-accent
@@ -11,7 +13,7 @@ const ConfirmationCard = ({ question, details, onConfirm, onCancel }) => {
             {/* Header */}
             <div className="voice-card-header" style={{ borderBottom: '1px solid rgba(0,0,0,0.1)' }}>
                 <Zap size={24} color="#F57F17" fill="#F57F17" />
-                <span className="voice-card-title" style={{ color: '#F57F17' }}>Action Required</span>
+                <span className="voice-card-title" style={{ color: '#F57F17' }}>{t('vcActionRequired')}</span>
             </div>
 
             {/* Question */}
@@ -68,8 +70,7 @@ const ConfirmationCard = ({ question, details, onConfirm, onCancel }) => {
                         lineHeight: '1.2'
                     }}
                 >
-                    <span>Yes</span>
-                    <span style={{ fontSize: '0.8rem', fontWeight: 'normal' }}>(हाँ)</span>
+                    <span>{t('vcYes')}</span>
                 </button>
 
                 <button
@@ -91,8 +92,7 @@ const ConfirmationCard = ({ question, details, onConfirm, onCancel }) => {
                         lineHeight: '1.2'
                     }}
                 >
-                    <span>No</span>
-                    <span style={{ fontSize: '0.8rem', fontWeight: 'normal' }}>(नहीं)</span>
+                    <span>{t('vcNo')}</span>
                 </button>
             </div>
         </div>

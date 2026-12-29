@@ -1,15 +1,17 @@
 import React from 'react';
 import { Mic, IndianRupee, Sprout, Bug, Landmark, ArrowRight } from 'lucide-react';
 import AnimatedList from '../ui/AnimatedList';
-
-const PROMPTS = [
-    { icon: IndianRupee, text: 'Mandi prices?', query: 'आज मंडी भाव क्या है?' },
-    { icon: Sprout, text: 'Crop advice?', query: 'मेरी फसल के लिए सलाह दो' },
-    { icon: Bug, text: 'Check crop disease?', query: 'मेरी फसल में रोग की जांच कैसे करें?' },
-    { icon: Landmark, text: 'Government schemes?', query: 'मेरे लिए सरकारी योजनाएं बताओ' },
-];
+import { useLanguage } from '../../context/LanguageContext';
 
 const IdleHome = ({ onMicClick, onQuickPrompt }) => {
+    const { t } = useLanguage();
+    const prompts = [
+        { icon: IndianRupee, text: t('viQ1') },
+        { icon: Sprout, text: t('viQ2') },
+        { icon: Bug, text: t('viQ3') },
+        { icon: Landmark, text: t('viQ4') },
+    ];
+
     return (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', padding: '24px' }}>
             <div style={{ marginBottom: '26px', position: 'relative' }}>
@@ -17,31 +19,31 @@ const IdleHome = ({ onMicClick, onQuickPrompt }) => {
                     type="button"
                     className="mic-btn-large"
                     onClick={onMicClick}
-                    aria-label="Start speaking"
+                    aria-label={t('viBolo')}
                 >
                     <Mic size={44} color="#FFFFFF" />
                 </button>
             </div>
 
             <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '4px', textAlign: 'center', fontFamily: 'var(--font-display)' }}>
-                Bolo, main sun raha hoon
+                {t('viBolo')}
             </h2>
             <p style={{ color: 'var(--text-secondary)', marginBottom: '34px', textAlign: 'center', fontSize: '0.92rem' }}>
-                Tap the mic or pick a quick question below
+                {t('viTapOrPick')}
             </p>
 
             <div style={{ width: '100%', maxWidth: '420px' }}>
                 <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--km-ink-muted)', marginBottom: '12px', letterSpacing: '0.08em', textTransform: 'uppercase' }}>
-                    Try asking about
+                    {t('viTryAsking')}
                 </div>
 
                 <AnimatedList gap="10px">
-                    {PROMPTS.map((item) => (
+                    {prompts.map((item) => (
                         <Chip
                             key={item.text}
                             icon={item.icon}
                             text={item.text}
-                            onClick={() => onQuickPrompt ? onQuickPrompt(item.query) : onMicClick()}
+                            onClick={() => (onQuickPrompt ? onQuickPrompt(item.text) : onMicClick())}
                         />
                     ))}
                 </AnimatedList>

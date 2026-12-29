@@ -11,6 +11,7 @@ import enUS from 'date-fns/locale/en-US';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
 import './calendar.css';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 const locales = {
     'en-US': enUS,
@@ -38,6 +39,7 @@ const EventComponent = ({ event }) => {
 };
 
 const CustomToolbar = (toolbar) => {
+    const { t } = useLanguage();
     const goToBack = () => {
         toolbar.onNavigate('DATE', subMonths(toolbar.date, 1));
     };
@@ -73,7 +75,7 @@ const CustomToolbar = (toolbar) => {
 
             <span className="rbc-btn-group">
                 <button type="button" onClick={goToCurrent} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid var(--color-border)', backgroundColor: 'white', fontSize: '0.85rem' }}>
-                    Today
+                    {t('calToday')}
                 </button>
                 {/* View toggles can go here if needed */}
             </span>
@@ -86,6 +88,7 @@ const FarmingCalendar = ({ compact = false, style, onOpenCalendar }) => {
     // If full (Farm Management), show Month view with full height
 
     const navigate = useNavigate();
+    const { t } = useLanguage();
     const [events, setEvents] = useState([]);
     const [currentDate, setCurrentDate] = useState(new Date());
 
@@ -139,7 +142,7 @@ const FarmingCalendar = ({ compact = false, style, onOpenCalendar }) => {
                         <CalendarIcon size={24} />
                     </div>
                     <h3 style={{ fontSize: '1.25rem', fontWeight: 'bold', margin: 0 }}>
-                        {compact ? "Today's Tasks" : "Farming Calendar"}
+                        {compact ? t('calTodayTasks') : t('calFarmingTitle')}
                     </h3>
                 </div>
                 {compact && (
@@ -157,7 +160,7 @@ const FarmingCalendar = ({ compact = false, style, onOpenCalendar }) => {
                             color: 'var(--color-primary-green)'
                         }}
                     >
-                        Open Calendar & Tasks
+                        {t('calOpenFull')}
                     </button>
                 )}
             </div>
@@ -180,7 +183,7 @@ const FarmingCalendar = ({ compact = false, style, onOpenCalendar }) => {
 
             {compact && events.length === 0 && (
                 <div style={{ marginTop: '8px', fontSize: '0.85rem', color: 'var(--color-text-muted)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-                    <span>No tasks scheduled yet. Plan irrigation, spraying, and mandi visits in Calendar & Tasks.</span>
+                    <span>{t('calEmptyHint')}</span>
                     <button
                         type="button"
                         onClick={handleOpenCalendar}
@@ -192,7 +195,7 @@ const FarmingCalendar = ({ compact = false, style, onOpenCalendar }) => {
                             cursor: 'pointer'
                         }}
                     >
-                        Add task
+                        {t('calAddTask')}
                     </button>
                 </div>
             )}
