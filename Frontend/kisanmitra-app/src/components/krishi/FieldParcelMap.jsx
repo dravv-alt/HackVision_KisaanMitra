@@ -1,5 +1,6 @@
 import React from 'react';
-import { cropHealthTone, formatLabel } from '../../utils/formatters';
+import { cropHealthTone, localizeCrop, localizeStage } from '../../utils/formatters';
+import { useLanguage } from '../../context/LanguageContext';
 
 const buildPolygon = (idx, count) => {
     const totalW = 432;
@@ -21,6 +22,7 @@ const buildPolygon = (idx, count) => {
 };
 
 const FieldParcelMap = ({ crops = [], selectedId, onSelect, label, hint, emptyText, healthyLabel, watchLabel }) => {
+    const { language } = useLanguage();
     const visible = crops.slice(0, 4);
 
     if (visible.length === 0) {
@@ -80,9 +82,9 @@ const FieldParcelMap = ({ crops = [], selectedId, onSelect, label, hint, emptyTe
                     const tone = cropHealthTone(plot.status || plot.statusColor || plot.health_status);
                     const isWarn = tone === 'warn' || plot.statusColor === 'yellow' || plot.statusColor === 'orange';
                     const pat = idx % 3 === 0 ? 'url(#kmFurrow)' : idx % 3 === 1 ? 'url(#kmMustardHatch)' : 'url(#kmOnionDots)';
-                    const rawName = formatLabel(plot.name || plot.crop_name || 'Crop');
+                    const rawName = localizeCrop(plot.name || plot.crop_name || 'Crop', language);
                     const shortName = rawName.split(' ')[0];
-                    const subText = plot.status ? formatLabel(plot.status) : (plot.planted || '');
+                    const subText = plot.status ? localizeStage(plot.status, language) : (plot.planted || '');
                     return (
                         <g key={id} onClick={() => onSelect && onSelect(id)} style={{ cursor: onSelect ? 'pointer' : 'default' }}>
                             <polygon

@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, Handshake, Truck, DollarSign, TrendingUp, Calendar, AlertTriangle, UserPlus, Gavel, Share2 } from 'lucide-react';
 import ContourDivider from './krishi/ContourDivider';
 import { useLanguage } from '../context/LanguageContext';
+import { localizeCrop, localizeStatus } from '../utils/formatters';
 
 const POOL_STAGE_KEYS = [
     { key: 'formation', labelKey: 'apStageFormation', icon: Check },
@@ -23,7 +24,7 @@ const STAGE_PROGRESS = {
 
 const ActivePoolDashboard = ({ pool, onBack, onAdvanceStage }) => {
     const navigate = useNavigate();
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const [showBids, setShowBids] = useState(false);
     const [advancing, setAdvancing] = useState(false);
 
@@ -65,9 +66,9 @@ const ActivePoolDashboard = ({ pool, onBack, onAdvanceStage }) => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '14px' }}>
                     <div>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '6px' }}>
-                            <span className="km-badge km-badge-green">{pool?.status || t('apActiveGroup')}</span>
+                            <span className="km-badge km-badge-green">{pool?.status ? localizeStatus(pool.status, language) : t('apActiveGroup')}</span>
                             <span style={{ fontSize: '0.84rem', color: 'var(--km-ink-secondary)', fontWeight: 600 }}>
-                                {pool?.cropPreference || pool?.crop || t('optWheat')} {t('apCollective')}
+                                {localizeCrop(pool?.cropPreference || pool?.crop || 'wheat', language)} {t('apCollective')}
                             </span>
                         </div>
                         <h1 style={{ margin: 0, fontSize: 'clamp(1.6rem, 2.8vw, 2.2rem)', fontWeight: 800 }}>

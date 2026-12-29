@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, Droplet, Sprout, ArrowRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiFetch, getActiveFarmerId } from '../utils/apiClient';
-import { formatLabel } from '../utils/formatters';
+import { formatLabel, localizeCrop, localizeStage } from '../utils/formatters';
 import { useLanguage } from '../context/LanguageContext';
 import BotanicalGlyph from '../components/krishi/BotanicalGlyph';
 import CycleTicks from '../components/krishi/CycleTicks';
@@ -49,7 +49,7 @@ const mapBackendCrop = (crop) => {
 
 const ActiveCrops = () => {
     const navigate = useNavigate();
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const farmerId = getActiveFarmerId();
     const [activeFilter, setActiveFilter] = useState('All');
     const [crops, setCrops] = useState([]);
@@ -86,11 +86,11 @@ const ActiveCrops = () => {
             if (kind === 'water') {
                 const res = await apiFetch(`/crops/water/${encodeURIComponent(crop.id)}`, { method: 'POST' });
                 if (!res.ok) throw new Error('Could not log irrigation');
-                toast.success(`${crop.name} — irrigation logged`);
+                toast.success(`${localizeCrop(crop.name, language)} — irrigation logged`);
             } else if (kind === 'fertilize') {
                 const res = await apiFetch(`/crops/fertilize/${encodeURIComponent(crop.id)}`, { method: 'POST' });
                 if (!res.ok) throw new Error('Could not log fertilizer');
-                toast.success(`${crop.name} — fertilizer logged`);
+                toast.success(`${localizeCrop(crop.name, language)} — fertilizer logged`);
             } else if (kind === 'advance') {
                 const idx = STAGE_SEQUENCE.indexOf(crop.stageKey);
                 if (idx < 0 || idx >= STAGE_SEQUENCE.length - 1) return;
@@ -102,7 +102,7 @@ const ActiveCrops = () => {
                 });
                 const payload = await res.json().catch(() => ({}));
                 if (!res.ok) throw new Error(payload.detail || 'Could not update crop stage');
-                toast.success(`${crop.name} → ${formatLabel(nextStage)}`);
+                toast.success(`${localizeCrop(crop.name, language)} → ${localizeStage(nextStage, language)}`);
             }
             await fetchCrops();
         } catch (err) {
@@ -122,11 +122,12 @@ const ActiveCrops = () => {
     const getConfirmCopy = () => {
         if (!pendingAction) return { title: '', body: '' };
         const { kind, crop } = pendingAction;
-        if (kind === 'water') return { title: t('confirmSaveTitle'), body: `Log irrigation for ${crop.name}?` };
-        if (kind === 'fertilize') return { title: t('confirmSaveTitle'), body: `Log fertilizer application for ${crop.name}?` };
+        const displayCrop = localizeCrop(crop.name, language);
+        if (kind === 'water') return { title: t('confirmSaveTitle'), body: `${t('cropWaterBtn')} — ${displayCrop}?` };
+        if (kind === 'fertilize') return { title: t('confirmSaveTitle'), body: `${t('cropFertBtn')} — ${displayCrop}?` };
         const idx = STAGE_SEQUENCE.indexOf(crop.stageKey);
         const nextStage = STAGE_SEQUENCE[idx + 1] || crop.stageKey;
-        return { title: t('confirmSaveTitle'), body: `Advance ${crop.name} from ${crop.stageName} to ${formatLabel(nextStage)}?` };
+        return { title: t('confirmSaveTitle'), body: `${displayCrop}: ${localizeStage(crop.stageKey, language)} → ${localizeStage(nextStage, language)}?` };
     };
 
     const confirmCopy = getConfirmCopy();
@@ -182,13 +183,13 @@ const ActiveCrops = () => {
 
                                 <div style={{ minWidth: 0 }}>
                                     <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
-                                        <span style={{ fontSize: '1.12rem', fontWeight: 800 }}>{crop.name}</span>
+                                        <span style={{ fontSize: '1.12rem', fontWeight: 800 }}>{localizeCrop(crop.name, language)}</span>
                                         <span style={{ fontSize: '0.8rem', color: 'var(--km-ink-muted)' }}>
                                             {crop.acres} {t('acre')}
                                         </span>
                                     </div>
                                     <div style={{ fontSize: '0.8rem', color: 'var(--km-ink-secondary)', marginBottom: '8px' }}>
-                                        {crop.stageName}
+                                        {localizeStage(crop.stageKey, language)}
                                         {crop.score !== null && ` · ${t('cropScore')} ${crop.score}/100`}
                                         {crop.lastWatered && ` · ${t('cropWatered')} ${crop.lastWatered}`}
                                     </div>

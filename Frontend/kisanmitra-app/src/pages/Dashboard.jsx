@@ -9,11 +9,11 @@ import WeatherHorizon from '../components/krishi/WeatherHorizon';
 import ContourDivider from '../components/krishi/ContourDivider';
 import CycleTicks from '../components/krishi/CycleTicks';
 import FarmingCalendar from '../components/Calendar/FarmingCalendar';
-import { cropHealthTone, detectWeatherMode, formatINR, formatLabel } from '../utils/formatters';
+import { cropHealthTone, detectWeatherMode, formatINR, formatLabel, localizeCrop, localizeStage } from '../utils/formatters';
 
 const Dashboard = () => {
     const navigate = useNavigate();
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const [stats, setStats] = useState(null);
     const [finance, setFinance] = useState(null);
     const [loading, setLoading] = useState(true);
@@ -255,7 +255,7 @@ const Dashboard = () => {
                                         />
                                         <div style={{ minWidth: 0 }}>
                                             <div style={{ fontSize: '1.05rem', fontWeight: 700, display: 'flex', alignItems: 'baseline', gap: '8px', flexWrap: 'wrap' }}>
-                                                <span>{formatLabel(crop.name)}</span>
+                                                <span>{localizeCrop(crop.name, language)}</span>
                                                 {crop.area_acres && (
                                                     <span style={{ fontSize: '0.78rem', fontWeight: 500, color: 'var(--km-ink-muted)' }}>
                                                         {crop.area_acres} {t('acre')}
@@ -263,7 +263,7 @@ const Dashboard = () => {
                                                 )}
                                             </div>
                                             <div style={{ fontSize: '0.78rem', color: 'var(--km-ink-secondary)', marginBottom: '7px' }}>
-                                                {formatLabel(crop.status)}
+                                                {localizeStage(crop.status, language)}
                                             </div>
                                             <CycleTicks value={progressGuess} max={100} tone={isWarn ? 'warn' : 'ok'} />
                                         </div>
@@ -297,7 +297,7 @@ const Dashboard = () => {
                                                     fontSize: '0.84rem',
                                                     color: 'var(--km-ink-secondary)',
                                                 }}>
-                                                    <span>{crop.planted || formatLabel(crop.status)}</span>
+                                                    <span>{crop.planted || localizeStage(crop.status, language)}</span>
                                                     <button
                                                         type="button"
                                                         onClick={(e) => { e.stopPropagation(); navigate('/farm-management/farming'); }}
@@ -432,7 +432,7 @@ const Dashboard = () => {
                                                 fontSize: '0.88rem',
                                             }}
                                         >
-                                            <span style={{ fontWeight: 700 }}>{formatLabel(price.crop)}</span>
+                                            <span style={{ fontWeight: 700 }}>{localizeCrop(price.crop, language)}</span>
                                             <span className="km-num" style={{ fontSize: '0.74rem' }}>
                                                 {price.price}{' '}
                                                 <span style={{

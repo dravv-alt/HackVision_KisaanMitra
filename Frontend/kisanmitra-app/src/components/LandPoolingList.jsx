@@ -4,6 +4,7 @@ import { Filter, Plus, MapPin, Leaf, Truck, Store, Settings, ArrowRight, Wheat, 
 import MapComponent from './MapComponent';
 import ContourDivider from './krishi/ContourDivider';
 import { useLanguage } from '../context/LanguageContext';
+import { localizeCrop, localizeStage, localizeStatus } from '../utils/formatters';
 
 const FALLBACK_POOLS = [
     {
@@ -55,7 +56,7 @@ const FALLBACK_POOLS = [
 
 const LandPoolingList = ({ pools = [], onSelectPool, onBack }) => {
     const navigate = useNavigate();
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const [showFilters, setShowFilters] = useState(false);
     const [activeFilter, setActiveFilter] = useState('All');
 
@@ -194,7 +195,7 @@ const LandPoolingList = ({ pools = [], onSelectPool, onBack }) => {
                             <div style={{ minWidth: 0 }}>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '4px' }}>
                                     <span style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', padding: '2px 8px', borderRadius: '999px', background: 'rgba(245,183,38,0.16)', color: '#f5b726' }}>
-                                        {pool.tag}
+                                        {localizeStage(pool.tag, language) || localizeStatus(pool.tag, language)}
                                     </span>
                                     <span style={{ fontSize: '0.78rem', color: 'rgba(243,236,224,0.62)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                                         <MapPin size={12} /> {pool.location}
@@ -216,7 +217,7 @@ const LandPoolingList = ({ pools = [], onSelectPool, onBack }) => {
                                 <div style={{ fontSize: '0.68rem', textTransform: 'uppercase', color: 'rgba(243,236,224,0.52)', fontWeight: 700 }}>{t('lpCropLabel')}</div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontSize: '0.9rem', fontWeight: 700, marginTop: '2px' }}>
                                     {pool.crop === 'Wheat' ? <Wheat size={14} color="#f5b726" /> : <Leaf size={14} color="#8ce063" />}
-                                    <span>{pool.crop}</span>
+                                    <span>{localizeCrop(pool.crop, language)}</span>
                                 </div>
                             </div>
 

@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { apiFetch } from '../utils/apiClient';
 import AnimatedTabs from '../components/ui/AnimatedTabs';
 import { useLanguage } from '../context/LanguageContext';
+import { localizeStatus } from '../utils/formatters';
 
 const RENTAL_NEXT_ACTIONS = {
     requested: [
@@ -35,7 +36,7 @@ const getEquipmentAsset = (categoryOrName = '') => {
 };
 
 const CollaborativeFarming = () => {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const [activeTab, setActiveTab] = useState('equipment');
     const [poolingStage, setPoolingStage] = useState('overview');
     const [selectedPool, setSelectedPool] = useState(null);
@@ -369,7 +370,7 @@ const CollaborativeFarming = () => {
                                                     <div>
                                                         <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>Booking #{r.rentalId}</div>
                                                         <div className="km-num" style={{ fontSize: '0.72rem', color: 'rgba(243,236,224,0.62)' }}>
-                                                            {String(r.status || '').toUpperCase()} · ₹{r.totalCost}
+                                                            {localizeStatus(r.status || 'requested', language)} · ₹{r.totalCost}
                                                         </div>
                                                     </div>
                                                     <div style={{ display: 'flex', gap: '8px' }}>

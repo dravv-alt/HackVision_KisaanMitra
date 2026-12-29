@@ -22,7 +22,7 @@ import ContourDivider from '../components/krishi/ContourDivider';
 import AnimatedTabs from '../components/ui/AnimatedTabs';
 import { useLanguage } from '../context/LanguageContext';
 import { getActiveFarmerId } from '../utils/apiClient';
-import { formatINR } from '../utils/formatters';
+import { formatINR, localizeCrop, localizeStatus } from '../utils/formatters';
 
 const CHART_COLORS = ['#4e9a3f', '#e59c0b', '#5bb6ea', '#c8431b', '#a8b5a0', '#b87800'];
 
@@ -34,7 +34,7 @@ const formatCurrency = (amount) =>
     }).format(Number(amount) || 0);
 
 const Finance = () => {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const farmerId = getActiveFarmerId();
     const [view, setView] = useState('overview');
     const [selectedMonth, setSelectedMonth] = useState(() => {
@@ -149,7 +149,7 @@ const Finance = () => {
         .filter((d) => d.value > 0);
 
     const cropChartData = cropPerformance.map((c) => ({
-        name: c.name,
+        name: localizeCrop(c.name, language),
         Income: Number(c.income || 0),
         Expense: Number(c.expense || 0),
         Profit: Number(c.profit || 0),
@@ -338,8 +338,8 @@ const Finance = () => {
                                         borderBottom: '1px dashed rgba(243,236,224,0.18)',
                                     }}>
                                         <div>
-                                            <div style={{ fontWeight: 700, fontSize: '1rem' }}>{crop.name}</div>
-                                            <div style={{ fontSize: '0.76rem', color: 'rgba(243,236,224,0.58)' }}>{crop.area} · {crop.status}</div>
+                                            <div style={{ fontWeight: 700, fontSize: '1rem' }}>{localizeCrop(crop.name, language)}</div>
+                                            <div style={{ fontSize: '0.76rem', color: 'rgba(243,236,224,0.58)' }}>{crop.area} · {localizeStatus(crop.status, language)}</div>
                                         </div>
                                         <div className="km-num" style={{ fontSize: '0.8rem', color: '#8ce063' }}>{formatCurrency(crop.income)}</div>
                                         <div className="km-num" style={{ fontSize: '0.8rem', color: '#ff7a52' }}>{formatCurrency(crop.expense)}</div>

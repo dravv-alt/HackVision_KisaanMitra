@@ -8,9 +8,10 @@ import ContourDivider from '../components/krishi/ContourDivider';
 import CycleTicks from '../components/krishi/CycleTicks';
 import AnimatedTabs from '../components/ui/AnimatedTabs';
 import { useLanguage } from '../context/LanguageContext';
+import { localizeCrop, localizeStatus } from '../utils/formatters';
 
 const Inventory = () => {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const farmerId = getActiveFarmerId();
     const categoryTabs = [
         { id: 'All', label: t('invTabAll') },
@@ -276,12 +277,12 @@ const Inventory = () => {
                                         flexWrap: 'wrap',
                                     }}>
                                         <div>
-                                            <div style={{ fontWeight: 700, fontSize: '1rem' }}>{card.cropName || card.title || 'Stored Crop'}</div>
+                                            <div style={{ fontWeight: 700, fontSize: '1rem' }}>{localizeCrop(card.cropName || card.title || 'Stored Crop', language)}</div>
                                             <div style={{ fontSize: '0.78rem', color: 'rgba(243,236,224,0.68)' }}>{card.location || card.storageAdvice || 'Check moisture regularly'}</div>
                                         </div>
                                         <div style={{ textAlign: 'right' }}>
                                             <div className="km-num" style={{ fontSize: '0.88rem', fontWeight: 700 }}>{card.quantityLabel || card.quantity || '—'}</div>
-                                            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: isWarn ? '#ff7a52' : '#8ce063' }}>{card.healthStatus || 'GOOD'}</div>
+                                            <div style={{ fontSize: '0.72rem', fontWeight: 700, color: isWarn ? '#ff7a52' : '#8ce063' }}>{localizeStatus(card.healthStatus || 'good', language)}</div>
                                         </div>
                                     </div>
                                 );

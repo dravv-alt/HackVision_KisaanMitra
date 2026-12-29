@@ -2,9 +2,10 @@ import React from 'react';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
 import '../styles/voice-interface.css';
 import { useLanguage } from '../../../context/LanguageContext';
+import { localizeCrop } from '../../../utils/formatters';
 
 const MarketPriceCard = ({ crop, price, trendValue, trendDir, lastUpdated }) => {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
 
     // Determine trend styles
     let trendColor = 'var(--color-text-muted)';
@@ -26,7 +27,7 @@ const MarketPriceCard = ({ crop, price, trendValue, trendDir, lastUpdated }) => 
             {/* Header */}
             <div className="voice-card-header">
                 <span style={{ fontSize: '24px' }}>💰</span>
-                <span className="voice-card-title">{t('vcMandiPrice')} - {crop}</span>
+                <span className="voice-card-title">{t('vcMandiPrice')} - {localizeCrop(crop, language)}</span>
             </div>
 
             {/* Price section */}

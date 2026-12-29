@@ -2,9 +2,10 @@ import React from 'react';
 import { Package, AlertTriangle, CheckCircle } from 'lucide-react';
 import '../styles/voice-interface.css';
 import { useLanguage } from '../../../context/LanguageContext';
+import { localizeCrop, localizeStatus } from '../../../utils/formatters';
 
 const StockCard = ({ crop_name, quantity_kg, health_status, shelf_life_days, reasons = [] }) => {
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const statusLower = String(health_status || 'good').toLowerCase();
     const isCritical = statusLower === 'critical';
     const isWarning = statusLower === 'warning';
@@ -16,7 +17,7 @@ const StockCard = ({ crop_name, quantity_kg, health_status, shelf_life_days, rea
             <div className="voice-card-header" style={{ justifyContent: 'space-between' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <Package size={20} color="#2F6F3E" />
-                    <span className="voice-card-title">{crop_name} {t('vcStockSuffix')}</span>
+                    <span className="voice-card-title">{localizeCrop(crop_name, language)} {t('vcStockSuffix')}</span>
                 </div>
                 <span style={{
                     padding: '4px 10px',
@@ -31,7 +32,7 @@ const StockCard = ({ crop_name, quantity_kg, health_status, shelf_life_days, rea
                     gap: '4px'
                 }}>
                     {isCritical || isWarning ? <AlertTriangle size={12} /> : <CheckCircle size={12} />}
-                    {statusLower}
+                    {localizeStatus(statusLower, language)}
                 </span>
             </div>
 

@@ -7,6 +7,7 @@ import CycleTicks from '../components/krishi/CycleTicks';
 import ContourDivider from '../components/krishi/ContourDivider';
 import { useLanguage } from '../context/LanguageContext';
 import { apiFetch, getActiveFarmerId } from '../utils/apiClient';
+import { localizeCrop, localizeStatus } from '../utils/formatters';
 
 const SOIL_MAP = {
     'Black Soil': 'black',
@@ -26,7 +27,7 @@ const toAcres = (area, unit) => {
 
 const PlanningStage = () => {
     const navigate = useNavigate();
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const farmerId = getActiveFarmerId();
     const [step, setStep] = useState(1);
     const [loading, setLoading] = useState(false);
@@ -220,7 +221,7 @@ const PlanningStage = () => {
                                 {cards.map((card, idx) => {
                                     const score = Math.round(card.score || 85);
                                     const durationText = card.sowing_window_hint || (card.crop_requirements?.duration_days ? `${card.crop_requirements.duration_days} days` : 'Season crop');
-                                    const displayName = card.crop_name_hi ? `${card.crop_name} (${card.crop_name_hi})` : card.crop_name;
+                                    const displayName = localizeCrop(card.crop_name, language);
                                     return (
                                         <div key={card.crop_name || idx} style={{
                                             display: 'grid',
@@ -241,7 +242,7 @@ const PlanningStage = () => {
                                                     )}
                                                 </div>
                                                 <div style={{ fontSize: '0.8rem', color: 'rgba(243,236,224,0.68)', margin: '3px 0 9px 0' }}>
-                                                    {durationText} · {String(card.profit_level || 'High').toUpperCase()} {t('plnProfit')}
+                                                    {durationText} · {localizeStatus(card.profit_level || 'high', language)} {t('plnProfit')}
                                                     {card.reasons?.[0] ? ` · ${card.reasons[0]}` : ''}
                                                 </div>
                                                 <CycleTicks value={score} max={100} tone={idx === 0 ? 'brass' : 'ok'} dark ticks={20} />
