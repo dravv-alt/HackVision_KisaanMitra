@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Toaster } from 'sonner';
 import Layout from './components/Layout';
 import Dashboard from './pages/Dashboard';
 import FarmManagement from './pages/FarmManagement';
@@ -16,6 +17,7 @@ import Finance from './pages/Finance';
 import ActiveCrops from './pages/ActiveCrops';
 import PriorityAlerts from './pages/PriorityAlerts';
 import FarmingCalendarPage from './pages/FarmingCalendarPage';
+import DesignPrototype from './pages/DesignPrototype';
 
 // Onboarding Pages
 import Landing from './pages/Onboarding/Landing';
@@ -32,20 +34,28 @@ import { OnboardingProvider } from './context/OnboardingContext';
 import { LanguageProvider } from './context/LanguageContext';
 import OnboardingGuard from './components/OnboardingGuard';
 
-// Placeholder components for other routes
-const Placeholder = ({ title }) => (
-  <div className="card">
-    <h2>{title}</h2>
-    <p>Coming Soon...</p>
-  </div>
-);
+// Unused legacy Placeholder removed
 
 function App() {
   return (
     <LanguageProvider>
       <OnboardingProvider>
+        <Toaster
+          position="bottom-left"
+          toastOptions={{
+            style: {
+              borderRadius: '14px',
+              border: '1px solid #E5E0D5',
+              fontFamily: "'Noto Sans', 'Noto Sans Devanagari', sans-serif",
+            },
+          }}
+          richColors
+        />
         <BrowserRouter>
           <Routes>
+            {/* Standalone Design Direction Comparison Lab (No Legacy Shell) */}
+            <Route path="/prototype" element={<DesignPrototype />} />
+
             {/* Public & Onboarding Routes (No Layout) */}
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />

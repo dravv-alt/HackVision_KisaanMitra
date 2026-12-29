@@ -1,0 +1,1975 @@
+/* ==========================================================================
+   KisanMitra Design Prototype — Isolated Comparison Lab
+   Zero overlap with legacy global.css / layout.css card templates.
+   ========================================================================== */
+
+.dp-root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #0b0d10;
+  color: #f4f5f6;
+}
+
+/* Thin floating lab switcher bar */
+.dp-lab-bar {
+  position: sticky;
+  top: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 9px 16px;
+  background: rgba(11, 13, 16, 0.94);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.03em;
+}
+
+.dp-lab-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.dp-lab-brand {
+  color: #fff;
+  font-weight: 600;
+  padding-right: 10px;
+  border-right: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.dp-lab-btn {
+  padding: 5px 10px;
+  border-radius: 3px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.dp-lab-btn:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.dp-lab-btn.active {
+  background: #fff;
+  color: #0b0d10;
+  border-color: #fff;
+  font-weight: 600;
+}
+
+.dp-lab-btn.weather.active {
+  background: #ff8a00;
+  border-color: #ff8a00;
+  color: #0b0d10;
+}
+
+.dp-lab-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #a3e635;
+  padding: 3px 8px;
+  border: 1px solid rgba(163, 230, 53, 0.35);
+  border-radius: 2px;
+}
+
+.dp-lab-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #a3e635;
+  animation: dpPulse 1.8s infinite ease-in-out;
+}
+
+.dp-stage {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: calc(100vh - 46px);
+}
+
+.dp-stage.focus-a,
+.dp-stage.focus-b {
+  grid-template-columns: 1fr;
+}
+
+@media (max-width: 1180px) {
+  .dp-stage {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dp-pane {
+  position: relative;
+  min-width: 0;
+  overflow-x: clip;
+  display: flex;
+  flex-direction: column;
+}
+
+.dp-pane + .dp-pane {
+  border-left: 2px solid #0b0d10;
+}
+
+.dp-pane-tag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 16px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: #14171c;
+  color: rgba(255, 255, 255, 0.72);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* ==========================================================================
+   DIRECTION A: KRISHI OS — Heavy Agricultural Field Instrument
+   Sky above → Standing crop surface → Black-loam subterranean plate
+   ========================================================================== */
+
+.kos {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  font-family: 'Bricolage Grotesque', 'Mukta', sans-serif;
+  color: #1b1510;
+  transition: background 0.6s ease, color 0.4s ease;
+  overflow-x: clip;
+}
+
+.kos::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.kos--clear {
+  background:
+    radial-gradient(circle at 86% 6%, rgba(240, 178, 34, 0.58) 0%, rgba(240, 178, 34, 0) 32%),
+    linear-gradient(180deg, #a3c2de 0%, #d4dedb 28%, #e6dcc7 62%, #d8c8ad 100%);
+}
+
+.kos--monsoon {
+  background:
+    radial-gradient(circle at 78% 0%, rgba(89, 114, 134, 0.55) 0%, transparent 45%),
+    linear-gradient(180deg, #5e7384 0%, #8e9fae 28%, #b9c1c4 62%, #acb3ae 100%);
+}
+
+.kos--heatwave {
+  background:
+    radial-gradient(circle at 82% 6%, rgba(217, 102, 24, 0.48) 0%, transparent 36%),
+    linear-gradient(180deg, #de9852 0%, #ebc698 32%, #e5d1b2 66%, #d5b997 100%);
+}
+
+.kos-upper {
+  position: relative;
+  z-index: 2;
+  padding: 20px 24px 20px 24px;
+}
+
+.kos-furrow-divider {
+  position: relative;
+  z-index: 2;
+  display: block;
+  width: 100%;
+  height: 36px;
+  margin-bottom: -1px;
+}
+
+.kos-earth-plate {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  background:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 232, 190, 0.018) 0px,
+      rgba(255, 232, 190, 0.018) 1px,
+      transparent 1px,
+      transparent 22px
+    ),
+    linear-gradient(180deg, #251c14 0%, #17110c 100%);
+  color: #f3ece0;
+  padding: 22px 24px 104px 24px;
+  border-top: none;
+  box-shadow: inset 0 1px 0 rgba(255, 230, 185, 0.14);
+}
+
+.kos-rain-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.4;
+}
+
+.kos-rain-line {
+  animation: kosRainFall 1.1s linear infinite;
+}
+
+@keyframes kosRainFall {
+  from { transform: translate(0, -40px); }
+  to { transform: translate(-18px, 60px); }
+}
+
+.kos-mono {
+  font-family: 'Martian Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Whisper-quiet top rail — zero badge soup */
+.kos-rail {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(27, 21, 16, 0.12);
+  font-family: 'Bricolage Grotesque', 'Mukta', sans-serif;
+  font-size: 0.84rem;
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+.kos-rail-id {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  color: #1b1510;
+}
+
+.kos-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  background: #1b1510;
+  color: #f5b726;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 800;
+  border-radius: 7px;
+  letter-spacing: -0.02em;
+}
+
+.kos-rail-sep {
+  opacity: 0.35;
+}
+
+.kos-rail-meta {
+  font-weight: 500;
+  color: rgba(27, 21, 16, 0.68);
+}
+
+.kos-signal-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2f6f3e;
+  box-shadow: 0 0 0 3px rgba(47, 111, 62, 0.18);
+  animation: dpPulse 2.4s ease-in-out infinite;
+}
+
+.kos-lang-switch {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  background: rgba(250, 245, 235, 0.56);
+  border: 1px solid rgba(27, 21, 16, 0.14);
+  border-radius: 999px;
+  gap: 1px;
+}
+
+.kos-lang-btn {
+  position: relative;
+  padding: 4px 10px;
+  background: transparent;
+  color: rgba(27, 21, 16, 0.7);
+  font-family: 'Bricolage Grotesque', 'Mukta', sans-serif;
+  font-size: 0.74rem;
+  font-weight: 700;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  z-index: 1;
+  transition: color 0.18s ease;
+}
+
+.kos-lang-btn.active {
+  color: #f7f1e6;
+}
+
+.kos-lang-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: #1b1510;
+  z-index: -1;
+}
+
+/* Unified Opening Horizon Stage — Open sky canvas, ZERO rigid outer boxes */
+.kos-stage-top {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.95fr);
+  gap: 28px;
+  align-items: end;
+  padding: 20px 0 18px 0;
+}
+
+@media (max-width: 780px) {
+  .kos-stage-top {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+
+.kos-farm-lead {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.kos-headline-hi {
+  font-family: 'Mukta', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #245730;
+  line-height: 1;
+}
+
+.kos-headline-main {
+  font-family: 'Bricolage Grotesque', 'Mukta', sans-serif;
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  color: #1b1510;
+  margin-top: 3px;
+}
+
+/* Open-air Weather cluster — floats directly on the living sky, NO border box! */
+.kos-weather-instrument {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 14px;
+  padding: 4px 0 4px 20px;
+  background: transparent;
+  border: none;
+  border-left: 1px solid rgba(27, 21, 16, 0.14);
+}
+
+@media (max-width: 780px) {
+  .kos-weather-instrument {
+    padding: 14px 0 0 0;
+    border-left: none;
+    border-top: 1px solid rgba(27, 21, 16, 0.14);
+  }
+}
+
+.kos-wi-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.kos-temp-compact {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 3.45rem;
+  font-weight: 800;
+  line-height: 0.86;
+  letter-spacing: -0.055em;
+  color: #1b1510;
+}
+
+.kos-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-family: 'Martian Mono', monospace;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: rgba(47, 111, 62, 0.14);
+  color: #1d4e29;
+}
+
+.kos-verdict::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.kos-verdict.hold {
+  background: rgba(200, 67, 27, 0.16);
+  color: #a63210;
+}
+
+.kos-verdict.warn {
+  background: rgba(217, 145, 0, 0.22);
+  color: #7c4d00;
+}
+
+/* Open, tactile quick action chips (NO rigid grid cage!) */
+.kos-key-strip {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 16px 0;
+  border: none;
+  background: transparent;
+  overflow: visible;
+}
+
+.kos-key {
+  flex: 1 1 130px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 14px;
+  background: rgba(252, 248, 240, 0.62);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(27, 21, 16, 0.14);
+  border-radius: 12px;
+  color: #1b1510;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+}
+
+.kos-key:last-child {
+  border-right: 1px solid rgba(27, 21, 16, 0.14);
+}
+
+.kos-key:hover {
+  background: rgba(255, 252, 245, 0.92);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(27, 21, 16, 0.08);
+}
+
+.kos-key.primary {
+  background: #2f6f3e;
+  border-color: transparent;
+  color: #faf5eb;
+  box-shadow: 0 6px 16px rgba(47, 111, 62, 0.24);
+}
+
+.kos-key.primary:hover {
+  background: #245730;
+}
+
+.kos-key-hi {
+  font-family: 'Mukta', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.05;
+}
+
+.kos-key-en {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  opacity: 0.72;
+  text-transform: none;
+  margin-top: 1px;
+}
+
+.kos-key-arrow {
+  font-family: 'Martian Mono', monospace;
+  font-size: 11px;
+  opacity: 0.65;
+}
+
+/* Soft organic sonar ticker */
+.kos-sonar-compact {
+  cursor: pointer;
+  padding: 11px 15px;
+  margin: 0 0 18px 0;
+  border: none;
+  border-radius: 12px;
+  background: rgba(27, 21, 16, 0.92);
+  box-shadow: 0 8px 20px rgba(27, 21, 16, 0.12);
+}
+
+.kos-last-tx {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(243, 236, 224, 0.2);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 9.5px;
+  color: rgba(243, 236, 224, 0.76);
+}
+
+.kos-last-tx-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* Open-air sky hero — ZERO card wrapper! */
+.kos-atmosphere {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: end;
+  padding: 26px 0 22px 0;
+  border-bottom: 1px solid rgba(14, 18, 23, 0.16);
+}
+
+@media (max-width: 720px) {
+  .kos-atmosphere {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kos-greet {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #1b1510;
+  margin-bottom: 4px;
+}
+
+.kos-greet-deva {
+  font-family: 'Mukta', sans-serif;
+  font-weight: 700;
+  color: #245730;
+}
+
+.kos-action-strip {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0 0 0;
+}
+
+@media (max-width: 640px) {
+  .kos-action-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.kos-field-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 10px 11px;
+  background: rgba(250, 245, 235, 0.72);
+  border: 1.5px solid #1b1510;
+  border-radius: 3px;
+  color: #1b1510;
+  cursor: pointer;
+  text-align: left;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.kos-field-btn:hover {
+  background: #f5b726;
+  transform: translateY(-1px);
+}
+
+.kos-field-btn.primary {
+  background: #2f6f3e;
+  border-color: #1b1510;
+  color: #faf5eb;
+}
+
+.kos-field-btn.primary:hover {
+  background: #245730;
+}
+
+.kos-field-btn-kicker {
+  font-family: 'Martian Mono', monospace;
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  opacity: 0.78;
+}
+
+.kos-field-btn-label {
+  font-family: 'Bricolage Grotesque', 'Mukta', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.kos-parcel-band {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  border: none;
+  background: transparent;
+  padding: 2px 0 0 0;
+}
+
+.kos-parcel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  color: rgba(27, 21, 16, 0.72);
+  font-family: 'Bricolage Grotesque', 'Mukta', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  padding-bottom: 6px;
+}
+
+.kos-temp-row {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.kos-temp-giant {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: clamp(4.2rem, 8vw, 6.4rem);
+  font-weight: 700;
+  line-height: 0.88;
+  letter-spacing: -0.055em;
+}
+
+.kos-cond-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.kos-cond-main {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.kos-cond-sub {
+  font-size: 10px;
+  opacity: 0.68;
+  letter-spacing: 0.04em;
+}
+
+/* Dot-Matrix 24h Rain Probability Instrument */
+.kos-matrix-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kos-matrix-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+
+.kos-matrix-grid {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 6px;
+  align-items: end;
+}
+
+.kos-matrix-col {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+  align-items: center;
+}
+
+.kos-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(14, 18, 23, 0.14);
+  transition: transform 0.2s ease, background 0.3s ease;
+}
+
+.kos-dot.on {
+  background: #0e1217;
+}
+
+.kos-dot.on.wet {
+  background: #0284c7;
+}
+
+.kos-dot.on.hot {
+  background: #ea580c;
+}
+
+.kos-matrix-lbl {
+  font-size: 8.5px;
+  opacity: 0.56;
+  margin-top: 2px;
+}
+
+/* Solar Horizon Arc */
+.kos-solar-strip {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 0;
+  border-bottom: 1px solid rgba(14, 18, 23, 0.14);
+  flex-wrap: wrap;
+}
+
+.kos-solar-meta {
+  display: flex;
+  gap: 18px;
+  font-size: 10px;
+  opacity: 0.75;
+}
+
+/* Sonar Alert Strip (Matte Obsidian — no pastel box!) */
+.kos-sonar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 14px 0 16px 0;
+  padding: 12px 14px;
+  background: #1b1510;
+  color: #f3ece0;
+  border: 1.5px solid #c8431b;
+  border-radius: 3px;
+}
+
+.kos-sonar-ring {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kos-sonar-ring::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid #ff5c28;
+  animation: kosSonar 2s ease-out infinite;
+}
+
+.kos-sonar-core {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff5c28;
+}
+
+@keyframes kosSonar {
+  0% { transform: scale(0.4); opacity: 1; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+
+.kos-sonar-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.kos-sonar-title {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.kos-sonar-sub {
+  font-size: 0.76rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.kos-sonar-badge {
+  font-size: 9px;
+  padding: 3px 7px;
+  background: #ff5c28;
+  color: #0e1217;
+  font-weight: 700;
+  border-radius: 2px;
+  letter-spacing: 0.06em;
+  flex-shrink: 0;
+}
+
+/* Gentle organic breeze sway on botanical crop SVGs */
+@keyframes kosSway {
+  0%, 100% { transform: rotate(-1.6deg); }
+  50% { transform: rotate(1.6deg); }
+}
+
+.kos-sway {
+  transform-origin: 50% 82%;
+  animation: kosSway 5.6s ease-in-out infinite;
+}
+
+.kos-section-bar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+  font-family: 'Bricolage Grotesque', 'Mukta', sans-serif;
+  font-size: 0.96rem;
+  letter-spacing: -0.015em;
+  text-transform: none;
+  font-weight: 700;
+  color: #1b1510;
+  opacity: 0.92;
+}
+
+/* Refined Standing Crop strips */
+.kos-crops {
+  position: relative;
+  z-index: 2;
+  border-top: 1px solid rgba(27, 21, 16, 0.22);
+  border-bottom: 1px solid rgba(27, 21, 16, 0.14);
+}
+
+.kos-crop-row {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid rgba(27, 21, 16, 0.14);
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.kos-crop-row.selected {
+  background: rgba(245, 183, 38, 0.14);
+}
+
+.kos-crop-row:last-child {
+  border-bottom: none;
+}
+
+.kos-crop-row:hover {
+  background: rgba(255, 251, 242, 0.36);
+}
+
+.kos-crop-main {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) auto;
+  gap: 15px;
+  align-items: center;
+  padding: 15px 6px;
+}
+
+.kos-crop-name {
+  font-family: 'Bricolage Grotesque', 'Mukta', sans-serif;
+  font-size: 1.06rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+}
+
+.kos-crop-acres {
+  font-family: 'Bricolage Grotesque', 'Mukta', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: rgba(27, 21, 16, 0.56);
+}
+
+.kos-crop-stage {
+  font-family: 'Bricolage Grotesque', 'Mukta', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: rgba(27, 21, 16, 0.64);
+  text-transform: none;
+  letter-spacing: 0;
+  margin-top: 1px;
+}
+
+/* 24 refined rounded micro-ticks with today pin */
+.kos-seg-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 9px;
+  max-width: 280px;
+}
+
+.kos-seg {
+  height: 5px;
+  flex: 1;
+  border-radius: 999px;
+  background: rgba(27, 21, 16, 0.12);
+  transition: background 0.25s ease;
+}
+
+.kos-seg.filled {
+  background: #1b1510;
+}
+
+.kos-seg.filled.ok {
+  background: #2f6f3e;
+}
+
+.kos-seg.filled.warn {
+  background: #c8431b;
+}
+
+.kos-seg.today {
+  height: 11px;
+  background: #d99100;
+  flex: 0 0 3px;
+}
+
+.kos-crop-meta-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 7px;
+  font-family: 'Bricolage Grotesque', 'Mukta', sans-serif;
+  font-size: 0.76rem;
+  color: rgba(27, 21, 16, 0.7);
+}
+
+.kos-crop-state {
+  font-family: 'Bricolage Grotesque', 'Mukta', sans-serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  margin-top: 3px;
+}
+
+.kos-crop-expand {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 2px 8px 16px 69px;
+  font-family: 'Bricolage Grotesque', 'Mukta', sans-serif;
+  font-size: 0.86rem;
+  color: rgba(27, 21, 16, 0.84);
+  flex-wrap: wrap;
+}
+
+.kos-action-chip {
+  padding: 7px 14px;
+  background: #1b1510;
+  color: #f5b726;
+  font-family: 'Bricolage Grotesque', 'Mukta', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.kos-action-chip:hover {
+  background: #2f6f3e;
+  color: #faf5eb;
+  transform: translateY(-1px);
+}
+
+/* System Specimens Strip inside Black-Loam Plate (inner-page primitives!) */
+.kos-specimens {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(243, 236, 224, 0.14);
+}
+
+.kos-spec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 18px;
+  margin-top: 12px;
+  align-items: end;
+}
+
+.kos-field-label {
+  display: block;
+  font-family: 'Bricolage Grotesque', 'Mukta', sans-serif;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: rgba(243, 236, 224, 0.62);
+  margin-bottom: 4px;
+}
+
+.kos-input,
+.kos-select {
+  width: 100%;
+  padding: 8px 2px;
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid rgba(243, 236, 224, 0.28);
+  color: #f7f1e6;
+  font-family: 'Bricolage Grotesque', 'Mukta', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  outline: none;
+  transition: border-color 0.18s ease;
+}
+
+.kos-input:focus,
+.kos-select:focus {
+  border-bottom-color: #f5b726;
+}
+
+.kos-select option {
+  background: #1b1510;
+  color: #f7f1e6;
+}
+
+.kos-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.kos-btn-brass {
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: none;
+  background: #e59c0b;
+  color: #1b1510;
+  font-family: 'Bricolage Grotesque', 'Mukta', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.kos-btn-brass:hover {
+  background: #f5b726;
+  transform: translateY(-1px);
+}
+
+.kos-btn-ghost {
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(243, 236, 224, 0.28);
+  background: transparent;
+  color: #f3ece0;
+  font-family: 'Bricolage Grotesque', 'Mukta', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.kos-btn-ghost:hover {
+  border-color: rgba(243, 236, 224, 0.65);
+  background: rgba(243, 236, 224, 0.08);
+}
+
+.kos-skeleton {
+  height: 12px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(243, 236, 224, 0.07) 25%, rgba(243, 236, 224, 0.16) 50%, rgba(243, 236, 224, 0.07) 75%);
+  background-size: 200% 100%;
+  animation: kosShimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes kosShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Confirmation Sheet Modal Specimen */
+.kos-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  background: rgba(15, 11, 8, 0.58);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.kos-sheet {
+  width: 100%;
+  max-width: 400px;
+  background: linear-gradient(180deg, #281f17 0%, #19130e 100%);
+  color: #f3ece0;
+  border-radius: 22px;
+  padding: 24px;
+  box-shadow: inset 0 1px 0 rgba(255, 230, 185, 0.16), 0 30px 60px rgba(0, 0, 0, 0.55);
+  font-family: 'Bricolage Grotesque', 'Mukta', sans-serif;
+}
+
+.kos-sheet-title {
+  margin: 0 0 6px 0;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  color: #f7f1e6;
+}
+
+.kos-sheet-body {
+  margin: 0 0 20px 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: rgba(243, 236, 224, 0.78);
+}
+
+/* Gliding active indicator inside desktop hover sidebar */
+.kos-sd-item {
+  position: relative;
+}
+
+.kos-sd-active-bg {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: rgba(245, 183, 38, 0.18);
+  z-index: 0;
+}
+
+.kos-sd-item > *:not(.kos-sd-active-bg) {
+  position: relative;
+  z-index: 1;
+}
+
+.kos-action-chip {
+  padding: 6px 12px;
+  background: #1b1510;
+  color: #f5b726;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: none;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+/* Dual Instrument Strip inside Dark-Loam Subterranean Plate */
+.kos-bottom-duo {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  margin-top: 2px;
+}
+
+@media (max-width: 720px) {
+  .kos-bottom-duo {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kos-earth-plate .kos-section-bar {
+  color: #f5b726;
+  opacity: 1;
+}
+
+.kos-drum-val {
+  font-size: 1.85rem;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+  color: #f7f1e6;
+}
+
+.kos-split-track {
+  display: flex;
+  height: 16px;
+  gap: 3px;
+  margin: 10px 0 8px 0;
+}
+
+.kos-split-in {
+  background: #4e9a3f;
+  border-radius: 2px;
+  min-width: 6px;
+}
+
+.kos-split-out {
+  background: #c8431b;
+  border-radius: 2px;
+  min-width: 6px;
+}
+
+.kos-tuner {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.kos-tuner-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 7px;
+  border-bottom: 1px dashed rgba(243, 236, 224, 0.24);
+  font-size: 10.5px;
+  color: #f3ece0;
+}
+
+.kos-tuner-up { color: #7ed957; font-weight: 700; }
+.kos-tuner-down { color: #ff7a52; font-weight: 700; }
+
+/* Desktop Floating Hover-Expand Sidebar Dock — fixed to viewport, compact height */
+.kos-side-dock {
+  display: none;
+  position: fixed;
+  top: 50%;
+  left: 16px;
+  transform: translateY(-50%);
+  width: 58px;
+  max-height: calc(100vh - 96px);
+  z-index: 150;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 10px 8px;
+  background: rgba(24, 18, 13, 0.94);
+  backdrop-filter: blur(16px);
+  border: 1.5px solid rgba(245, 183, 38, 0.34);
+  border-radius: 20px;
+  box-shadow: 0 18px 40px rgba(15, 11, 8, 0.34);
+  overflow-x: hidden;
+  overflow-y: auto;
+  transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.kos-side-dock:hover,
+.kos-side-dock:focus-within {
+  width: 218px;
+  border-color: rgba(245, 183, 38, 0.62);
+  box-shadow: 0 24px 56px rgba(15, 11, 8, 0.46);
+}
+
+.kos-sd-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 4px 5px 12px 5px;
+  border-bottom: 1px solid rgba(243, 236, 224, 0.14);
+  white-space: nowrap;
+}
+
+.kos-sd-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #e59c0b;
+  color: #1b1510;
+  font-family: 'Martian Mono', monospace;
+  font-size: 9px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kos-sd-brand-text {
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.16s ease, transform 0.18s ease;
+  color: #f7f1e6;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.kos-sd-brand-sub {
+  display: block;
+  font-family: 'Mukta', sans-serif;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: rgba(243, 236, 224, 0.62);
+}
+
+.kos-side-dock:hover .kos-sd-brand-text,
+.kos-side-dock:focus-within .kos-sd-brand-text,
+.kos-side-dock:hover .kos-sd-label,
+.kos-side-dock:focus-within .kos-sd-label,
+.kos-side-dock:hover .kos-sd-voice-label,
+.kos-side-dock:focus-within .kos-sd-voice-label {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.kos-sd-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 12px 0;
+}
+
+.kos-sd-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 9px;
+  border-radius: 12px;
+  border: none;
+  background: transparent;
+  color: rgba(243, 236, 224, 0.72);
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.kos-sd-item:hover {
+  background: rgba(243, 236, 224, 0.1);
+  color: #fff;
+}
+
+.kos-sd-item.active {
+  background: transparent;
+  color: #f5b726;
+}
+
+.kos-sd-icon {
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kos-sd-label {
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.15s ease 0.03s, transform 0.18s ease 0.03s;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.05;
+}
+
+.kos-sd-label-en {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.kos-sd-label-hi {
+  font-family: 'Mukta', sans-serif;
+  font-size: 0.7rem;
+  opacity: 0.65;
+}
+
+.kos-sd-voice {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 14px;
+  border: none;
+  background: #e59c0b;
+  color: #1b1510;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+
+.kos-sd-voice:hover {
+  background: #f5b726;
+}
+
+.kos-sd-voice.listening {
+  background: #7ed957;
+}
+
+.kos-sd-wave {
+  width: 24px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+  flex-shrink: 0;
+}
+
+.kos-sd-wave .kos-wave-bar {
+  width: 2.5px;
+  height: 7px;
+  background: #1b1510;
+  border-radius: 2px;
+}
+
+.kos-sd-voice.listening .kos-wave-bar {
+  animation: kosWave 0.65s ease-in-out infinite alternate;
+}
+
+.kos-sd-voice.listening .kos-wave-bar:nth-child(2) { animation-delay: 0.12s; }
+.kos-sd-voice.listening .kos-wave-bar:nth-child(3) { animation-delay: 0.24s; }
+
+.kos-sd-voice-label {
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity 0.15s ease 0.03s, transform 0.18s ease 0.03s;
+  text-align: left;
+  line-height: 1.05;
+}
+
+.kos-sd-voice-title {
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.kos-sd-voice-sub {
+  font-family: 'Mukta', sans-serif;
+  font-size: 0.7rem;
+  opacity: 0.78;
+}
+
+@media (max-width: 899px) {
+  .dp-stage.focus-a .kos-dock {
+    position: fixed;
+    bottom: 16px;
+  }
+}
+
+/* Switch: Focus A on desktop shows viewport-fixed floating left hover rail; Split/Mobile keeps bottom dock */
+@media (min-width: 900px) {
+  .dp-stage.focus-a .kos-side-dock {
+    display: flex;
+  }
+
+  .dp-stage.focus-a .kos-dock {
+    display: none;
+  }
+
+  .dp-stage.focus-a .kos-upper {
+    padding-left: 96px;
+  }
+
+  .dp-stage.focus-a .kos-earth-plate {
+    padding-left: 96px;
+    padding-bottom: 42px;
+  }
+
+  .dp-stage.focus-a .kos-listening-toast {
+    position: fixed;
+    left: 96px;
+    bottom: 24px;
+    transform: none;
+  }
+}
+
+/* Floating Bottom Voice Dock (Mobile / Narrow viewports) */
+.kos-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  background: rgba(18, 14, 10, 0.96);
+  border: 1.5px solid rgba(245, 183, 38, 0.42);
+  backdrop-filter: blur(14px);
+  border-radius: 999px;
+  box-shadow: 0 16px 38px rgba(0, 0, 0, 0.45);
+  max-width: calc(100% - 28px);
+}
+
+.kos-dock-btn {
+  padding: 8px 11px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.66);
+  border: none;
+  border-radius: 999px;
+  font-family: 'Martian Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kos-dock-btn.active {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.kos-voice-orb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  height: 40px;
+  min-width: 78px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: none;
+  background: #e59c0b;
+  color: #1b1510;
+  cursor: pointer;
+  font-family: 'Martian Mono', monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  transition: transform 0.2s ease, background 0.2s ease;
+}
+
+.kos-voice-orb:hover {
+  transform: scale(1.04);
+}
+
+.kos-voice-orb.listening {
+  background: #a3e635;
+}
+
+.kos-wave-bar {
+  width: 3px;
+  border-radius: 2px;
+  background: #0e1217;
+  height: 8px;
+}
+
+.kos-voice-orb.listening .kos-wave-bar {
+  animation: kosWave 0.65s ease-in-out infinite alternate;
+}
+
+.kos-voice-orb.listening .kos-wave-bar:nth-child(2) { animation-delay: 0.12s; }
+.kos-voice-orb.listening .kos-wave-bar:nth-child(3) { animation-delay: 0.26s; }
+.kos-voice-orb.listening .kos-wave-bar:nth-child(4) { animation-delay: 0.38s; }
+
+@keyframes kosWave {
+  from { height: 5px; }
+  to { height: 22px; }
+}
+
+.kos-listening-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 78px;
+  transform: translateX(-50%);
+  z-index: 21;
+  background: #0e1217;
+  color: #a3e635;
+  padding: 7px 14px;
+  border-radius: 4px;
+  font-family: 'Mukta', 'Martian Mono', sans-serif;
+  font-size: 12px;
+  white-space: nowrap;
+  border: 1px solid rgba(163, 230, 53, 0.35);
+}
+
+/* ==========================================================================
+   DIRECTION B: BAHI-KHATA ALMANAC — Editorial Broadsheet & Living Ledger
+   ========================================================================== */
+
+.bka {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 26px 36px 26px;
+  background: #f9f7f2;
+  color: #16181d;
+  font-family: 'Mukta', sans-serif;
+  position: relative;
+}
+
+.bka-mono {
+  font-family: 'IBM Plex Mono', monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.bka-serif {
+  font-family: 'Fraunces', Georgia, serif;
+}
+
+.bka-deva {
+  font-family: 'Rozha One', 'Mukta', serif;
+}
+
+/* Masthead — Newspaper / Panchang front page */
+.bka-meta-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid #102242;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #102242;
+}
+
+.bka-masthead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 0 8px 0;
+  border-bottom: 1px solid #102242;
+}
+
+.bka-wordmark {
+  font-family: 'Fraunces', serif;
+  font-size: clamp(2.1rem, 4.2vw, 3.3rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 0.95;
+  color: #102242;
+}
+
+.bka-wordmark-hi {
+  font-family: 'Rozha One', serif;
+  font-size: clamp(1.35rem, 2.5vw, 1.9rem);
+  color: #c23523;
+  letter-spacing: 0.01em;
+}
+
+.bka-index-nav {
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  padding: 8px 0;
+  border-bottom: 1px solid #102242;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.bka-index-item {
+  background: transparent;
+  border: none;
+  padding: 2px 0;
+  color: #16181d;
+  opacity: 0.62;
+  cursor: pointer;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+}
+
+.bka-index-item.active {
+  opacity: 1;
+  color: #102242;
+  font-weight: 700;
+  border-bottom-color: #c23523;
+}
+
+/* Calm Mandi Wire Tape */
+.bka-wire {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  overflow-x: auto;
+  padding: 7px 0;
+  border-bottom: 2px solid #102242;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: #102242;
+  white-space: nowrap;
+}
+
+.bka-wire-tag {
+  background: #102242;
+  color: #f9f7f2;
+  padding: 2px 6px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-size: 9px;
+}
+
+.bka-wire-up { color: #1b5e3a; font-weight: 700; }
+.bka-wire-down { color: #c23523; font-weight: 700; }
+
+/* Asymmetric Broadsheet Body */
+.bka-broadsheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
+  margin-top: 16px;
+  border-bottom: 1px solid #102242;
+}
+
+@media (max-width: 720px) {
+  .bka-broadsheet {
+    grid-template-columns: 1fr;
+  }
+}
+
+.bka-col-lead {
+  padding: 0 20px 18px 0;
+  border-right: 1px solid #102242;
+}
+
+@media (max-width: 720px) {
+  .bka-col-lead {
+    padding: 0 0 18px 0;
+    border-right: none;
+    border-bottom: 1px solid #102242;
+  }
+}
+
+.bka-col-side {
+  padding: 0 0 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (max-width: 720px) {
+  .bka-col-side {
+    padding: 18px 0;
+  }
+}
+
+.bka-kicker {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #c23523;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.bka-h2 {
+  font-family: 'Fraunces', serif;
+  font-size: 1.55rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  color: #102242;
+  margin: 0 0 10px 0;
+}
+
+/* Interactive Survey Acre Map */
+.bka-map-frame {
+  border: 1.5px solid #102242;
+  background: #fdfcf8;
+  padding: 8px;
+}
+
+.bka-plot-inspector {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px dashed #102242;
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+.bka-plot-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.bka-plot-name {
+  font-family: 'Fraunces', serif;
+  font-size: 1.18rem;
+  font-weight: 700;
+  color: #102242;
+}
+
+.bka-stamp {
+  display: inline-block;
+  padding: 1px 6px;
+  border: 1.5px solid #c23523;
+  color: #c23523;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 8.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transform: rotate(-2deg);
+}
+
+.bka-stamp.ok {
+  border-color: #1b5e3a;
+  color: #1b5e3a;
+  transform: rotate(0deg);
+}
+
+.bka-ruler {
+  position: relative;
+  height: 12px;
+  margin: 8px 0 4px 0;
+  border-bottom: 1.5px solid #102242;
+  background: repeating-linear-gradient(
+    90deg,
+    #102242 0px,
+    #102242 1px,
+    transparent 1px,
+    transparent 10%
+  );
+}
+
+.bka-ruler-fill {
+  position: absolute;
+  left: 0;
+  bottom: 2px;
+  height: 5px;
+  background: #c98b06;
+}
+
+/* Dispatch briefs */
+.bka-dispatch {
+  padding: 10px 0;
+  border-bottom: 1px dashed rgba(16, 34, 66, 0.4);
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+}
+
+.bka-dispatch:last-child {
+  border-bottom: none;
+}
+
+.bka-dispatch-head {
+  font-family: 'Fraunces', serif;
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: #102242;
+  line-height: 1.2;
+}
+
+.bka-dispatch-body {
+  font-size: 0.82rem;
+  color: #363940;
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+/* Ruled Bahi-Khata Ledger Table */
+.bka-ledger-wrap {
+  margin-top: 18px;
+}
+
+.bka-ledger-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bka-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10.5px;
+}
+
+.bka-table th {
+  text-align: left;
+  padding: 6px 8px;
+  border-top: 2px solid #102242;
+  border-bottom: 1px solid #102242;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #102242;
+}
+
+.bka-table th.num,
+.bka-table td.num {
+  text-align: right;
+}
+
+.bka-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid rgba(16, 34, 66, 0.16);
+}
+
+.bka-table tr.total td {
+  border-top: 1.5px solid #102242;
+  border-bottom: 3px double #102242;
+  font-weight: 700;
+  color: #102242;
+  font-size: 11.5px;
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+
+.bka-debit { color: #c23523; }
+.bka-credit { color: #1b5e3a; }
+
+.bka-footer-note {
+  margin-top: 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9.5px;
+  color: rgba(16, 34, 66, 0.65);
+}
+
+@keyframes dpPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
