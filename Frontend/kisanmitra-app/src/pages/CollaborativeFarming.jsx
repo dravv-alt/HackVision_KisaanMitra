@@ -1,15 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import {
-    Tractor,
-    Users,
-    MapPin,
-    Filter,
-    Star,
-    Layers,
-    RefreshCcw,
-    Clock,
-    ArrowRight
-} from 'lucide-react';
+import { Tractor, Users, MapPin, Star, ArrowUpRight } from 'lucide-react';
 import ActivePoolDashboard from '../components/ActivePoolDashboard';
 import EquipmentRentalDetails from '../components/EquipmentRentalDetails';
 import RentalConfirmation from '../components/RentalConfirmation';
@@ -17,80 +7,43 @@ import LandPoolingOverview from '../components/LandPoolingOverview';
 import LandPoolingList from '../components/LandPoolingList';
 import LandPoolDetails from '../components/LandPoolDetails';
 import MapComponent from '../components/MapComponent';
+import ContourDivider from '../components/krishi/ContourDivider';
 import { toast } from 'sonner';
 import { apiFetch } from '../utils/apiClient';
 import AnimatedTabs from '../components/ui/AnimatedTabs';
-import SpotlightCard from '../components/ui/SpotlightCard';
-import '../styles/global.css';
-
-const FALLBACK_EQUIPMENT = [
-    {
-        id: 'sample-eq-1',
-        image: '/assets/tractor.png',
-        name: 'Mahindra Novo 755 DI',
-        rating: '4.8',
-        ratePerDay: 800,
-        unit: 'hr',
-        price: '₹800/hr',
-        distance: '2.5 km',
-        owner: 'Surjit Singh',
-        availability: 'available'
-    },
-    {
-        id: 'sample-eq-2',
-        image: '/assets/harvester.png',
-        name: 'Class Dominator Harvester',
-        rating: '4.9',
-        ratePerDay: 2500,
-        unit: 'acre',
-        price: '₹2,500/acre',
-        distance: '5.0 km',
-        owner: 'Gurpreet Farms',
-        availability: 'available'
-    },
-    {
-        id: 'sample-eq-3',
-        image: '/assets/drone.png',
-        name: 'DJI Agras T30 Spraying Drone',
-        rating: '4.7',
-        ratePerDay: 1200,
-        unit: 'day',
-        price: '₹1,200/day',
-        distance: '3.2 km',
-        owner: 'Village Cooperative',
-        availability: 'available'
-    }
-];
 
 const RENTAL_NEXT_ACTIONS = {
     requested: [
-        { label: 'Approve', action: 'approve', color: 'var(--color-primary-green)' },
-        { label: 'Cancel', action: 'cancel', color: '#D32F2F' }
+        { label: 'Approve', action: 'approve', cls: 'km-btn-brass' },
+        { label: 'Cancel', action: 'cancel', cls: 'km-btn-ghost-loam' },
     ],
     approved: [
-        { label: 'Start Rental', action: 'start', color: '#1976D2' },
-        { label: 'Cancel', action: 'cancel', color: '#D32F2F' }
+        { label: 'Start', action: 'start', cls: 'km-btn-brass' },
+        { label: 'Cancel', action: 'cancel', cls: 'km-btn-ghost-loam' },
     ],
     ongoing: [
-        { label: 'Complete', action: 'complete', color: 'var(--color-primary-green)' }
-    ]
+        { label: 'Complete', action: 'complete', cls: 'km-btn-brass' },
+    ],
+};
+
+const getEquipmentAsset = (categoryOrName = '') => {
+    const val = categoryOrName.toLowerCase();
+    if (val.includes('harvester') || val.includes('combine')) return '/assets/harvester.png';
+    if (val.includes('drone') || val.includes('spray')) return '/assets/drone.png';
+    return '/assets/tractor.png';
 };
 
 const CollaborativeFarming = () => {
-    const [activeTab, setActiveTab] = useState('equipment'); // equipment | land
-
-    // Land Pooling Flow State
-    const [poolingStage, setPoolingStage] = useState('overview'); // overview | list | details | dashboard
+    const [activeTab, setActiveTab] = useState('equipment');
+    const [poolingStage, setPoolingStage] = useState('overview');
     const [selectedPool, setSelectedPool] = useState(null);
     const [joiningPool, setJoiningPool] = useState(false);
 
-    // Equipment Rental Flow State
-    const [bookingStage, setBookingStage] = useState('search'); // search | details
+    const [bookingStage, setBookingStage] = useState('search');
     const [selectedEquipment, setSelectedEquipment] = useState(null);
     const [showConfirmation, setShowConfirmation] = useState(false);
     const [currentBooking, setCurrentBooking] = useState(null);
 
-    // Backend State
     const [equipmentCards, setEquipmentCards] = useState([]);
     const [rentalCards, setRentalCards] = useState([]);
     const [landPoolCards, setLandPoolCards] = useState([]);
@@ -117,20 +70,9 @@ const CollaborativeFarming = () => {
         fetchMarketplace();
     }, []);
 
-    // ----- Handlers: Equipment Rental -----
     const handleSelectEquipment = (equipment) => {
         setSelectedEquipment(equipment);
         setBookingStage('details');
-    };
-
-    const handleBackToSearch = () => {
-        setBookingStage('search');
-        setSelectedEquipment(null);
-    };
-
-    const handleConfirmBooking = (bookingDetails) => {
-        setCurrentBooking(bookingDetails);
-        setShowConfirmation(true);
     };
 
     const handleFinalizeBooking = async (bookingDetails) => {
@@ -144,20 +86,18 @@ const CollaborativeFarming = () => {
                         listing_id: booking.listingId,
                         start_date: booking.startDate || new Date().toISOString(),
                         end_date: booking.endDate || new Date(Date.now() + 2 * 86400000).toISOString(),
-                        payment_method: booking.paymentMethod || 'pay_on_delivery'
-                    })
+                        payment_method: booking.paymentMethod || 'pay_on_delivery',
+                    }),
                 });
                 const payload = await res.json().catch(() => ({}));
-                if (!res.ok) {
-                    throw new Error(payload.detail || 'Could not create rental booking');
-                }
+                if (!res.ok) throw new Error(payload.detail || 'Could not create rental booking');
                 await fetchMarketplace();
             }
             setShowConfirmation(false);
             setBookingStage('search');
             setSelectedEquipment(null);
             setCurrentBooking(null);
-            toast.success('Booking confirmed! Rental request recorded.');
+            toast.success('Rental request recorded');
         } catch (err) {
             toast.error(err.message || 'Booking failed');
         }
@@ -166,12 +106,10 @@ const CollaborativeFarming = () => {
     const handleRentalTransition = async (rentalId, action) => {
         try {
             const res = await apiFetch(`/collaborative/rental/${encodeURIComponent(rentalId)}/${action}`, {
-                method: 'POST'
+                method: 'POST',
             });
             const payload = await res.json().catch(() => ({}));
-            if (!res.ok) {
-                throw new Error(payload.detail || `Could not ${action} rental`);
-            }
+            if (!res.ok) throw new Error(payload.detail || `Could not ${action} rental`);
             toast.success(`Rental ${action}ed`);
             await fetchMarketplace();
         } catch (err) {
@@ -179,12 +117,6 @@ const CollaborativeFarming = () => {
         }
     };
 
-    // ----- Handlers: Land Pooling -----
-    const handleJoinClick = () => setPoolingStage('list');
-    const handleSelectPool = (pool) => {
-        setSelectedPool(pool);
-        setPoolingStage('details');
-    };
     const handleJoinPool = async () => {
         if (!selectedPool) return;
         if (!selectedPool.requestId) {
@@ -193,15 +125,11 @@ const CollaborativeFarming = () => {
         }
         setJoiningPool(true);
         try {
-            const res = await apiFetch(`/collaborative/land-pool/${encodeURIComponent(selectedPool.requestId)}/join`, {
-                method: 'POST'
-            });
+            const res = await apiFetch(`/collaborative/land-pool/${encodeURIComponent(selectedPool.requestId)}/join`, { method: 'POST' });
             const updated = await res.json().catch(() => ({}));
-            if (!res.ok) {
-                throw new Error(updated.detail || 'Could not join pool');
-            }
+            if (!res.ok) throw new Error(updated.detail || 'Could not join pool');
             setSelectedPool((prev) => ({ ...prev, ...updated }));
-            toast.success('Joined land pool!');
+            toast.success('Joined land pool');
             await fetchMarketplace();
             setPoolingStage('dashboard');
         } catch (err) {
@@ -210,17 +138,16 @@ const CollaborativeFarming = () => {
             setJoiningPool(false);
         }
     };
+
     const handleAdvancePoolStage = async (requestId, nextStage) => {
         try {
             const res = await apiFetch(`/collaborative/land-pool/${encodeURIComponent(requestId)}/advance-stage`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ next_stage: nextStage })
+                body: JSON.stringify({ next_stage: nextStage }),
             });
             const updated = await res.json().catch(() => ({}));
-            if (!res.ok) {
-                throw new Error(updated.detail || 'Could not advance stage');
-            }
+            if (!res.ok) throw new Error(updated.detail || 'Could not advance stage');
             setSelectedPool((prev) => ({ ...prev, ...updated }));
             toast.success(`Pool advanced to ${String(nextStage).replace(/_/g, ' ')}`);
             await fetchMarketplace();
@@ -228,45 +155,69 @@ const CollaborativeFarming = () => {
             toast.error(err.message || 'Failed to advance stage');
         }
     };
-    const handleBackToOverview = () => setPoolingStage('overview');
-    const handleBackToList = () => {
-        setPoolingStage('list');
-        setSelectedPool(null);
-    };
-    const handleBackToDetails = () => setPoolingStage('details');
 
-    // Render Logic for Land Pooling Tab
-    const renderLandPoolingContent = () => {
-        switch (poolingStage) {
-            case 'overview':
-                return (
-                    <LandPoolingOverview
-                        pools={landPoolCards}
-                        onJoinClick={handleJoinClick}
-                        onOpenDashboard={(pool) => {
-                            setSelectedPool({
-                                ...pool,
-                                name: `${pool.cropPreference || 'Crop'} Collective (${pool.district || 'Local'})`,
-                                location: pool.district
-                            });
-                            setPoolingStage('dashboard');
-                        }}
+    const inSubView = (activeTab === 'equipment' && bookingStage === 'details')
+        || (activeTab === 'land' && (poolingStage === 'details' || poolingStage === 'dashboard'));
+
+    const displayEquipment = equipmentCards.map((eq, i) => {
+        const rawName = eq.modelName || eq.name || eq.title || eq.equipmentType || eq.category || `Farm Equipment #${i + 1}`;
+        const rawRate = eq.pricePerDay ?? eq.ratePerDay ?? eq.dailyRate ?? eq.price_per_day ?? eq.rate_per_day;
+        const unit = eq.unit || 'day';
+        const formattedPrice = rawRate !== undefined && rawRate !== null && rawRate !== ''
+            ? `₹${Number(rawRate).toLocaleString('en-IN')}/${unit}`
+            : (typeof eq.price === 'string' && eq.price.trim() ? eq.price : 'Price on request');
+        return {
+            ...eq,
+            id: eq.listingId || eq.id || `eq-${i}`,
+            name: rawName,
+            image: eq.image || getEquipmentAsset(`${eq.equipmentType || ''} ${eq.category || ''} ${rawName}`),
+            ratePerDay: Number(rawRate) || 800,
+            price: formattedPrice,
+            distance: eq.district || (eq.distanceKm != null ? `${eq.distanceKm} km` : 'Nearby'),
+            rating: eq.rating || '4.8',
+            owner: eq.ownerName || eq.owner || eq.ownerFarmerId || eq.ownerId || 'Verified Member',
+            condition: eq.condition || 'Good',
+            hpRequired: eq.hpRequired || null,
+            isVerified: eq.isVerified !== false,
+        };
+    });
+
+    if (inSubView) {
+        return (
+            <div className="km-page-pad fade-in">
+                {showConfirmation && currentBooking && (
+                    <RentalConfirmation
+                        bookingDetails={currentBooking}
+                        onFinalize={handleFinalizeBooking}
+                        onClose={() => setShowConfirmation(false)}
                     />
-                );
-            case 'list':
-                return <LandPoolingList pools={landPoolCards} onSelectPool={handleSelectPool} onBack={handleBackToOverview} />;
-            case 'details':
-                return <LandPoolDetails pool={selectedPool} onBack={handleBackToList} onJoin={handleJoinPool} joining={joiningPool} />;
-            case 'dashboard':
-                return <ActivePoolDashboard pool={selectedPool} onBack={handleBackToDetails} onAdvanceStage={handleAdvancePoolStage} />;
-            default:
-                return <LandPoolingOverview pools={landPoolCards} onJoinClick={handleJoinClick} />;
-        }
-    };
+                )}
+                {activeTab === 'equipment' ? (
+                    <EquipmentRentalDetails
+                        equipment={selectedEquipment}
+                        onBack={() => { setBookingStage('search'); setSelectedEquipment(null); }}
+                        onConfirm={(details) => { setCurrentBooking(details); setShowConfirmation(true); }}
+                    />
+                ) : poolingStage === 'details' ? (
+                    <LandPoolDetails
+                        pool={selectedPool}
+                        onBack={() => { setPoolingStage('list'); setSelectedPool(null); }}
+                        onJoin={handleJoinPool}
+                        joining={joiningPool}
+                    />
+                ) : (
+                    <ActivePoolDashboard
+                        pool={selectedPool}
+                        onBack={() => setPoolingStage('details')}
+                        onAdvanceStage={handleAdvancePoolStage}
+                    />
+                )}
+            </div>
+        );
+    }
 
     return (
-        <div style={{ backgroundColor: '#F9FBF4', minHeight: 'calc(100vh - 60px)', padding: '24px', maxWidth: '1400px', margin: '0 auto' }}>
-            {/* Conditional Rental Confirmation Overlay */}
+        <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
             {showConfirmation && currentBooking && (
                 <RentalConfirmation
                     bookingDetails={currentBooking}
@@ -275,301 +226,169 @@ const CollaborativeFarming = () => {
                 />
             )}
 
-            {/* HEADER & TABS - RESTORED TO ORIGINAL CLEAN DESIGN */}
-            {!(activeTab === 'equipment' && bookingStage === 'details') &&
-                !(activeTab === 'land' && (poolingStage === 'details' || poolingStage === 'dashboard')) && (
-                    <>
-                        <div style={{ marginBottom: '24px' }}>
-                            <h2 style={{ fontSize: '2rem', fontWeight: 'bold', color: 'var(--color-text-dark)', marginBottom: '8px' }}>Collaborative Farming</h2>
-                            <p style={{ color: 'var(--color-text-muted)', fontSize: '1.1rem' }}>Share resources to reduce costs and increase profit.</p>
-                        </div>
-
-                        <div style={{ marginBottom: '26px' }}>
-                            <AnimatedTabs
-                                layoutId="collaborative-tabs"
-                                activeTab={activeTab}
-                                onChange={setActiveTab}
-                                tabs={[
-                                    { id: 'equipment', label: 'Equipment Rental', icon: Tractor },
-                                    { id: 'land', label: 'Land Pooling', icon: Users },
-                                ]}
-                            />
-                        </div>
-                    </>
-                )}
-
-            {/* CONTENT RENDER */}
-            {activeTab === 'equipment' ? (
-                bookingStage === 'details' ? (
-                    <EquipmentRentalDetails
-                        equipment={selectedEquipment}
-                        onBack={handleBackToSearch}
-                        onConfirm={handleConfirmBooking}
-                    />
-                ) : (
-                    <EquipmentRentalSection
-                        equipmentList={equipmentCards}
-                        rentals={rentalCards}
-                        loading={loadingMarketplace}
-                        onSelectEquipment={handleSelectEquipment}
-                        onRentalTransition={handleRentalTransition}
-                    />
-                )
-            ) : (
-                renderLandPoolingContent()
-            )}
-
-        </div>
-    );
-};
-
-const getEquipmentAsset = (categoryOrName = '') => {
-    const val = categoryOrName.toLowerCase();
-    if (val.includes('harvester') || val.includes('combine')) return '/assets/harvester.png';
-    if (val.includes('drone') || val.includes('spray')) return '/assets/drone.png';
-    return '/assets/tractor.png';
-};
-
-const EquipmentRentalSection = ({ equipmentList = [], rentals = [], loading, onSelectEquipment, onRentalTransition }) => {
-    const displayEquipment = equipmentList.length > 0
-        ? equipmentList.map((eq, i) => {
-            const rawName = eq.modelName || eq.name || eq.title || eq.equipmentType || eq.category || `Farm Equipment #${i + 1}`;
-            const rawRate = eq.pricePerDay ?? eq.ratePerDay ?? eq.dailyRate ?? eq.price_per_day ?? eq.rate_per_day;
-            const unit = eq.unit || 'day';
-            const formattedPrice = rawRate !== undefined && rawRate !== null && rawRate !== ''
-                ? `₹${Number(rawRate).toLocaleString('en-IN')}/${unit}`
-                : (typeof eq.price === 'string' && eq.price.trim() ? eq.price : 'Price on request');
-            return {
-                ...eq,
-                id: eq.listingId || eq.id || `eq-${i}`,
-                name: rawName,
-                image: eq.image || getEquipmentAsset(`${eq.equipmentType || ''} ${eq.category || ''} ${rawName}`),
-                ratePerDay: Number(rawRate) || 800,
-                price: formattedPrice,
-                distance: eq.district || `${eq.distanceKm ?? 3.0} km`,
-                rating: eq.rating || '4.8',
-                owner: eq.ownerName || eq.owner || eq.ownerFarmerId || eq.ownerId || 'Verified Member',
-                condition: eq.condition || 'Good',
-                hpRequired: eq.hpRequired || null,
-                isVerified: eq.isVerified !== false,
-            };
-        })
-        : FALLBACK_EQUIPMENT;
-
-    return (
-        <div>
-            {/* Hero & Map Grid */}
-            <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-                gap: '22px',
-                marginBottom: '24px'
-            }}>
-                {/* Hero Card */}
-                <div style={{
-                    position: 'relative',
-                    borderRadius: '24px',
-                    overflow: 'hidden',
-                    height: '350px',
-                    boxShadow: '0 4px 15px rgba(0,0,0,0.05)'
-                }}>
-                    <img
-                        src="https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&q=80&w=1000"
-                        alt="Farming Banner"
-                        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    />
-                    <div style={{
-                        position: 'absolute',
-                        inset: 0,
-                        background: 'linear-gradient(to top, rgba(0,0,0,0.4), transparent)',
-                        display: 'flex',
-                        alignItems: 'flex-end',
-                        padding: '40px'
-                    }}>
-                        <h2 style={{ fontSize: '2.5rem', fontWeight: 'bold', color: 'white', maxWidth: '70%', lineHeight: '1.2' }}>
-                            Connecting Farmers, Growing Together
-                        </h2>
+            {/* Open Sky Header + Map */}
+            <div className="km-page-pad" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
+                    <div>
+                        <h1 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.3rem)', fontWeight: 800, margin: 0, lineHeight: 1.04 }}>
+                            Collaborative Farming
+                        </h1>
+                        <p style={{ margin: '6px 0 0 0', fontSize: '0.94rem', color: 'var(--km-ink-secondary)' }}>
+                            Rent nearby machinery or join village land pools to cut costs together.
+                        </p>
                     </div>
+                    <AnimatedTabs
+                        layoutId="collaborative-tabs"
+                        activeTab={activeTab}
+                        onChange={setActiveTab}
+                        tabs={[
+                            { id: 'equipment', label: 'Equipment', icon: Tractor },
+                            { id: 'land', label: 'Land Pools', icon: Users },
+                        ]}
+                    />
                 </div>
 
-                {/* Map Card */}
-                <div style={{ padding: '0', overflow: 'hidden', display: 'flex', flexDirection: 'column', backgroundColor: 'white', borderRadius: '24px', boxShadow: '0 4px 15px rgba(0,0,0,0.05)' }}>
-                    <div style={{ flex: 1, position: 'relative' }}>
+                {activeTab === 'equipment' ? (
+                    <div style={{ borderRadius: '18px', overflow: 'hidden', border: '1px solid var(--km-border)' }}>
                         <MapComponent
                             lat={30.9010}
                             lon={75.8573}
-                            height="100%"
+                            height="210px"
                             zoom={12}
                             markers={[
-                                { lat: 30.91, lon: 75.85, popupText: "Tractor (2.5 km)" },
-                                { lat: 30.89, lon: 75.87, popupText: "Harvester (5.0 km)" }
+                                { lat: 30.91, lon: 75.85, popupText: 'Tractor (2.5 km)' },
+                                { lat: 30.89, lon: 75.87, popupText: 'Harvester (5.0 km)' },
                             ]}
                         />
-                        <div style={{
-                            position: 'absolute',
-                            top: '16px',
-                            right: '16px',
-                            backgroundColor: 'white',
-                            padding: '8px',
-                            borderRadius: '10px',
-                            boxShadow: '0 2px 10px rgba(0,0,0,0.1)',
-                            cursor: 'pointer'
-                        }}>
-                            <Filter size={20} color="var(--color-primary-green)" />
-                        </div>
                     </div>
-                    <div style={{
-                        padding: '16px 20px',
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        backgroundColor: 'white',
-                        borderTop: '1px solid #F0F0F0'
-                    }}>
-                        <span style={{ fontSize: '0.95rem', fontWeight: '600', color: 'var(--color-text-dark)' }}>Show Weather Overlay</span>
-                        <div style={{ width: '40px', height: '20px', backgroundColor: '#E0E0E0', borderRadius: '10px', position: 'relative' }}>
-                            <div style={{ width: '16px', height: '16px', backgroundColor: 'white', borderRadius: '50%', position: 'absolute', top: '2px', left: '2px' }} />
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            {/* Viewing Near Status Indicator */}
-            <div style={{
-                backgroundColor: '#E3F2FD',
-                color: '#1565C0',
-                padding: '10px 20px',
-                borderRadius: '30px',
-                marginBottom: '32px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                fontSize: '0.9rem',
-                fontWeight: '600'
-            }}>
-                <MapPin size={16} /> Viewing equipment near you
-            </div>
-
-            {/* List Header */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-                <h3 style={{ fontSize: '1.5rem', fontWeight: 'bold', color: 'var(--color-text-dark)' }}>
-                    Available Nearby {loading ? '(Loading...)' : `(${displayEquipment.length})`}
-                </h3>
-                <button
-                    onClick={() => displayEquipment[0] && onSelectEquipment(displayEquipment[0])}
-                    style={{
-                        backgroundColor: 'var(--color-primary-green)',
-                        color: 'white',
-                        padding: '10px 24px',
-                        borderRadius: '12px',
-                        fontWeight: 'bold',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '8px',
-                        cursor: 'pointer'
-                    }}>
-                    <Tractor size={20} /> Rent Now
-                </button>
-            </div>
-
-            {/* Equipment List */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '32px' }}>
-                {displayEquipment.map((eq) => (
-                    <EquipmentCard
-                        key={eq.id}
-                        image={eq.image}
-                        name={eq.name}
-                        rating={eq.rating || '4.8'}
-                        price={eq.price}
-                        distance={eq.distance}
-                        owner={eq.owner}
-                        onClick={() => onSelectEquipment(eq)}
+                ) : poolingStage === 'overview' ? (
+                    <LandPoolingOverview
+                        pools={landPoolCards}
+                        onJoinClick={() => setPoolingStage('list')}
+                        onOpenDashboard={(pool) => {
+                            setSelectedPool({ ...pool, name: `${pool.cropPreference || 'Crop'} Collective (${pool.district || 'Local'})`, location: pool.district });
+                            setPoolingStage('dashboard');
+                        }}
                     />
-                ))}
+                ) : (
+                    <LandPoolingList
+                        pools={landPoolCards}
+                        onSelectPool={(pool) => { setSelectedPool(pool); setPoolingStage('details'); }}
+                        onBack={() => setPoolingStage('overview')}
+                    />
+                )}
             </div>
 
-            {/* Active Rentals Lifecycle Controls */}
-            {rentals.length > 0 && (
-                <div style={{ marginTop: '32px' }}>
-                    <h3 style={{ fontSize: '1.25rem', fontWeight: 'bold', color: 'var(--color-text-dark)', marginBottom: '16px' }}>
-                        Rental Requests ({rentals.length})
-                    </h3>
-                    <div style={{ display: 'grid', gap: '12px' }}>
-                        {rentals.map((r) => {
-                            const statusKey = (r.status || 'requested').toLowerCase();
-                            const actions = RENTAL_NEXT_ACTIONS[statusKey] || [];
-                            return (
-                                <div key={r.rentalId} className="card" style={{ padding: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-                                    <div>
-                                        <div style={{ fontWeight: '700' }}>Booking #{r.rentalId} • Listing {r.listingId}</div>
-                                        <div style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)' }}>
-                                            Status: <strong style={{ textTransform: 'uppercase' }}>{r.status}</strong> • Total ₹{r.totalCost}
-                                        </div>
+            {activeTab === 'equipment' && (
+                <>
+                    <ContourDivider />
+
+                    {/* Carved Black-Loam Equipment Marketplace & Rental Lifecycle */}
+                    <section className="km-loam-plate">
+                        <div className="km-loam-inner" style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
+                            <div>
+                                <div className="km-section-head">
+                                    <span>Available Equipment</span>
+                                    <span className="km-num" style={{ fontSize: '0.72rem', opacity: 0.65 }}>
+                                        {loadingMarketplace ? '...' : `${displayEquipment.length} listed`}
+                                    </span>
+                                </div>
+
+                                {loadingMarketplace ? (
+                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', paddingTop: '8px' }}>
+                                        <div className="km-skeleton" style={{ width: '74%' }} />
+                                        <div className="km-skeleton" style={{ width: '58%' }} />
                                     </div>
-                                    <div style={{ display: 'flex', gap: '8px' }}>
-                                        {actions.map((act) => (
-                                            <button
-                                                key={act.action}
-                                                onClick={() => onRentalTransition(r.rentalId, act.action)}
+                                ) : displayEquipment.length === 0 ? (
+                                    <p style={{ margin: 0, color: 'rgba(243,236,224,0.65)', fontSize: '0.9rem' }}>
+                                        No live equipment listings returned yet.
+                                    </p>
+                                ) : (
+                                    <div style={{ borderTop: '1px solid rgba(243,236,224,0.18)' }}>
+                                        {displayEquipment.map((eq) => (
+                                            <div
+                                                key={eq.id}
+                                                onClick={() => handleSelectEquipment(eq)}
                                                 style={{
-                                                    padding: '8px 14px',
-                                                    borderRadius: '8px',
-                                                    border: 'none',
-                                                    backgroundColor: act.color,
-                                                    color: 'white',
-                                                    fontWeight: '600',
-                                                    cursor: 'pointer'
+                                                    display: 'grid',
+                                                    gridTemplateColumns: '68px minmax(0, 1fr) auto',
+                                                    gap: '16px',
+                                                    alignItems: 'center',
+                                                    padding: '16px 0',
+                                                    borderBottom: '1px dashed rgba(243,236,224,0.16)',
+                                                    cursor: 'pointer',
                                                 }}
                                             >
-                                                {act.label}
-                                            </button>
+                                                <div style={{ width: '68px', height: '52px', borderRadius: '10px', background: 'rgba(255,248,235,0.06)', display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
+                                                    <img src={eq.image} alt={eq.name} style={{ width: '88%', height: '88%', objectFit: 'contain' }} />
+                                                </div>
+                                                <div style={{ minWidth: 0 }}>
+                                                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                                        <span style={{ fontSize: '1.05rem', fontWeight: 700 }}>{eq.name}</span>
+                                                        <span className="km-num" style={{ fontSize: '0.68rem', color: '#f5b726', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                                                            <Star size={11} fill="currentColor" /> {eq.rating}
+                                                        </span>
+                                                    </div>
+                                                    <div style={{ fontSize: '0.78rem', color: 'rgba(243,236,224,0.65)', marginTop: '2px', display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                                                        <span>{eq.owner}</span>
+                                                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}><MapPin size={12} /> {eq.distance}</span>
+                                                        {eq.hpRequired && <span>{eq.hpRequired} HP</span>}
+                                                    </div>
+                                                </div>
+                                                <div style={{ textAlign: 'right', display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                                    <span className="km-num" style={{ fontSize: '0.88rem', fontWeight: 700, color: '#f5b726', whiteSpace: 'nowrap' }}>{eq.price}</span>
+                                                    <ArrowUpRight size={16} color="#f5b726" />
+                                                </div>
+                                            </div>
                                         ))}
                                     </div>
+                                )}
+                            </div>
+
+                            {rentalCards.length > 0 && (
+                                <div>
+                                    <div className="km-section-head">
+                                        <span>Rental Requests</span>
+                                        <span className="km-num" style={{ fontSize: '0.72rem', opacity: 0.65 }}>{rentalCards.length}</span>
+                                    </div>
+                                    <div style={{ borderTop: '1px solid rgba(243,236,224,0.18)' }}>
+                                        {rentalCards.map((r) => {
+                                            const actions = RENTAL_NEXT_ACTIONS[(r.status || 'requested').toLowerCase()] || [];
+                                            return (
+                                                <div key={r.rentalId} style={{
+                                                    display: 'flex',
+                                                    justifyContent: 'space-between',
+                                                    alignItems: 'center',
+                                                    flexWrap: 'wrap',
+                                                    gap: '12px',
+                                                    padding: '14px 0',
+                                                    borderBottom: '1px dashed rgba(243,236,224,0.16)',
+                                                }}>
+                                                    <div>
+                                                        <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>Booking #{r.rentalId}</div>
+                                                        <div className="km-num" style={{ fontSize: '0.72rem', color: 'rgba(243,236,224,0.62)' }}>
+                                                            {String(r.status || '').toUpperCase()} · ₹{r.totalCost}
+                                                        </div>
+                                                    </div>
+                                                    <div style={{ display: 'flex', gap: '8px' }}>
+                                                        {actions.map((act) => (
+                                                            <button key={act.action} type="button" className={act.cls} style={{ padding: '6px 13px', fontSize: '0.76rem' }} onClick={() => handleRentalTransition(r.rentalId, act.action)}>
+                                                                {act.label}
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
                                 </div>
-                            );
-                        })}
-                    </div>
-                </div>
+                            )}
+                        </div>
+                    </section>
+                </>
             )}
         </div>
     );
 };
-
-const EquipmentCard = ({ image, name, rating, price, distance, owner, onClick }) => (
-    <SpotlightCard
-        onClick={onClick}
-        padding="18px"
-        borderRadius="18px"
-        spotlightColor="rgba(45, 106, 79, 0.08)"
-    >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '20px', flexWrap: 'wrap' }}>
-            <div style={{ width: '140px', height: '96px', borderRadius: '14px', overflow: 'hidden', backgroundColor: 'var(--km-surface-tint)', border: '1px solid var(--km-border)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <img src={image} style={{ width: '88%', height: '88%', objectFit: 'contain' }} alt={name} />
-            </div>
-            <div style={{ flex: 1, minWidth: '220px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '12px' }}>
-                    <div>
-                        <h4 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 800, color: 'var(--km-ink)' }}>{name}</h4>
-                        <p style={{ margin: '4px 0 0 0', color: 'var(--km-ink-secondary)', fontSize: '0.86rem' }}>Owner: {owner}</p>
-                    </div>
-                    <span className="km-badge km-badge-marigold">
-                        <Star size={12} fill="currentColor" /> {rating}
-                    </span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '14px', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
-                    <div style={{ color: 'var(--km-ink-secondary)', fontSize: '0.86rem', display: 'flex', alignItems: 'center', gap: '5px' }}>
-                        <MapPin size={15} color="var(--km-neem-700)" /> {distance}
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                        <span style={{ fontWeight: 800, fontFamily: 'var(--font-display)', color: 'var(--km-neem-800)', fontSize: '1.15rem' }}>{price}</span>
-                        <button type="button" className="km-btn-primary" style={{ padding: '8px 18px', fontSize: '0.85rem' }}>
-                            Rent Now
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </SpotlightCard>
-);
 
 export default CollaborativeFarming;
