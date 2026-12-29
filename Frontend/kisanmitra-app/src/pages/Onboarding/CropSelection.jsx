@@ -66,7 +66,7 @@ const CropSelection = () => {
                         ))}
                     </div>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 mb-12">
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 pb-24">
                     {crops.map((crop) => (
                         <label key={crop.id} className="relative cursor-pointer group" onClick={() => toggleCrop(crop.id)}>
                             <div className={`flex flex-col h-full bg-[#FEFDF5] dark:bg-[#2A3329] border-2 rounded-2xl shadow-sm hover:shadow-md p-4 transition-all duration-200 group-hover:-translate-y-1 ${selectedCrops.includes(crop.id) ? 'border-[#84A98C] bg-[#F0F6F1]' : 'border-transparent'}`}>
@@ -102,19 +102,19 @@ const CropSelection = () => {
                     </button>
                 </div>
             </main>
-            <div className="sticky bottom-0 w-full bg-[#FEFDF5] dark:bg-[#2A3329] border-t border-[#84A98C]/10 dark:border-gray-800 p-4 z-20">
+            <div className="sticky bottom-0 w-full bg-white/95 dark:bg-[#2A3329] border-t border-[#E5E0D5] dark:border-gray-800 p-4 z-20 backdrop-blur-md">
                 <div className="max-w-[1200px] mx-auto flex flex-col-reverse sm:flex-row items-center justify-between gap-4">
-                    <div className="text-sm text-[#6B7C6E] dark:text-gray-400 font-medium">
-                        <span className="font-bold text-[#84A98C]">{selectedCrops.length}</span> crop{selectedCrops.length !== 1 ? 's' : ''} selected
+                    <div className="text-sm text-[#4E5D53] dark:text-gray-400 font-medium">
+                        <span className="font-bold text-[#2D6A4F]">{selectedCrops.length}</span> crop{selectedCrops.length !== 1 ? 's' : ''} selected
                     </div>
                     <div className="flex items-center gap-4 w-full sm:w-auto">
-                        <button className="hidden sm:flex px-6 py-3 rounded-xl text-[#6B7C6E] dark:text-gray-300 font-bold hover:bg-black/5 dark:hover:bg-gray-800 transition-colors">
+                        <button onClick={() => navigate('/onboarding/summary')} className="hidden sm:flex px-6 py-3 rounded-xl text-[#4E5D53] dark:text-gray-300 font-bold hover:bg-black/5 dark:hover:bg-gray-800 transition-colors">
                             Skip
                         </button>
                         <button onClick={() => {
                             updateOnboardingData('selectedCrops', selectedCrops);
                             navigate('/onboarding/summary');
-                        }} className="flex-1 sm:flex-none w-full sm:w-auto px-10 py-3 rounded-xl bg-[#84A98C] hover:bg-[#6B8F73] text-white font-bold text-base shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2">
+                        }} className="flex-1 sm:flex-none w-full sm:w-auto px-10 py-3 rounded-xl bg-[#2D6A4F] hover:bg-[#1B4332] text-white font-bold text-base shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2">
                             Continue
                             <span className="material-symbols-outlined text-xl">arrow_forward</span>
                         </button>

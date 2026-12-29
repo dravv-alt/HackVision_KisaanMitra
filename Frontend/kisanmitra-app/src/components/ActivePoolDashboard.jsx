@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { toast } from 'sonner';
 import { useNavigate } from 'react-router-dom';
 import {
     ArrowLeft,
@@ -49,7 +50,7 @@ const ActivePoolDashboard = ({ pool, onBack, onAdvanceStage }) => {
         if (navigator.clipboard?.writeText) {
             await navigator.clipboard.writeText(shareUrl);
         }
-        alert('Pool link copied to clipboard');
+        toast.success('Pool link copied to clipboard');
     };
 
     const handleAdvanceClick = async () => {
@@ -104,17 +105,21 @@ const ActivePoolDashboard = ({ pool, onBack, onAdvanceStage }) => {
 
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                             <div style={{ display: 'flex', marginLeft: '12px' }}>
-                                {[1, 2, 3].map(i => (
-                                    <div key={i} style={{
+                                {['R', 'S', 'G'].map((initial, idx) => (
+                                    <div key={initial} style={{
                                         width: '32px',
                                         height: '32px',
                                         borderRadius: '50%',
-                                        backgroundColor: '#ddd',
+                                        backgroundColor: ['#2D6A4F', '#D97706', '#0369A1'][idx],
                                         border: '2px solid white',
-                                        marginLeft: '-12px',
-                                        backgroundImage: `url(https://placehold.co/100x100?text=${i})`,
-                                        backgroundSize: 'cover'
-                                    }}></div>
+                                        marginLeft: '-10px',
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'center',
+                                        color: '#FFFFFF',
+                                        fontSize: '0.72rem',
+                                        fontWeight: 700
+                                    }}>{initial}</div>
                                 ))}
                                 <div style={{
                                     width: '32px',
@@ -195,8 +200,8 @@ const ActivePoolDashboard = ({ pool, onBack, onAdvanceStage }) => {
                         </div>
                         <span style={{
                             padding: '4px 8px',
-                            backgroundColor: '#FFF8E1',
-                            color: '#F57F17',
+                            backgroundColor: '#FEF3C7',
+                            color: '#B45309',
                             borderRadius: '12px',
                             fontSize: '0.75rem',
                             fontWeight: 'bold',
@@ -271,7 +276,7 @@ const ActivePoolDashboard = ({ pool, onBack, onAdvanceStage }) => {
                 </div>
 
                 {/* Card 3: Next Action */}
-                <div className="card" style={{ borderLeft: '4px solid #FBC02D' }}>
+                <div className="card">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '16px' }}>
                         <div style={{ padding: '8px', backgroundColor: '#FAFAFA', borderRadius: '8px', border: '1px solid #eee' }}>
                             <Truck size={24} color="#FBC02D" />

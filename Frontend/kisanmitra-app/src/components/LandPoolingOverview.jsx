@@ -1,4 +1,5 @@
 import React from 'react';
+import { toast } from 'sonner';
 import {
     Users,
     TrendingUp,
@@ -21,7 +22,7 @@ const LandPoolingOverview = ({ onJoinClick, pools = [], onOpenDashboard }) => {
         if (navigator.clipboard?.writeText) {
             await navigator.clipboard.writeText(window.location.href);
         }
-        alert('Invite link copied to clipboard!');
+        toast.success('Invite link copied to clipboard!');
     };
 
     return (
@@ -147,17 +148,21 @@ const LandPoolingOverview = ({ onJoinClick, pools = [], onOpenDashboard }) => {
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                         <div style={{ display: 'flex', marginLeft: '12px' }}>
-                            {[1, 2, 3].map(i => (
-                                <div key={i} style={{
+                            {['R', 'S', 'M'].map((initial, idx) => (
+                                <div key={initial} style={{
                                     width: '40px',
                                     height: '40px',
                                     borderRadius: '50%',
-                                    backgroundColor: '#ddd',
+                                    backgroundColor: ['#2D6A4F', '#D97706', '#0369A1'][idx],
                                     border: '3px solid white',
                                     marginLeft: '-12px',
-                                    backgroundImage: `url(https://placehold.co/100x100?text=${i})`,
-                                    backgroundSize: 'cover'
-                                }}></div>
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    color: '#FFFFFF',
+                                    fontSize: '0.82rem',
+                                    fontWeight: 700
+                                }}>{initial}</div>
                             ))}
                             <div style={{
                                 width: '40px',

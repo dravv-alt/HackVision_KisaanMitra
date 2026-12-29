@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Users, Save } from 'lucide-react';
+import { toast } from 'sonner';
 import { apiFetch } from '../utils/apiClient';
 
 const CollaborativeCreatePool = () => {
@@ -32,9 +33,10 @@ const CollaborativeCreatePool = () => {
                 throw new Error(errData.detail || 'Unable to create land pool');
             }
 
+            toast.success('Land pool created!');
             navigate('/collaborative');
         } catch (error) {
-            alert(error.message);
+            toast.error(error.message);
         } finally {
             setLoading(false);
         }

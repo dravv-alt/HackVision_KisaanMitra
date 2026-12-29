@@ -6,19 +6,20 @@ import {
     Home, CheckCircle, Search, Package, X, DollarSign, Minus
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import { apiFetch, getActiveFarmerId } from '../utils/apiClient';
 import '../styles/global.css';
 
-// --- Colors from Reference ---
+// --- Unified KisanMitra Design Tokens ("Neem, Kora & Marigold") ---
 const COLORS = {
-    primary: "#8FA892", // Sage Green
-    primaryDark: "#758E78",
-    accentOchre: "#D9A54C", // Mustard
-    accentAlert: "#D9724C", // Terracotta
-    bgLight: "#FDFCF6", // Warm Beige
-    cardBeige: "#F2EFE5",
-    textMain: "#423E37", // Dark Grey/Brown
-    textSec: "#6B6358"
+    primary: "#2D6A4F",
+    primaryDark: "#1B4332",
+    accentOchre: "#D97706",
+    accentAlert: "#C2410C",
+    bgLight: "#F6F3EC",
+    cardBeige: "#EFECE4",
+    textMain: "#18221C",
+    textSec: "#4E5D53"
 };
 
 const Inventory = () => {
@@ -106,10 +107,11 @@ const Inventory = () => {
             }
             setShowAddModal(false);
             setAddItemForm({ name: '', category: 'Seeds', quantity: '', unit: 'kg', cost_per_unit: '0', notes: '' });
+            toast.success('Inventory item added!');
             await fetchInventory();
         } catch (error) {
             console.error("Add failed:", error);
-            alert(error.message || "Failed to add item.");
+            toast.error(error.message || "Failed to add item.");
         } finally {
             setSubmitting(false);
         }
@@ -125,12 +127,12 @@ const Inventory = () => {
         if (!adjustModal?.item) return;
         const itemId = adjustModal.item.item_id || adjustModal.item._id || adjustModal.item.itemId;
         if (!itemId) {
-            alert("Missing item identifier.");
+            toast.error("Missing item identifier.");
             return;
         }
         const qty = Number(adjustQty);
         if (!qty || qty <= 0) {
-            alert("Please enter a valid positive quantity.");
+            toast.error("Please enter a valid positive quantity.");
             return;
         }
         setSubmitting(true);
@@ -147,11 +149,12 @@ const Inventory = () => {
             if (!res.ok || result.success === false) {
                 throw new Error(result.detail || 'Stock update failed');
             }
+            toast.success(`Stock ${adjustModal.mode === 'restock' ? 'restocked' : 'updated'}!`);
             setAdjustModal(null);
             await fetchInventory();
         } catch (error) {
             console.error("Stock adjust failed:", error);
-            alert(error.message || "Failed to update stock.");
+            toast.error(error.message || "Failed to update stock.");
         } finally {
             setSubmitting(false);
         }
@@ -205,7 +208,7 @@ const Inventory = () => {
                             display: 'flex', alignItems: 'center', gap: '8px',
                             padding: '12px 24px', borderRadius: '12px',
                             backgroundColor: COLORS.cardBeige, color: COLORS.textMain,
-                            border: `1px solid #E6DCC8`, fontWeight: 'bold',
+                            border: `1px solid #E5E0D5`, fontWeight: 'bold',
                             cursor: 'pointer'
                         }}>
                             <BarChart size={20} /> View History
@@ -278,7 +281,7 @@ const Inventory = () => {
                             count={String(inventoryData ? (stockCards.length || harvestItemRows.length) : 3)}
                             unit="lots"
                             icon={Sprout}
-                            color="#FFF8E1"
+                            color="#FEF3C7"
                             iconColor="#F57F17"
                             status={criticalHarvestCards.length > 0 ? "At Risk" : "Stored"}
                             statusColor={criticalHarvestCards.length > 0 ? "red" : "yellow"}
@@ -302,7 +305,7 @@ const Inventory = () => {
                 </div>
 
                 {errorMsg && (
-                    <div style={{ padding: '10px 14px', borderRadius: '10px', backgroundColor: '#FFF8E1', color: '#8D6E63', fontSize: '0.9rem' }}>
+                    <div style={{ padding: '10px 14px', borderRadius: '10px', backgroundColor: '#FEF3C7', color: '#8D6E63', fontSize: '0.9rem' }}>
                         {errorMsg}
                     </div>
                 )}
@@ -334,7 +337,7 @@ const Inventory = () => {
                                     </div>
                                 ))}
                                 {criticalHarvestCards.map((card) => (
-                                    <div key={card.itemId || card._id} style={{ backgroundColor: '#FFF8E1', borderRadius: '16px', padding: '24px', border: '1px solid #FFECB3', position: 'relative', overflow: 'hidden' }}>
+                                    <div key={card.itemId || card._id} style={{ backgroundColor: '#FEF3C7', borderRadius: '16px', padding: '24px', border: '1px solid #FDE68A', position: 'relative', overflow: 'hidden' }}>
                                         <Droplets size={100} color="#F57F17" style={{ position: 'absolute', right: '-20px', top: '-20px', opacity: 0.1 }} />
                                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px' }}>
                                             <div style={{ padding: '8px', backgroundColor: 'white', borderRadius: '8px' }}>
@@ -417,7 +420,7 @@ const Inventory = () => {
                         onAdd={() => openAdjustModal('restock', item)}
                     />
                 )) : (
-                    <div style={{ backgroundColor: 'white', borderRadius: '16px', padding: '32px', border: '1px solid #E6DCC8', textAlign: 'center', color: COLORS.textSec }}>
+                    <div style={{ backgroundColor: 'white', borderRadius: '16px', padding: '32px', border: '1px solid #E5E0D5', textAlign: 'center', color: COLORS.textSec }}>
                         No {title.toLowerCase()} recorded yet. Click "Add {title}" to add your first stock item.
                     </div>
                 )}
@@ -525,7 +528,7 @@ const Inventory = () => {
                         onSell={() => openAdjustModal('use', item)}
                     />
                 )) : (
-                    <div style={{ backgroundColor: 'white', borderRadius: '16px', padding: '32px', border: '1px solid #E6DCC8', gridColumn: '1 / -1', textAlign: 'center', color: COLORS.textSec }}>
+                    <div style={{ backgroundColor: 'white', borderRadius: '16px', padding: '32px', border: '1px solid #E5E0D5', gridColumn: '1 / -1', textAlign: 'center', color: COLORS.textSec }}>
                         No stored harvest items recorded yet.
                     </div>
                 )}
@@ -709,7 +712,7 @@ const CategoryCard = ({ title, count, unit, icon, color, iconColor, status, stat
         backgroundColor: 'white',
         borderRadius: '16px',
         padding: '24px',
-        border: isAlert ? `2px solid ${COLORS.accentAlert}` : '1px solid #E6DCC8',
+        border: isAlert ? `2px solid ${COLORS.accentAlert}` : '1px solid #E5E0D5',
         cursor: 'pointer',
         boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
         transition: 'transform 0.2s',
@@ -721,7 +724,7 @@ const CategoryCard = ({ title, count, unit, icon, color, iconColor, status, stat
             </div>
             <span style={{
                 fontSize: '0.75rem', fontWeight: 'bold',
-                backgroundColor: statusColor === 'red' ? '#FFEBEE' : statusColor === 'green' ? '#E8F5E9' : statusColor === 'yellow' ? '#FFF8E1' : '#F5F5F5',
+                backgroundColor: statusColor === 'red' ? '#FFEBEE' : statusColor === 'green' ? '#E8F5E9' : statusColor === 'yellow' ? '#FEF3C7' : '#F5F5F5',
                 color: statusColor === 'red' ? '#C62828' : statusColor === 'green' ? '#2E7D32' : statusColor === 'yellow' ? '#F57F17' : '#616161',
                 padding: '4px 8px', borderRadius: '12px'
             }}>
@@ -740,10 +743,10 @@ const CategoryCard = ({ title, count, unit, icon, color, iconColor, status, stat
 const FertilizerItem = ({ name, qty, unit, status, lastUsed, icon, colorTheme, onUse, onAdd }) => {
     const IconComp = icon;
     let badgeBg = '#E8F5E9', badgeText = '#2E7D32';
-    if (colorTheme === 'amber') { badgeBg = '#FFF8E1'; badgeText = '#EF6C00'; }
+    if (colorTheme === 'amber') { badgeBg = '#FEF3C7'; badgeText = '#EF6C00'; }
 
     return (
-        <div style={{ backgroundColor: 'white', borderRadius: '16px', padding: '24px', border: '1px solid #E6DCC8', display: 'flex', flexWrap: 'wrap', gap: '24px', alignItems: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
+        <div style={{ backgroundColor: 'white', borderRadius: '16px', padding: '24px', border: '1px solid #E5E0D5', display: 'flex', flexWrap: 'wrap', gap: '24px', alignItems: 'center', boxShadow: '0 2px 4px rgba(0,0,0,0.02)' }}>
             <div style={{ width: '64px', height: '64px', borderRadius: '16px', backgroundColor: COLORS.cardBeige, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <IconComp size={32} color={COLORS.textSec} />
             </div>
@@ -756,7 +759,7 @@ const FertilizerItem = ({ name, qty, unit, status, lastUsed, icon, colorTheme, o
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
                     <span style={{ fontSize: '1.5rem', fontWeight: '900', color: COLORS.textMain }}>{qty} <span style={{ fontSize: '1rem', color: COLORS.textSec, fontWeight: 'normal' }}>{unit}</span></span>
-                    <span style={{ fontSize: '0.85rem', color: COLORS.textSec, display: 'flex', alignItems: 'center', gap: '4px', backgroundColor: COLORS.bgLight, padding: '4px 8px', borderRadius: '4px', border: '1px solid #E6DCC8' }}>
+                    <span style={{ fontSize: '0.85rem', color: COLORS.textSec, display: 'flex', alignItems: 'center', gap: '4px', backgroundColor: COLORS.bgLight, padding: '4px 8px', borderRadius: '4px', border: '1px solid #E5E0D5' }}>
                         <Clock size={14} /> Status: {lastUsed}
                     </span>
                 </div>
@@ -770,10 +773,10 @@ const FertilizerItem = ({ name, qty, unit, status, lastUsed, icon, colorTheme, o
 };
 
 const HarvestItem = ({ crop, harvestDate, qty, location, risk, riskLevel, riskColor, statusText, onDetails, onSell }) => (
-    <div className="hover-scale" style={{ backgroundColor: 'white', borderRadius: '16px', padding: '24px', border: '1px solid #E6DCC8', position: 'relative', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.04)', transition: 'transform 0.2s', cursor: 'pointer' }}>
+    <div className="hover-scale" style={{ backgroundColor: 'white', borderRadius: '16px', padding: '24px', border: '1px solid #E5E0D5', position: 'relative', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.04)', transition: 'transform 0.2s', cursor: 'pointer' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
             <div style={{ display: 'flex', gap: '12px' }}>
-                <div style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: COLORS.bgLight, border: '1px solid #E6DCC8', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <div style={{ width: '48px', height: '48px', borderRadius: '12px', backgroundColor: COLORS.bgLight, border: '1px solid #E5E0D5', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                     <Sprout size={24} color={COLORS.accentOchre} />
                 </div>
                 <div>
@@ -784,7 +787,7 @@ const HarvestItem = ({ crop, harvestDate, qty, location, risk, riskLevel, riskCo
             <MoreVertical size={20} color={COLORS.textSec} />
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderBottom: '1px dashed #E6DCC8', paddingBottom: '12px', marginBottom: '12px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', borderBottom: '1px dashed #E5E0D5', paddingBottom: '12px', marginBottom: '12px' }}>
             <div>
                 <div style={{ fontSize: '0.75rem', fontWeight: 'bold', color: COLORS.textSec, textTransform: 'uppercase' }}>Quantity</div>
                 <div style={{ fontSize: '1.5rem', fontWeight: '900', color: COLORS.textMain }}>{qty} <span style={{ fontSize: '0.9rem', color: COLORS.textSec, fontWeight: 'medium' }}>Quintals</span></div>
@@ -808,7 +811,7 @@ const HarvestItem = ({ crop, harvestDate, qty, location, risk, riskLevel, riskCo
             <p style={{ fontSize: '0.7rem', color: COLORS.textSec }}>{statusText}</p>
         </div>
 
-        <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid #E6DCC8', display: 'flex', gap: '12px' }}>
+        <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid #E5E0D5', display: 'flex', gap: '12px' }}>
             <button onClick={onDetails} style={{ flex: 1, padding: '8px', fontSize: '0.85rem', fontWeight: 'bold', color: COLORS.primaryDark, backgroundColor: 'rgba(143, 168, 146, 0.1)', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>Details</button>
             <button onClick={onSell} style={{ flex: 1, padding: '8px', fontSize: '0.85rem', fontWeight: 'bold', color: COLORS.textMain, backgroundColor: COLORS.cardBeige, border: 'none', borderRadius: '8px', cursor: 'pointer' }}>Sell</button>
         </div>

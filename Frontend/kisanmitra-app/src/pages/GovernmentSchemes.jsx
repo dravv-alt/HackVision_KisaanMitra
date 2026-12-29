@@ -5,22 +5,30 @@ import {
     ArrowRight, CreditCard, FileSignature, Mountain, Ban,
     Search, Filter, ExternalLink, Loader2
 } from 'lucide-react';
+import { toast } from 'sonner';
+import BorderBeam from '../components/ui/BorderBeam';
+import AnimatedTabs from '../components/ui/AnimatedTabs';
 import '../styles/global.css';
 
 const GovernmentSchemes = () => {
-    // --- Colors matching the design ---
+    // --- Unified KisanMitra Design Tokens ("Neem, Kora & Marigold") ---
     const colors = {
-        primary: '#8FA892',
-        primaryDark: '#758E78',
-        accentOchre: '#D9A54C',
-        backgroundLight: '#FDFCF6',
-        cardBeige: '#F2EFE5',
-        textMain: '#423E37',
-        textSecondary: '#6B6358',
+        primary: '#2D6A4F',
+        primaryDark: '#1B4332',
+        accentOchre: '#D97706',
+        backgroundLight: '#F6F3EC',
+        cardBeige: '#EFECE4',
+        textMain: '#18221C',
+        textSecondary: '#4E5D53',
     };
 
-    const filters = [
-        "All Schemes", "🌱 Crop Based", "📍 Location Based", "💰 Subsidy", "🛡️ Insurance", "🚜 Equipment"
+    const filterTabs = [
+        { id: "All Schemes", label: "All Schemes", icon: Landmark },
+        { id: "Crop Based", label: "Crop Based", icon: Sprout },
+        { id: "Location Based", label: "Location Based", icon: Mountain },
+        { id: "Subsidy", label: "Subsidy", icon: IndianRupee },
+        { id: "Insurance", label: "Insurance", icon: ShieldCheck },
+        { id: "Equipment", label: "Equipment", icon: Handshake },
     ];
 
     const [activeFilter, setActiveFilter] = useState("All Schemes");
@@ -81,15 +89,15 @@ const GovernmentSchemes = () => {
     return (
         <div className="fade-in" style={{ paddingBottom: '80px', maxWidth: '1200px', margin: '0 auto' }}>
 
-            {/* Header Hero Section */}
+            {/* Hero & Filter */}
             <div style={{
                 position: 'relative',
                 backgroundColor: colors.cardBeige,
                 borderRadius: '24px',
                 padding: '40px',
-                marginBottom: '40px',
+                marginBottom: '28px',
                 overflow: 'hidden',
-                border: '1px solid #E6DCC8'
+                border: '1px solid var(--km-border)'
             }}>
                 <div style={{ position: 'relative', zIndex: 10, maxWidth: '600px' }}>
                     <div style={{
@@ -131,29 +139,14 @@ const GovernmentSchemes = () => {
                 </div>
             </div>
 
-            {/* Filter Scroll */}
-            <div style={{ marginBottom: '40px', overflowX: 'auto', paddingBottom: '8px' }} className="hide-scrollbar">
-                <div style={{ display: 'flex', gap: '12px' }}>
-                    {filters.map((filter, index) => (
-                        <button
-                            key={index}
-                            onClick={() => setActiveFilter(filter)}
-                            style={{
-                                whiteSpace: 'nowrap',
-                                padding: '10px 20px',
-                                borderRadius: '24px',
-                                backgroundColor: activeFilter === filter ? colors.textMain : 'white',
-                                color: activeFilter === filter ? 'white' : colors.textSecondary,
-                                border: activeFilter === filter ? 'none' : '1px solid #E6DCC8',
-                                fontWeight: 'bold', fontSize: '0.9rem',
-                                cursor: 'pointer',
-                                display: 'flex', alignItems: 'center', gap: '6px',
-                                transition: 'all 0.2s'
-                            }}>
-                            {filter}
-                        </button>
-                    ))}
-                </div>
+            {/* Animated Filter Tabs */}
+            <div style={{ marginBottom: '32px' }}>
+                <AnimatedTabs
+                    layoutId="schemes-filter-tabs"
+                    activeTab={activeFilter}
+                    onChange={setActiveFilter}
+                    tabs={filterTabs}
+                />
             </div>
 
             {loading ? (
@@ -169,11 +162,10 @@ const GovernmentSchemes = () => {
                                 <Sparkles size={24} color={colors.accentOchre} fill={colors.accentOchre} /> Recommended for You
                             </h3>
 
+                            <BorderBeam radius={24} colorFrom="#2D6A4F" colorTo="#D97706">
                             <div style={{
-                                backgroundColor: 'white', borderRadius: '24px', padding: '32px',
-                                border: `2px solid rgba(217, 165, 76, 0.2)`,
-                                position: 'relative', overflow: 'hidden',
-                                boxShadow: '0 8px 30px rgba(217, 165, 76, 0.05)'
+                                backgroundColor: 'white', borderRadius: '22px', padding: '28px',
+                                position: 'relative', overflow: 'hidden'
                             }}>
                                 <div style={{ display: 'flex', flexDirection: 'row', gap: '24px', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
                                     <div style={{ display: 'flex', gap: '20px', flex: 1, minWidth: '300px' }}>
@@ -212,6 +204,7 @@ const GovernmentSchemes = () => {
                                     </button>
                                 </div>
                             </div>
+                            </BorderBeam>
                         </div>
                     )}
 
@@ -291,7 +284,7 @@ const SchemeCard = ({ title, desc, icon: Icon, iconColor, iconBg, tag, tagIcon: 
         if (link) {
             window.open(link, '_blank', 'noopener,noreferrer');
         } else {
-            alert("Official link not available for this scheme.");
+            toast.info("Official link not available for this scheme yet.");
         }
     };
 
@@ -300,8 +293,8 @@ const SchemeCard = ({ title, desc, icon: Icon, iconColor, iconBg, tag, tagIcon: 
             onClick={handleCardClick}
             className="hover-scale"
             style={{
-                backgroundColor: 'white', borderRadius: '16px', padding: '24px',
-                border: '1px solid #E6DCC8', display: 'flex', flexDirection: 'column',
+                backgroundColor: 'white', borderRadius: '18px', padding: '24px',
+                border: '1px solid var(--km-border)', display: 'flex', flexDirection: 'column',
                 cursor: 'pointer', transition: 'all 0.2s', opacity: isClosed ? 0.8 : 1,
                 minHeight: '280px'
             }}>
@@ -330,12 +323,12 @@ const SchemeCard = ({ title, desc, icon: Icon, iconColor, iconBg, tag, tagIcon: 
             </div>
 
             <div style={{
-                marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid #E6DCC8',
+                marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid var(--km-border)',
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center'
             }}>
-                <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: '#6B6358', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{footerLabel}</span>
+                <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--km-ink-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{footerLabel}</span>
                 <span style={{
-                    fontSize: '0.9rem', fontWeight: 'bold', color: isClosed ? '#6B6358' : '#8FA892',
+                    fontSize: '0.9rem', fontWeight: 'bold', color: isClosed ? 'var(--km-ink-muted)' : 'var(--km-neem-700)',
                     display: 'flex', alignItems: 'center', gap: '4px'
                 }}>
                     {footerAction} {!isClosed && <ExternalLink size={16} />}

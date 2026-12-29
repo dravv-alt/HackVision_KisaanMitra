@@ -1,5 +1,4 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
     ChevronRight,
     Home,
@@ -15,7 +14,6 @@ import '../styles/global.css';
 import MapComponent from './MapComponent';
 
 const LandPoolDetails = ({ pool, onBack, onJoin, joining = false }) => {
-    const navigate = useNavigate();
     const memberCount = pool?.joinedCount || pool?.participants?.length || 8;
     const totalLand = pool?.totalLand || (pool?.landSizeAcres ? `${pool.landSizeAcres} Acres` : '60 Bigha');
     const stageLabel = (pool?.currentStage || 'formation').replace('_', ' ');
@@ -165,7 +163,7 @@ const LandPoolDetails = ({ pool, onBack, onJoin, joining = false }) => {
                             </button>
 
                             <button
-                                onClick={() => navigate('/voice')}
+                                onClick={() => window.dispatchEvent(new Event('kisanmitra:open-voice'))}
                                 style={{
                                     padding: '14px',
                                     backgroundColor: 'white',

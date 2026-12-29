@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
     ArrowLeft,
     Star,
@@ -13,7 +12,6 @@ import '../styles/global.css';
 import MapComponent from './MapComponent';
 
 const EquipmentRentalDetails = ({ equipment, onBack, onConfirm }) => {
-    const navigate = useNavigate();
     const [startDate, setStartDate] = useState(() => new Date().toISOString().slice(0, 10));
     const [endDate, setEndDate] = useState(() => new Date(Date.now() + 2 * 86400000).toISOString().slice(0, 10));
     const [paymentMethod, setPaymentMethod] = useState('pay_on_delivery');
@@ -129,7 +127,21 @@ const EquipmentRentalDetails = ({ equipment, onBack, onConfirm }) => {
                                         border: '2px solid white',
                                         boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
                                     }}>
-                                        <img src="https://placehold.co/100x100?text=RK" alt="Owner" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                                        <div style={{
+                                    width: '44px',
+                                    height: '44px',
+                                    borderRadius: '50%',
+                                    background: 'linear-gradient(135deg, #2D6A4F 0%, #1B4332 100%)',
+                                    color: '#FFFFFF',
+                                    fontFamily: 'var(--font-display)',
+                                    fontWeight: 800,
+                                    fontSize: '0.9rem',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                }}>
+                                    RK
+                                </div>
                                     </div>
                                     <div>
                                         <p style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', margin: 0 }}>Owned by</p>
@@ -308,7 +320,7 @@ const EquipmentRentalDetails = ({ equipment, onBack, onConfirm }) => {
                             </button>
 
                             <button
-                                onClick={() => navigate('/voice')}
+                                onClick={() => window.dispatchEvent(new Event('kisanmitra:open-voice'))}
                                 style={{
                                     width: '100%',
                                     padding: '14px',
