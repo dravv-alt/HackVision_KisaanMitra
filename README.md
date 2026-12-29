@@ -1,905 +1,151 @@
-# KisaanMitra — Master Architectural README
+# KisaanMitra
 
-> **Voice-First AI Farming Assistant for Indian Farmers**
-> Reverse-engineered system architecture document · Last updated: 2026-05-10
+**Voice-first farming companion for Indian farmers** — crop planning, leaf disease diagnosis, weather-aware guidance, APMC mandi comparison, Bahi-Khata cash ledger, inventory tracking, government schemes, and collaborative equipment/land pooling across **English, Hindi, and Marathi**.
 
 ---
 
-## 1. System Overview
+## Stack
 
-KisaanMitra is a **voice-first, AI-powered farming assistant** targeting Indian farmers. It provides crop planning, market prices, government scheme discovery, financial tracking, inventory management, collaborative farming, and weather-based advisory — all accessible via Hindi voice input.
-
-| Dimension | Detail |
+| Layer | Technologies |
 |---|---|
-| **Frontend** | React 19 + Vite 7, SPA with react-router-dom v7 |
-| **Backend** | Python FastAPI, uvicorn |
-| **Database** | MongoDB (pymongo sync + motor async) |
-| **Vector DB** | ChromaDB (local SQLite-backed) |
-| **AI/LLM** | Groq Llama 3.1-8B (intent classification) |
-| **STT** | OpenAI Whisper (local, base model) |
-| **Translation** | Argos Translate (Hindi↔English) |
-| **Orchestration** | LangGraph state machine (optional) |
-| **Auth** | Twilio Verify OTP + JWT (PyJWT) |
-| **External APIs** | OpenWeatherMap, Mandi API, Geoapify, IPInfo |
+| **Frontend** | React 19, Vite 7, Tailwind CSS v4 (`@tailwindcss/vite`), React Router v7, Framer Motion, Recharts, `cmdk`, `sonner`, Leaflet, `react-big-calendar`, `lucide-react` |
+| **Backend** | Python 3.12, FastAPI, Uvicorn, Pydantic |
+| **Database** | MongoDB (PyMongo sync + Motor async) |
+| **Voice & AI** | Groq Llama classifier, Whisper STT, Argos Translate, LangGraph flow, ChromaDB vector store, two-turn confirmation gate before database writes |
+| **External APIs** | OpenWeatherMap, Mandi / APMC data, Geoapify, IPInfo, Twilio Verify OTP |
 
 ---
 
-## 2. Product Vision
+## Live Repository Structure
 
-An AI assistant that a rural Indian farmer can **speak to in Hindi** and receive structured, actionable advice about:
-- What crops to plant (based on soil, weather, market demand)
-- Current market prices at nearby mandis
-- Eligible government schemes
-- Financial profit/loss tracking
-- Inventory & storage management
-- Collaborative farming (equipment rental, land pooling)
-- Weather alerts and farming calendar
-
----
-
-## 3. Full Architecture Overview
-
-```
-┌──────────────────────────────────────────────────────────┐
-│                    FRONTEND (React/Vite)                 │
-│  Landing → Login/OTP → Onboarding → Dashboard → Features │
-│  VoiceAgent (FloatingMic → VoiceInterface → Cards)       │
-└──────────────┬───────────────────────────────┬───────────┘
-               │ HTTP (localhost:8000)         │
-               ▼                               ▼
-┌──────────────────────────┐   ┌────────────────────────────┐
-│   FastAPI Router Layer   │   │   Voice Agent Pipeline     │
-│   /api/v1/*              │   │   Hindi→Translate→Classify │
-│   12 router modules      │   │   →Retrieve→Synthesize     │
-│   CORS: allow all        │   │   →Explain→MemorySync      │
-└──────────┬───────────────┘   └──────────┬─────────────────┘
-           │                              │
-           ▼                              ▼
-┌───────────────────────┐    ┌─────────────────────────────┐
-│  MongoDB (KisaanMitra)│    │  ChromaDB (Vector Store)    │
-│  25+ collections      │    │  Crop info, Scheme info     │
-│  Time-series design   │    │  Conversation memory        │
-└───────────────────────┘    └─────────────────────────────┘
-           │
-           ▼
-┌──────────────────────────────────────────┐
-│  External APIs                           │
-│  OpenWeatherMap │ Mandi API │ Geoapify   │
-│  Twilio Verify  │ Groq LLM │ IPInfo      │
-└──────────────────────────────────────────┘
-```
-
----
-
-## 4. Repository Structure
-
-```
+```text
 HackVision_KisaanMitra/
 ├── Backend/
-│   ├── api/                    # FastAPI app (main.py, config, routers/)
-│   │   └── routers/            # 12 route modules
-│   ├── auth/                   # Twilio OTP + JWT services
-│   ├── database/               # MongoDB connection, models, seeds, utils
-│   ├── Voice_agent/            # Core AI agent (PRIMARY)
-│   │   ├── core/               # agent.py, graph.py, intent.py, llama_classifier.py
-│   │   ├── input_processing/   # speech_to_text.py, translator.py
-│   │   ├── retrieval/          # retriever.py, vector_store.py, weather/market services
-│   │   ├── reasoning/          # planner.py, synthesizer.py
-│   │   ├── memory/             # session_memory.py, summary_memory.py
-│   │   ├── connectors/         # financial, collaborative, inventory, alerts
-│   │   ├── cards/              # UI card models (crop, weather, market, scheme)
-│   │   ├── explain/            # explanation_builder.py
-│   │   └── schemas/            # Pydantic intent schemas
-│   ├── Farm_management/        # 3-stage farm lifecycle
-│   │   ├── Planning_stage/     # Crop selection, weather, scheme matching
-│   │   ├── Farming_stage/      # Disease detection, irrigation, fertilizer
-│   │   └── Post_Harvest_stage/ # Market analysis, storage, transport
-│   ├── Financial_tracking/     # Income/expense engine
-│   ├── Gov_Schemes/            # Government scheme matching
-│   ├── Inventory/              # Stock management
-│   ├── Alerts/                 # Alert generation
-│   ├── Collaborative_Farming/  # Equipment rental, land pooling
-│   ├── dashboard/              # Empty __init__.py only
-│   ├── updatedvoiceagent/      # DUPLICATE of Voice_agent (near-identical)
-│   ├── chroma_db/              # ChromaDB SQLite data
-│   └── documentation/          # Internal docs
-├── Frontend/
-│   ├── kisanmitra-app/         # PRIMARY React app (Vite)
-│   │   └── src/
-│   │       ├── pages/          # 14 page components + Onboarding/
-│   │       ├── components/     # Layout, Sidebar, VoiceAgent, VoiceInterface/
-│   │       ├── context/        # OnboardingContext, LanguageContext
-│   │       ├── utils/          # translations.js (i18n)
-│   │       └── styles/         # global.css, layout.css
-│   ├── Auth_Landing_screens/           # Stitch landing page refs (empty)
-│   ├── Dashboard_Screens/              # Stitch refs (empty)
-│   ├── VoiceFirstChatInterface/        # readme.md + stitch ref
-│   ├── Alert_System/                   # Stitch ref (empty)
-│   ├── Financial_Tracking/             # Stitch ref (empty)
-│   ├── Government_Schemes/             # Stitch ref (empty)
-│   ├── Inventory_System/               # Stitch ref (empty)
-│   ├── Collaborative_Farming_Screens/  # Stitch ref (empty)
-│   └── stitch_kisanmitra_landing_page/ # Stitch ref (empty)
-├── src/components/             # Abandoned: Finance/, VoiceInterface/ (empty dirs)
-├── error-root-analyzer/        # Skill: debugging reference
-├── fastapi-backend-builder/    # Skill: backend scaffolding reference
-├── repo-documenter/            # Skill: documentation generator
-├── repo-structure-improver/    # Skill: structure improvement guide
-├── integration/                # Skill integration guides
-├── *.bat                       # Windows launch/test scripts
-├── *.md                        # Various troubleshooting guides
-└── *.py                        # Root-level debug/test scripts
-```
-
----
-
-## 5. Frontend Architecture
-
-### 5.1 Tech Stack
-| Library | Version | Purpose |
-|---|---|---|
-| React | 19.2.0 | UI framework |
-| Vite | 7.2.4 | Build tool |
-| react-router-dom | 7.12.0 | Client-side routing |
-| lucide-react | 0.562.0 | Icons |
-| leaflet + react-leaflet | 1.9.4 / 5.0.0 | Maps (Location setup) |
-| react-big-calendar | 1.19.4 | Farming calendar |
-| date-fns | 4.1.0 | Date utilities |
-
-### 5.2 Routing Structure
-
-| Path | Component | Status |
-|---|---|---|
-| `/` | `Landing` | ✅ WORKING |
-| `/login` | `Login` (OTP) | ✅ WORKING |
-| `/onboarding/language` | `LanguageSelection` | ✅ WORKING |
-| `/onboarding/location` | `LocationSetup` | ✅ WORKING |
-| `/onboarding/soil` | `SoilTypeSelection` | ✅ WORKING |
-| `/onboarding/size` | `FarmSizeInput` | ✅ WORKING |
-| `/onboarding/crops` | `CropSelection` | ✅ WORKING |
-| `/onboarding/summary` | `OnboardingSummary` | ✅ WORKING |
-| `/dashboard` | `Dashboard` | ✅ WORKING |
-| `/active-crops` | `ActiveCrops` | ✅ WORKING |
-| `/alerts` | `PriorityAlerts` | ✅ WORKING |
-| `/farm-management` | `FarmManagement` | ✅ WORKING |
-| `/farm-management/planning` | `PlanningStage` | ✅ WORKING |
-| `/farm-management/farming` | `FarmingStage` | ✅ WORKING |
-| `/farm-management/post-harvest` | `PostHarvestStage` | ✅ WORKING |
-| `/farm-management/calendar` | `FarmingCalendarPage` | ✅ WORKING |
-| `/collaborative` | `CollaborativeFarming` | ✅ WORKING |
-| `/collaborative/create-pool` | `CollaborativeCreatePool` | ✅ WORKING |
-| `/inventory` | `Inventory` | ✅ WORKING |
-| `/finance` | `Finance` | ✅ WORKING |
-| `/schemes` | `GovernmentSchemes` | ✅ WORKING |
-
-### 5.3 State Management
-- **OnboardingContext**: Stores language, location, soil, farm size, crops. Persists to `localStorage`. Calls `/api/v1/onboarding/complete` on finish.
-- **LanguageContext**: Global language selection for i18n (`translations.js` has Hindi/English/Marathi).
-- **No global auth state**: Auth tokens are NOT stored in React context. Login flow exists in `Login.jsx` but token persistence is incomplete.
-
-### 5.4 Component Hierarchy
-```
-App
-├── LanguageProvider
-│   └── OnboardingProvider
-│       └── BrowserRouter
-│           ├── Landing (/)
-│           ├── Login (/login)
-│           ├── OnboardingGuard → Onboarding screens
-│           └── Layout (app shell)
-│               ├── Header (BackButton + Menu + Title)
-│               ├── Sidebar (nav links)
-│               ├── Outlet → Page components
-│               └── VoiceAgent (FloatingMicButton + VoiceInterface)
-```
-
-### 5.5 Key Frontend Issues
-
-| Issue | Severity | Detail |
-|---|---|---|
-| **No auth token storage** | 🔴 CRITICAL | Login.jsx calls OTP API but doesn't persist JWT token to context/localStorage for subsequent API calls |
-| **Mock auth dependency** | 🔴 CRITICAL | `get_current_user()` in backend returns hardcoded `F001` — frontend never sends auth headers |
-| **Duplicate Login.jsx** | 🟡 MEDIUM | Two Login files: `pages/Login.jsx` AND `pages/Onboarding/Login.jsx` |
-| **Duplicate inventory router** | 🟡 MEDIUM | `main.py` line 41 and 51 both register inventory router |
-| **Empty frontend dirs** | 🟡 MEDIUM | 8 Frontend subdirs contain only stitch refs, no actual code |
-| **Abandoned src/components** | 🟢 LOW | Root `src/components/` has empty Finance/ and VoiceInterface/ dirs |
-
----
-
-## 6. Backend Architecture
-
-### 6.1 API Application (FastAPI)
-
-**Entry**: `Backend/api/main.py` → `uvicorn` on port 8000
-**Config**: `Backend/api/config.py` (pydantic-settings)
-**Prefix**: All routes under `/api/v1/`
-
-### 6.2 Router Modules (12 total)
-
-| Router | File | Prefix | Key Endpoints |
-|---|---|---|---|
-| auth | `routers/auth.py` | `/auth` | `POST /send-otp`, `POST /verify-otp`, `POST /refresh-token`, `GET /verify-token` |
-| onboarding | `routers/onboarding.py` | `/onboarding` | `POST /complete` |
-| dashboard | `routers/dashboard.py` | (none) | `GET /dashboard/stats`, `GET /dashboard/timeline`, `GET /dashboard/finance`, `GET /alerts` |
-| voice_agent | `routers/voice_agent.py` | (none) | `POST /voice/process`, `POST /voice/process-audio` |
-| farm_management | `routers/farm_management.py` | — | Farm lifecycle endpoints |
-| crops | `routers/crops.py` | — | Active crop CRUD |
-| calendar | `routers/calendar.py` | — | Farming calendar events |
-| alerts | `routers/alerts.py` | — | Alert management |
-| inventory | `routers/inventory.py` | — | Inventory CRUD |
-| financial | `routers/financial.py` | — | Finance transactions |
-| gov_schemes | `routers/gov_schemes.py` | — | Scheme search/eligibility |
-| collaborative | `routers/collaborative.py` | — | Equipment rental, land pooling |
-
-### 6.3 Dependencies (`Backend/api/dependencies.py`)
-
-| Function | Behavior |
-|---|---|
-| `get_db_client()` | Returns sync pymongo `MongoClient` or `None` |
-| `get_sync_db()` | Returns `client["KisaanMitra"]` database |
-| `get_current_user()` | ⚠️ **HARDCODED** — returns `{"id": "F001", "role": "farmer"}` always |
-
-### 6.4 Dual DB Access Pattern (ARCHITECTURAL FLAW)
-
-The codebase has **two different database access patterns**:
-
-1. **Sync (pymongo)**: `dependencies.py` → `get_db_client()` → used by most routers
-2. **Async (motor)**: `database/connection.py` → `get_database()` → used by dashboard router
-
-This creates inconsistency. The dashboard uses `async` motor queries while all other routers use sync pymongo calls inside async FastAPI handlers.
-
-### 6.5 Feature Module Architecture
-
-Each backend module (Financial_tracking, Gov_Schemes, Inventory, Alerts, Collaborative_Farming) follows a consistent pattern:
-
-```
-Module/
-├── __init__.py      # Module exports
-├── constants.py     # Enums, config values
-├── models.py        # Pydantic data models
-├── service.py       # Business logic layer
-├── engines/         # Computation engines
-├── repositories/    # Data access layer
-└── cli_demo.py      # Standalone CLI testing
-```
-
----
-
-## 7. Database Architecture
-
-### 7.1 MongoDB Collections (25 defined in models.py)
-
-**Standard Collections:**
-
-| # | Collection | Model | Key Fields |
-|---|---|---|---|
-| 1 | users | `User` | phone, passwordHash, role |
-| 2 | farmers | `Farmer` | userId(FK), language, location, soilType, landSizeAcres |
-| 3 | crops_master | `CropMaster` | cropKey, localNames, season, maturityDays |
-| 4 | schemes_master | `SchemeMaster` | schemeKey, eligibilityRules, requiredDocuments |
-| 5 | disease_master | `DiseaseMaster` | diseaseKey, affectedCrops, symptoms, remedy |
-| 6 | mandi_master | `MandiMaster` | mandiName, state, district, facilities |
-| 7 | farmer_crops | `FarmerCrop` | farmerId(FK), cropKey, stage, sowingDate |
-| 8 | inventory_items | `InventoryItem` | farmerId(FK), cropKey, quantityKg, healthStatus |
-
-**Time-Series Collections:**
-
-| # | Collection | Model | MetaField |
-|---|---|---|---|
-| 12 | sessions | `Session` | conversationMeta |
-| 13 | cards | `Card` | cardMeta |
-| 14 | crop_stage_logs | `CropStageLog` | eventMeta |
-| 15 | tasks_calendar | `Task` | taskMeta |
-| 16 | inventory_logs | `InventoryLog` | inventoryMeta |
-| 17 | finance_transactions | `FinanceTransaction` | transactionMeta |
-| 19 | mandi_prices_cache | `MandiPrice` | marketMeta |
-| 20 | weather_data | `WeatherData` | locationMeta |
-| 21 | alerts | `Alert` | alertMeta |
-| 22 | crop_doctor_reports | `CropDoctorReport` | scanMeta |
-| 23 | equipment_rentals | `EquipmentRental` | rentalMeta |
-| 24 | scheme_applications | `SchemeApplication` | schemeMeta |
-| 25 | audit_logs | `AuditLog` | auditMeta |
-
-### 7.2 DB Naming Inconsistency (CRITICAL)
-
-| Location | DB Name Used |
-|---|---|
-| `.env` MONGODB_DB_NAME | `KisaanMitra` |
-| `database/connection.py` DB_NAME | `KisaanMitra` |
-| `api/config.py` DATABASE_NAME | `kisaan_mitra` |
-| `api/dependencies.py` DB_NAME | `KisaanMitra` |
-| `routers/auth.py` | `kisanmitra` (lowercase, no underscore) |
-| `routers/onboarding.py` | `kisanmitra` (lowercase, no underscore) |
-| `dashboard.py` | Uses `get_database()` → `KisaanMitra` |
-
-**Result**: Auth and onboarding write to a DIFFERENT database than dashboard reads from. This is a **data isolation bug**.
-
-### 7.3 Collection Name Inconsistency
-
-Dashboard queries these collections: `active_crops`, `farmer_crops`, `alerts`, `weather_data`, `market_prices`, `calendar_events`, `tasks_calendar`, `finance_transactions`, `financial_transactions`, `farmers`
-
-But seed data scripts and models use different names. The dashboard uses **fallback multi-collection queries** to handle this.
-
----
-
-## 8. AI + Voice System Architecture
-
-### 8.1 Voice Agent Pipeline (10-Step Linear Flow)
-
-```
-Hindi Voice/Text Input
-  │
-  ├─1─► Get/Create ConversationContext (session memory)
-  ├─2─► Translate Hindi → English (Argos Translate)
-  ├─3─► Classify Intent (Llama 3.1-8B via Groq API)
-  ├─4─► Create Reasoning Plan
-  ├─5─► Retrieve Info (ChromaDB vector search + Weather API + Market API)
-  ├─6─► Synthesize → Generate UI Cards
-  ├─7─► Build English Explanation
-  ├─8─► Build Hindi Explanation
-  ├─9─► Update Conversation Context
-  └─10─► Return AgentResponse (cards + explanations)
-```
-
-### 8.2 LangGraph Alternative (Optional)
-
-File: `Voice_agent/core/graph.py` — StateGraph with 6 nodes:
-`translate_input → classify_intent → retrieve_info → synthesize → explain → memory_sync`
-
-Activated by `use_graph=True` in API request. Falls back to linear flow on failure.
-
-### 8.3 Intent Classification (24 intents)
-
-| Intent | Description |
-|---|---|
-| `crop_planning` | Crop recommendations |
-| `market_price` | Market prices |
-| `government_scheme` | Govt scheme queries |
-| `finance_report` | P&L summary |
-| `add_expense` | Record expense |
-| `add_income` | Record income |
-| `cost_analysis` | Spending analysis |
-| `optimization_advice` | Cost reduction |
-| `disease_diagnosis` | Crop disease symptoms |
-| `disease_treatment` | Disease treatment |
-| `weather_query` | Weather conditions |
-| `harvest_timing` | Harvest timing |
-| `selling_decision` | Sell now? |
-| `storage_decision` | Storage advice |
-| `fertilizer_advice` | Fertilizer recs |
-| `irrigation_advice` | Irrigation recs |
-| `equipment_rental` | Rent equipment |
-| `land_pooling` | Cooperative farming |
-| `check_stock` | Inventory check |
-| `sell_recommendation` | Sell stored crops |
-| `check_alerts` | View alerts |
-| `post_harvest_query` | Post-harvest handling |
-| `follow_up` | Follow-up question |
-| `unknown` | Unclassifiable |
-
-### 8.4 RAG Pipeline
-
-- **Vector Store**: ChromaDB (local, SQLite-backed at `Backend/chroma_db/`)
-- **Retriever**: Intent-based routing — crop queries → vector search + weather + market; scheme queries → vector search; weather → live API
-- **Sources**: `weather_service.py` (OpenWeatherMap), `market_service.py` (Mandi API), `sources.py` (knowledge registry)
-
-### 8.5 Synthesizer Connectors
-
-The synthesizer bridges Voice Agent to feature modules:
-
-| Connector | Target Module | Intents Served |
-|---|---|---|
-| `financial_connector` | Financial_tracking | finance_report, add_expense, add_income, cost_analysis, optimization_advice |
-| `collaborative_connector` | Collaborative_Farming | equipment_rental, land_pooling, view_marketplace |
-| `inventory_connector` | Inventory | check_stock, sell_recommendation |
-| `alerts_connector` | Alerts | check_alerts, reminder_check |
-
----
-
-## 9. Authentication Flow
-
-```
-Frontend (Login.jsx)          Backend (/api/v1/auth)
-─────────────────────         ────────────────────────
-Enter phone number
-  → POST /send-otp ──────────► TwilioAuthService.send_otp()
-                                  │ Twilio enabled? → Verify V2 API
-                                  │ Twilio disabled? → Mock OTP "123456"
-  ◄── {success, otp?} ───────────┘
-
-Enter OTP
-  → POST /verify-otp ─────────► TwilioAuthService.verify_otp()
-                                  │ Check/create user in MongoDB
-                                  │ Generate JWT (720hr expiry)
-  ◄── {token, user_id, farmer_id, needs_onboarding}
-
-If needs_onboarding:
-  → Navigate to /onboarding/language → ... → /onboarding/summary
-  → POST /onboarding/complete ─► Create farmer profile in MongoDB
-
-Dashboard access:
-  ⚠️ NO AUTH HEADERS SENT — get_current_user() returns hardcoded F001
-```
-
-**CRITICAL AUTH GAPS:**
-1. Frontend Login.jsx receives JWT but doesn't store it
-2. No auth middleware on any protected route
-3. `get_current_user()` is a mock that always returns `F001`
-4. Auth router writes to `db["kisanmitra"]` but dashboard reads from `db["KisaanMitra"]`
-
----
-
-## 10. API Mapping
-
-| Method | Endpoint | Auth | DB | Status |
-|---|---|---|---|---|
-| POST | `/api/v1/auth/send-otp` | None | — | ✅ Working |
-| POST | `/api/v1/auth/verify-otp` | None | pymongo sync | ⚠️ Wrong DB name |
-| POST | `/api/v1/auth/resend-otp` | None | — | ✅ Working |
-| POST | `/api/v1/auth/refresh-token` | Bearer | — | ✅ Working |
-| GET | `/api/v1/auth/verify-token` | Bearer | — | ✅ Working |
-| POST | `/api/v1/onboarding/complete` | None | pymongo sync | ⚠️ Wrong DB name |
-| GET | `/api/v1/dashboard/stats` | Mock | motor async | ✅ Working |
-| GET | `/api/v1/dashboard/timeline` | Mock | motor async | ✅ Working |
-| GET | `/api/v1/dashboard/finance` | Mock | motor async | ✅ Working |
-| GET | `/api/v1/alerts` | Mock | motor async | ✅ Working |
-| POST | `/api/v1/voice/process` | Mock | pymongo sync | ✅ Working |
-| POST | `/api/v1/voice/process-audio` | Mock | pymongo sync | ⚠️ Requires FFmpeg |
-
----
-
-## 11. State Management Mapping
-
-| Layer | Mechanism | Scope |
-|---|---|---|
-| Frontend — Language | `LanguageContext` (React Context) | Global |
-| Frontend — Onboarding | `OnboardingContext` + localStorage | Global |
-| Frontend — Auth | ⚠️ **NONE** — token not persisted | Missing |
-| Frontend — Page Data | Local `useState` per page + `fetch()` | Per-component |
-| Backend — Session | `VoiceAgent._active_contexts` (in-memory dict) | Process lifetime |
-| Backend — Memory | `SessionMemory` → MongoDB `sessions` collection | Persistent |
-| Backend — Vector | ChromaDB local instance | Persistent |
-
----
-
-## 12. Feature Mapping Table
-
-| Feature | Frontend | Backend API | Backend Logic | DB | AI | Status |
-|---|---|---|---|---|---|---|
-| Landing Page | `Landing.jsx` (32KB) | — | — | — | — | ✅ WORKING |
-| OTP Login | `Login.jsx` | `/auth/*` | `twilio_service`, `jwt_service` | pymongo | — | ⚠️ PARTIAL (token not stored) |
-| Onboarding Flow | 6 pages + context | `/onboarding/complete` | — | pymongo | — | ⚠️ PARTIAL (wrong DB name) |
-| Dashboard | `Dashboard.jsx` (20KB) | `/dashboard/stats,timeline,finance` | — | motor async | — | ✅ WORKING |
-| Active Crops | `ActiveCrops.jsx` | `/crops/*` | — | pymongo | — | ✅ WORKING |
-| Farm Management Hub | `FarmManagement.jsx` | `/farm-management/*` | Farm_management/ | pymongo | — | ✅ WORKING |
-| Planning Stage | `PlanningStage.jsx` | via voice agent | `Planning_stage/service.py` | pymongo | ✅ LLM | ✅ WORKING |
-| Farming Stage | `FarmingStage.jsx` | via voice agent | `Farming_stage/` | pymongo | ✅ ML | ✅ WORKING |
-| Post-Harvest | `PostHarvestStage.jsx` | via voice agent | `Post_Harvest_stage/` | pymongo | — | ✅ WORKING |
-| Voice Agent | `VoiceAgent.jsx` + `VoiceInterface/` | `/voice/process` | `Voice_agent/` | pymongo+chroma | ✅ Groq+Whisper | ✅ WORKING |
-| Financial Tracking | `Finance.jsx` (35KB) | `/financial/*` | `Financial_tracking/` | pymongo | — | ✅ WORKING |
-| Government Schemes | `GovernmentSchemes.jsx` (20KB) | `/gov-schemes/*` | `Gov_Schemes/` | pymongo+chroma | — | ✅ WORKING |
-| Inventory | `Inventory.jsx` (39KB) | `/inventory/*` | `Inventory/` | pymongo | — | ✅ WORKING |
-| Alerts | `PriorityAlerts.jsx` | `/alerts` | `Alerts/` | motor async | — | ✅ WORKING |
-| Collaborative Farming | `CollaborativeFarming.jsx` | `/collaborative/*` | `Collaborative_Farming/` | pymongo | — | ✅ WORKING |
-| Farming Calendar | `FarmingCalendarPage.jsx` | `/calendar/*` | — | pymongo | — | ✅ WORKING |
-| Audio Input (STT) | VoiceInterface | `/voice/process-audio` | Whisper STT | — | ✅ Whisper | ⚠️ PARTIAL (FFmpeg dep) |
-
----
-
-## 13. User Flow Mapping
-
-### Primary Happy Path
-```
-User opens app → Landing page → Tap "Get Started"
-  → Login (enter phone) → Receive OTP → Verify
-  → Onboarding: Language → Location → Soil → Farm Size → Crops → Summary
-  → Dashboard (weather, active crops, alerts, market prices, finance)
-  → Tap FloatingMic → VoiceInterface opens
-  → Speak in Hindi → STT → Intent classification → Retrieve → Response cards
-  → Navigate to specific features via Sidebar
-```
-
-### Data Flow: Voice Query
-```
-User speaks Hindi
-  → Browser MediaRecorder API captures audio
-  → POST /voice/process-audio (multipart file upload)
-  → WhisperSTT.transcribe() → Hindi text
-  → ArgosTranslate.hindi_to_english() → English text
-  → Llama3.1-8B via Groq API → Intent + Entities (JSON)
-  → Pydantic validation → IntentClassificationResult
-  → Retriever routes by intent → ChromaDB/WeatherAPI/MandiAPI
-  → Synthesizer creates Cards (CropCard, WeatherCard, etc.)
-  → ExplanationBuilder generates bilingual explanation
-  → SessionMemory saves context to MongoDB
-  → Response JSON → Frontend renders cards
-```
-
----
-
-## 14. Broken Feature Audit
-
-| Issue | Category | Severity | Detail |
-|---|---|---|---|
-| Auth token not persisted | Auth | 🔴 CRITICAL | Frontend receives JWT but never stores or sends it |
-| `get_current_user()` is a mock | Auth | 🔴 CRITICAL | All API calls use hardcoded farmer ID `F001` |
-| Database name mismatch | Database | 🔴 CRITICAL | Auth writes to `kisanmitra`, dashboard reads from `KisaanMitra` |
-| Duplicate inventory router | API | 🟡 MEDIUM | `main.py` registers inventory router twice (lines 41 & 51) |
-| `updatedvoiceagent/` is duplicate | Architecture | 🟡 MEDIUM | Near-identical copy of `Voice_agent/` |
-| `src/components/` abandoned | Architecture | 🟢 LOW | Empty Finance/ and VoiceInterface/ directories |
-| 8 empty Frontend subdirs | Architecture | 🟢 LOW | Only contain stitch_kisanmitra_landing_page refs |
-| `dashboard/` backend empty | Architecture | 🟢 LOW | Contains only `__init__.py` |
-
----
-
-## 15. Missing Feature Audit
-
-| Missing Feature | Impact | Detail |
-|---|---|---|
-| **Auth middleware** | 🔴 CRITICAL | No endpoint is actually protected. Any request succeeds without a token. |
-| **User profile page** | 🟡 MEDIUM | No settings/profile screen after onboarding |
-| **Logout flow** | 🟡 MEDIUM | No logout endpoint or frontend handler |
-| **Push notifications** | 🟡 MEDIUM | Alerts exist in DB but no push delivery mechanism |
-| **TTS (Text-to-Speech)** | 🟡 MEDIUM | Voice-first app has STT but NO TTS — responses are text-only |
-| **Image-based disease detection** | 🟡 MEDIUM | `CropDoctorReport` model exists but no image upload/ML pipeline |
-| **Real-time WebSocket** | 🟢 LOW | All communication is request-response, no live updates |
-| **Multi-tenant isolation** | 🟢 LOW | Single hardcoded farmer ID, no data isolation |
-
----
-
-## 16. Technical Debt Analysis
-
-| Debt Item | Severity | Effort to Fix |
-|---|---|---|
-| Hardcoded `get_current_user()` | 🔴 HIGH | 2-4 hours |
-| DB name inconsistency (3 different names) | 🔴 HIGH | 1 hour |
-| Duplicate `updatedvoiceagent/` directory | 🟡 MEDIUM | 30 min (delete) |
-| Sync pymongo inside async handlers | 🟡 MEDIUM | 8-16 hours (migrate to motor) |
-| Duplicate motor/dnspython in requirements.txt | 🟢 LOW | 5 min |
-| Duplicate Pillow in requirements.txt | 🟢 LOW | 5 min |
-| `torch` commented out in requirements | 🟢 LOW | Whisper needs it at runtime |
-| No error boundary in React | 🟡 MEDIUM | 2 hours |
-| No loading/error states on many pages | 🟡 MEDIUM | 4-8 hours |
-| Credentials committed to .env | 🔴 HIGH | Rotate all keys immediately |
-
----
-
-## 17. Scalability Concerns
-
-1. **Singleton pattern everywhere**: Voice agent, classifiers, STT, services all use module-level singletons. Not thread-safe for multi-worker deployment.
-2. **In-memory session storage**: `_active_contexts` dict lives in process memory. Lost on restart, not shared across workers.
-3. **Sync MongoDB in async handlers**: Blocking calls inside FastAPI async handlers will exhaust the threadpool under load.
-4. **Whisper model loaded in-process**: ~300MB model loaded at startup. Blocks the FastAPI server for 10-30 seconds.
-5. **No connection pooling**: MongoDB connections created per-request in some paths.
-6. **No rate limiting**: All endpoints open to unlimited requests.
-7. **ChromaDB local SQLite**: Not suitable for multi-process or distributed deployment.
-
----
-
-## 18. Security Concerns
-
-| Concern | Severity | Detail |
-|---|---|---|
-| **API keys committed to git** | 🔴 CRITICAL | `.env` contains live Twilio, Groq, Gemini, OpenWeather keys |
-| **No auth on any endpoint** | 🔴 CRITICAL | All data accessible without authentication |
-| **JWT secret is default** | 🔴 CRITICAL | `JWT_SECRET_KEY=your_super_secret_jwt_key_change_this_in_production` |
-| **CORS allows all origins** | 🟡 HIGH | `allow_origins=["*"]` in production is dangerous |
-| **No input validation on voice** | 🟡 MEDIUM | Raw Hindi text passed to LLM without sanitization |
-| **No rate limiting on OTP** | 🟡 MEDIUM | Twilio OTP endpoint can be spammed |
-| **Temp files not cleaned on crash** | 🟢 LOW | `temp_voice/` directory may accumulate files |
-
----
-
-## 19. Performance Bottlenecks
-
-1. **Whisper model loading**: 10-30s cold start
-2. **Groq API latency**: Each intent classification = 1 network roundtrip (~200-500ms)
-3. **Argos Translate**: CPU-bound translation adds ~100-300ms
-4. **Dashboard N+1 queries**: `get_dashboard_stats()` makes 5-6 separate MongoDB queries
-5. **No caching**: Weather/market data fetched fresh every request
-6. **Large page components**: `Inventory.jsx` (39KB), `Finance.jsx` (35KB) — monolithic
-
----
-
-## 20. Refactoring Recommendations
-
-### Immediate (Before Demo)
-1. **Fix DB name**: Standardize to `KisaanMitra` everywhere
-2. **Implement auth middleware**: Create `get_authenticated_user()` dependency that validates JWT
-3. **Store JWT in frontend**: Save token to localStorage after login, send in Authorization header
-4. **Delete `updatedvoiceagent/`**: It's a duplicate
-5. **Remove duplicate inventory router** in `main.py`
-
-### Short-Term (1-2 Weeks)
-6. Migrate all DB access to async motor
-7. Add TTS (Google TTS or edge-tts) for voice responses
-8. Add error boundaries and loading states in React
-9. Extract API service layer in frontend (centralize fetch calls)
-10. Add `.env.example` and remove secrets from committed `.env`
-
-### Long-Term
-11. Split monolithic page components into smaller composable units
-12. Add Redis caching for weather/market data
-13. Move Whisper to a separate microservice
-14. Implement WebSocket for real-time voice streaming
-15. Add proper CI/CD pipeline
-
----
-
-## 21. Immediate Fix Priority List
-
-| Priority | Fix | File(s) | Estimated Time |
-|---|---|---|---|
-| P0 | Rotate all committed API keys | `.env` | 30 min |
-| P0 | Fix DB name inconsistency | `auth.py`, `onboarding.py`, `config.py` | 30 min |
-| P1 | Implement real `get_current_user()` | `dependencies.py` | 2 hours |
-| P1 | Store JWT in frontend | `Login.jsx`, new `AuthContext.jsx` | 3 hours |
-| P1 | Remove duplicate inventory router | `main.py` line 51 | 5 min |
-| P2 | Delete `updatedvoiceagent/` | directory | 5 min |
-| P2 | Clean empty Frontend directories | 8 dirs | 10 min |
-
----
-
-## 22. Long-Term Architecture Recommendations
-
-1. **Adopt a monorepo tool** (Turborepo/Nx) to manage frontend + backend
-2. **Add API gateway** (Kong/Traefik) for rate limiting, auth, and routing
-3. **Separate voice processing** into a dedicated microservice with GPU support
-4. **Implement event-driven architecture** using Celery + Redis (already in requirements) for background tasks like weather polling, alert generation
-5. **Add observability**: Structured logging, Prometheus metrics, distributed tracing
-6. **Database migration tooling**: Use Beanie ODM or mongomock for testing
-
----
-
-## 23. Suggested Folder Restructure
-
-```
-KisaanMitra/
-├── backend/
-│   ├── app/
-│   │   ├── main.py
-│   │   ├── config.py
-│   │   ├── dependencies.py
-│   │   ├── middleware/          # NEW: auth middleware
-│   │   └── routers/
-│   ├── core/
-│   │   ├── database/           # connection, models, utils, seeds
-│   │   └── auth/               # twilio, jwt
-│   ├── modules/
-│   │   ├── voice_agent/        # Single voice agent (remove duplicate)
-│   │   ├── farm_management/
-│   │   ├── financial/
-│   │   ├── inventory/
-│   │   ├── schemes/
-│   │   ├── collaborative/
-│   │   └── alerts/
+│   ├── api/
+│   │   ├── main.py              # FastAPI entry point (/api/v1/*)
+│   │   ├── config.py            # Settings & environment loading
+│   │   ├── dependencies.py      # Sync MongoDB client & current user dependency
+│   │   └── routers/             # 12 route modules:
+│   │                            #   alerts, auth, calendar, collaborative, crops,
+│   │                            #   dashboard, farm_management, financial,
+│   │                            #   gov_schemes, inventory, onboarding, voice_agent
+│   ├── Alerts/                  # Alert generation & transition rules
+│   ├── auth/                    # Twilio OTP + JWT helpers
+│   ├── chroma_db/               # Local ChromaDB SQLite vector storage
+│   ├── Collaborative_Farming/   # Equipment rental & land-pool state machines
+│   ├── database/                # Connection, models, seeds, utilities
+│   ├── Farm_management/         # Planning_stage, Farming_stage, Post_Harvest_stage
+│   ├── Financial_tracking/      # Income/expense ledger & summaries
+│   ├── Gov_Schemes/             # Central & state scheme matching
+│   ├── Inventory/               # Seeds, inputs, stored harvest & shelf life
+│   ├── Voice_agent/             # Core voice pipeline (core, input_processing,
+│   │                            #   retrieval, reasoning, memory, connectors,
+│   │                            #   cards, explain, schemas, actions, output_processing)
+│   ├── tests/                   # State machine, router, voice & feature test scripts
+│   ├── env_loader.py            # Centralized .env loader
+│   ├── state_machine.py         # Shared TransitionTable helper
 │   ├── requirements.txt
-│   └── .env.example
-├── frontend/
-│   ├── src/
-│   │   ├── api/                # NEW: centralized API service layer
-│   │   ├── context/            # Auth + Language + Onboarding
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── hooks/              # NEW: custom hooks
-│   │   └── utils/
-│   └── package.json
-├── docs/                       # Move all .md files here
-├── scripts/                    # Move all .bat files here
-└── README.md
+│   ├── docs/                    # Backend internal docs
+│   └── archive/                 # Archived legacy backend modules
+├── Frontend/
+│   ├── kisanmitra-app/          # Primary Vite + React application
+│   │   ├── index.html           # Bricolage Grotesque, Martian Mono & Mukta fonts
+│   │   ├── vite.config.js       # React + Tailwind v4 plugin + /api proxy -> :8000
+│   │   └── src/
+│   │       ├── App.jsx          # Router & global Toaster
+│   │       ├── main.jsx         # Entry point importing styles/krishi-os.css
+│   │       ├── styles/
+│   │       │   ├── krishi-os.css # Sky -> crop surface -> black-loam tokens & layout
+│   │       │   └── global.css    # Compatibility stub
+│   │       ├── context/         # LanguageContext, OnboardingContext
+│   │       ├── utils/           # apiClient.js, cn.js, formatters.js, translations.js (en/hi/mr)
+│   │       ├── components/
+│   │       │   ├── krishi/      # DockGlyph, BotanicalGlyph, FieldParcelMap, ContourDivider,
+│   │       │   │                #   CycleTicks, WeatherHorizon, ConfirmSheet
+│   │       │   ├── Calendar/    # FarmingCalendar + harmonized calendar.css
+│   │       │   ├── Finance/     # AddTransactionModal
+│   │       │   ├── VoiceInterface/ # Voice overlay, idle chips, cards & styles
+│   │       │   ├── ui/          # CommandPalette, AnimatedTabs, motion primitives
+│   │       │   └── Layout.jsx, Sidebar.jsx, VoiceAgent.jsx, collaborative details
+│   │       └── pages/           # Dashboard, FarmManagement, ActiveCrops, PlanningStage,
+│   │                            #   FarmingStage, PostHarvestStage, FarmingCalendarPage,
+│   │                            #   Finance, Inventory, CollaborativeFarming,
+│   │                            #   CollaborativeCreatePool, GovernmentSchemes, PriorityAlerts,
+│   │                            #   Onboarding/, DesignPrototype (temporary lab at /prototype)
+│   └── archive/                 # Archived Stitch refs & unused screen folders
+├── scripts/                     # launch_all.bat, start_backend.bat, stop_all_services.bat, insert_mock_data.bat
+├── docs/                        # Archived project documentation
+├── archive/                     # Archived root scripts & legacy assets
+├── run.bat                      # One-step Windows launcher
+└── ui_component_tree.md         # Route & component visual inventory
 ```
 
 ---
 
-## 24. Database Refactor Suggestions
+## Frontend UI Architecture
 
-1. **Standardize DB name** to `KisaanMitra` in all files
-2. **Standardize collection names**: Use snake_case consistently (e.g., `farmer_crops`, not `farmerCrops`)
-3. **Add indexes**: farmerId on all per-farmer collections, compound indexes on time-series metaFields
-4. **Remove dual access pattern**: Use motor async everywhere or pymongo sync everywhere, not both
-5. **Add schema validation**: Use MongoDB JSON Schema validation on collections
-6. **Implement proper FK references**: Currently using string IDs (`F001`) mixed with ObjectIds
-
----
-
-## 25. AI Pipeline Improvement Suggestions
-
-1. **Add response caching**: Cache intent classification for identical inputs (TTL: 5 min)
-2. **Implement confidence thresholds**: If confidence < 0.5, ask clarifying question instead of guessing
-3. **Add prompt versioning**: Track system prompts in version control
-4. **Implement token budgeting**: Monitor Groq API token usage per request
-5. **Add fallback LLM chain**: Groq → Gemini → keyword fallback (partially implemented)
-6. **Enhance entity extraction**: Current NER is basic keyword matching in fallback mode
-7. **Add evaluation framework**: Track intent classification accuracy over time
+- **Desktop (`>= 900px`):** Viewport-fixed floating black-loam sidebar dock (`58px` collapsed → `222px` on hover/focus) with custom single-weight `DockGlyph` icons, gliding `framer-motion` active indicator, and field-brass voice trigger.
+- **Mobile (`< 900px`):** Floating bottom voice dock capsule anchored for thumb reach.
+- **Visual System:** Weather-reactive daylight sky (`clear`, `monsoon`, `heatwave`) → open standing-crop surface with surveyed polygon `FieldParcelMap`, animated `BotanicalGlyph` silhouettes, and `CycleTicks` → 3-layer topographic ridge → carved black-loam subterranean plate holding the Bahi-Khata cash drum and APMC mandi rates.
+- **Typography:** `Bricolage Grotesque` + `Mukta` for readable Latin/Devanagari copy; `Martian Mono` strictly for tabular numbers (`°C`, `₹`, days, percentages).
+- **Internationalization:** Complete `en`, `hi`, and `mr` (Marathi) dictionaries in `src/utils/translations.js`, wired via `LanguageContext`.
 
 ---
 
-## 26. Voice System Improvements
+## Running Locally
 
-1. **Add TTS**: Critical missing piece — implement Google Cloud TTS or `edge-tts` for Hindi voice output
-2. **Implement streaming STT**: Use WebSocket-based real-time transcription instead of file upload
-3. **Add voice activity detection**: Auto-start/stop recording based on silence detection
-4. **Support regional dialects**: Current system handles standard Hindi; add Bhojpuri, Marathi, Gujarati
-5. **Add audio preprocessing**: Noise reduction for field/outdoor environments
-6. **Implement wake word**: "Hey Kisaan" or similar for hands-free activation
-
----
-
-## 27. System Dependency Graph
-
-```
-                    ┌─────────────┐
-                    │   Frontend   │
-                    │  React/Vite  │
-                    └──────┬──────┘
-                           │ HTTP
-                    ┌──────▼──────┐
-                    │   FastAPI    │
-                    │   Gateway    │
-                    └──┬───┬───┬──┘
-              ┌────────┘   │   └────────┐
-              ▼            ▼            ▼
-     ┌────────────┐ ┌───────────┐ ┌──────────┐
-     │Voice Agent │ │  Feature  │ │Dashboard │
-     │  Pipeline  │ │  Modules  │ │  Router  │
-     └─┬──┬──┬──┘ └─────┬─────┘ └────┬─────┘
-       │  │  │           │            │
-       │  │  │     ┌─────▼─────┐      │
-       │  │  │     │Repositories│     │
-       │  │  │     │ (sync)     │     │
-       │  │  │     └─────┬─────┘      │
-       │  │  │           │            │
-       │  │  └─────┐     │     ┌──────┘
-       │  │        ▼     ▼     ▼
-       │  │  ┌─────────────────────┐
-       │  │  │     MongoDB         │
-       │  │  │   (KisaanMitra)     │
-       │  │  └─────────────────────┘
-       │  │
-       │  └──────► ChromaDB (Vector Store)
-       │
-       ├──────────► Groq API (Llama 3.1-8B)
-       ├──────────► Whisper (Local STT)
-       ├──────────► Argos Translate (Local)
-       └──────────► OpenWeatherMap API
-                    Mandi/Market API
+### Option 1 — Quick Launch (Windows)
+```powershell
+.\run.bat
 ```
 
----
+### Option 2 — Manual Development Servers
 
-## 28. Execution Flow Diagrams
-
-### Auth Flow
-```
-POST /auth/send-otp {phone: "+91xxx"}
-  → TwilioAuthService.send_otp()
-  → [Twilio API] or [Mock: return "123456"]
-  ← {success: true}
-
-POST /auth/verify-otp {phone, otp}
-  → TwilioAuthService.verify_otp()
-  → db["kisanmitra"].farmers.find_one({phone})
-  → [not found] → create user + farmer docs
-  → JWTService.create_access_token({user_id, farmer_id, phone})
-  ← {token, user_id, farmer_id, needs_onboarding}
+**Backend (FastAPI on `:8000`):**
+```powershell
+python -m uvicorn Backend.api.main:app --host 127.0.0.1 --port 8000
 ```
 
-### Dashboard Stats Flow
-```
-GET /dashboard/stats
-  → get_current_user() → {id: "F001"} [HARDCODED]
-  → get_database() → motor async db
-  → _fetch_documents(db, ["farmers"], {farmer_id: "F001"})
-  → _fetch_documents(db, ["active_crops", "farmer_crops"])
-  → _fetch_documents(db, ["alerts"], {is_read: false})
-  → _fetch_documents(db, ["weather_data"])
-  → _fetch_documents(db, ["market_prices"])
-  ← {active_crops, weather, alerts_preview, market_prices}
-```
-
----
-
-## 29. Setup & Environment Requirements
-
-### Prerequisites
-| Requirement | Version | Notes |
-|---|---|---|
-| Python | 3.10+ | Required for all backend |
-| Node.js | 18+ | Required for frontend |
-| MongoDB | 6.0+ | Local or Atlas |
-| FFmpeg | Any | Required for Whisper audio processing |
-
-### Backend Setup
-```bash
-cd Backend
-pip install -r requirements.txt
-# Seed database
-python -m database.seed_all_data
-# Start server
-uvicorn api.main:app --host 0.0.0.0 --port 8000 --reload
-```
-
-### Frontend Setup
-```bash
+**Frontend (Vite on `:5173`, proxies `/api` → `:8000`):**
+```powershell
 cd Frontend/kisanmitra-app
 npm install
-npm run dev   # Starts on localhost:5173
+npm run dev
 ```
 
-### Environment Variables Required
-| Variable | Required | Source |
+### Verification Commands
+```powershell
+# Frontend lint & production build
+cd Frontend/kisanmitra-app
+npm run lint
+npm run build
+
+# Backend state-machine tests
+pytest Backend/tests/test_state_machines.py
+```
+
+---
+
+## Key Frontend Routes
+
+| Route | Component | Purpose |
 |---|---|---|
-| `MONGO_URI` | Yes | MongoDB connection string |
-| `GROQ_API_KEY` | Yes (for voice) | console.groq.com |
-| `GEMINI_API_KEY` | Optional | makersuite.google.com |
-| `OPENWEATHER_API_KEY` | Yes (for weather) | openweathermap.org |
-| `TWILIO_ACCOUNT_SID` | Optional | console.twilio.com |
-| `TWILIO_AUTH_TOKEN` | Optional | console.twilio.com |
-| `TWILIO_VERIFY_SERVICE_SID` | Optional | console.twilio.com |
-| `JWT_SECRET_KEY` | Yes | Generate secure random string |
-| `MANDI_API_KEY` | Optional | data.gov.in |
-| `GEOAPIFY_API_KEY` | Optional | geoapify.com |
-| `IPINFO_TOKEN` | Optional | ipinfo.io |
+| `/` | `Onboarding/Landing` | Public entry page |
+| `/login` | `Onboarding/Login` | OTP login (auth hardening deferred) |
+| `/onboarding/*` | `Onboarding/*` | Language, location, soil, size, crops, summary |
+| `/dashboard` | `Dashboard` | Field map, weather horizon, alerts, standing crops, cash drum & mandi rates |
+| `/farm-management` | `FarmManagement` | Lifecycle hub (`Planning`, `Farming`, `Post-Harvest`, `Calendar`) |
+| `/active-crops` | `ActiveCrops` | Crop care logs & stage advancement with confirmation sheet |
+| `/finance` | `Finance` | Bahi-Khata income/expense ledger & Recharts analytics |
+| `/inventory` | `Inventory` | Seeds, inputs & stored harvest tracking |
+| `/collaborative` | `CollaborativeFarming` | Equipment rentals & village land pools |
+| `/schemes` | `GovernmentSchemes` | Central & state subsidy discovery |
+| `/alerts` | `PriorityAlerts` | Weather, pest & mandi sonar alerts |
 
 ---
 
-## 30. Deployment Architecture
+## Known Limitations (Tracked)
 
-Currently: **Local development only** (no deployment config found).
-
-**Recommended Production Setup:**
-```
-                 ┌──────────────┐
-                 │   Nginx/CDN  │
-                 │ (Static + Proxy) │
-                 └──┬────────┬──┘
-                    │        │
-          ┌─────────▼─┐  ┌──▼──────────┐
-          │ Frontend   │  │ Backend     │
-          │ (Vercel/   │  │ (Railway/   │
-          │  Netlify)  │  │  Render)    │
-          └────────────┘  └──┬──────┬──┘
-                             │      │
-                    ┌────────▼─┐  ┌─▼────────┐
-                    │ MongoDB  │  │ Redis     │
-                    │ Atlas    │  │ (Cache)   │
-                    └──────────┘  └──────────┘
-```
-
----
-
-## 31. Known Risks
-
-| Risk | Likelihood | Impact | Mitigation |
-|---|---|---|---|
-| API keys in git history | Already happened | 🔴 HIGH | Rotate all keys immediately |
-| Data loss from wrong DB name | High | 🔴 HIGH | Fix DB name, test auth→dashboard flow |
-| Whisper model download fails | Medium | 🟡 MEDIUM | Pre-download model, add retry logic |
-| Groq API rate limits | Medium | 🟡 MEDIUM | Add fallback to Gemini or keyword matching |
-| MongoDB connection timeout | Medium | 🟡 MEDIUM | In-memory fallback exists but incomplete |
-| FFmpeg not installed | High (Windows) | 🟡 MEDIUM | Add to setup docs, provide choco install command |
-
----
-
-## 32. Engineering Recommendations
-
-### For Hackathon Demo
-1. ✅ Use mock OTP (`123456`) — Twilio not needed for demo
-2. ✅ Ensure MongoDB is running with seeded data
-3. ⚠️ Fix the DB name to `KisaanMitra` in `auth.py` and `onboarding.py`
-4. ⚠️ Pre-download Whisper model before demo
-5. ⚠️ Have Groq API key ready and verified
-
-### For Production
-1. Implement proper JWT auth middleware on all protected routes
-2. Move to MongoDB Atlas with proper connection pooling
-3. Add comprehensive error handling and logging
-4. Implement request validation on all endpoints
-5. Add unit and integration tests (pytest fixtures exist but limited)
-6. Set up CI/CD with GitHub Actions
-7. Add monitoring and alerting (Sentry for errors, Prometheus for metrics)
-8. Implement proper secrets management (never commit `.env`)
-
----
-
-> **Document generated via surgical codebase analysis. All findings are based on static code analysis of the repository as of 2026-05-10.**
+- **Authentication hardening deferred:** `Backend/api/dependencies.py` currently supplies a demo farmer dependency for local development.
+- **VisionEngine fallback:** Local disease detection falls back cleanly when TensorFlow/Keras weights are unavailable.
+- **Mandi feed:** When live APMC rows are empty, the dashboard guides users straight to Post-Harvest planning instead of showing fake rates.
