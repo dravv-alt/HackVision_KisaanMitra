@@ -205,14 +205,14 @@ const PostHarvestStage = () => {
                                     <div style={{ width: '100%', height: '220px' }}>
                                         <ResponsiveContainer width="100%" height="100%">
                                             <BarChart data={chartData}>
-                                                <CartesianGrid strokeDasharray="3 3" stroke="#E5E0D5" vertical={false} />
-                                                <XAxis dataKey="name" tick={{ fill: '#4E5D53', fontSize: 12, fontWeight: 600 }} axisLine={false} tickLine={false} />
-                                                <YAxis tickFormatter={(v) => `₹${Math.round(v / 1000)}k`} tick={{ fill: '#75847A', fontSize: 11 }} axisLine={false} tickLine={false} />
+                                                <CartesianGrid strokeDasharray="3 3" stroke="#D4C8B4" vertical={false} />
+                                                <XAxis dataKey="name" tick={{ fill: '#4B4036', fontSize: 12, fontWeight: 600 }} axisLine={false} tickLine={false} />
+                                                <YAxis tickFormatter={(v) => `₹${Math.round(v / 1000)}k`} tick={{ fill: '#6F6357', fontSize: 11 }} axisLine={false} tickLine={false} />
                                                 <ReferenceLine y={0} stroke="#D4CEC0" />
-                                                <Tooltip formatter={(val) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Net Return']} contentStyle={{ borderRadius: '12px', border: '1px solid #E5E0D5' }} />
+                                                <Tooltip formatter={(val) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Net Return']} contentStyle={{ borderRadius: '12px', border: '1px solid #D4C8B4' }} />
                                                 <Bar dataKey="net" radius={[8, 8, 0, 0]} barSize={44}>
                                                     {chartData.map((entry) => (
-                                                        <Cell key={entry.name} fill={entry.net >= 0 ? '#2D6A4F' : '#C2410C'} />
+                                                        <Cell key={entry.name} fill={entry.net >= 0 ? '#2F6F3E' : '#C8431B'} />
                                                     ))}
                                                 </Bar>
                                             </BarChart>

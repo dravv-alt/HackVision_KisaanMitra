@@ -13,13 +13,13 @@ import '../styles/global.css';
 const GovernmentSchemes = () => {
     // --- Unified KisanMitra Design Tokens ("Neem, Kora & Marigold") ---
     const colors = {
-        primary: '#2D6A4F',
-        primaryDark: '#1B4332',
-        accentOchre: '#D97706',
-        backgroundLight: '#F6F3EC',
-        cardBeige: '#EFECE4',
-        textMain: '#18221C',
-        textSecondary: '#4E5D53',
+        primary: '#2F6F3E',
+        primaryDark: '#251C14',
+        accentOchre: '#E59C0B',
+        backgroundLight: '#E9E0CE',
+        cardBeige: '#DFD3BD',
+        textMain: '#1B1510',
+        textSecondary: '#4B4036',
     };
 
     const filterTabs = [
@@ -162,7 +162,7 @@ const GovernmentSchemes = () => {
                                 <Sparkles size={24} color={colors.accentOchre} fill={colors.accentOchre} /> Recommended for You
                             </h3>
 
-                            <BorderBeam radius={24} colorFrom="#2D6A4F" colorTo="#D97706">
+                            <BorderBeam radius={24} colorFrom="#2F6F3E" colorTo="#E59C0B">
                             <div style={{
                                 backgroundColor: 'white', borderRadius: '22px', padding: '28px',
                                 position: 'relative', overflow: 'hidden'
@@ -252,7 +252,6 @@ const GovernmentSchemes = () => {
 // --- Helper Functions ---
 const getIconForScheme = (scheme) => {
     const name = (scheme.schemeName || "").toLowerCase();
-    const cat = (scheme.categoryDisplay || "").toLowerCase();
 
     if (name.includes("soil")) return Mountain;
     if (name.includes("credit") || name.includes("kcc")) return CreditCard;
@@ -271,7 +270,7 @@ const getColorForScheme = (scheme) => {
     return { color: "#616161", bg: "#F5F5F5" }; // Grey default
 };
 
-const SchemeCard = ({ title, desc, icon: Icon, iconColor, iconBg, tag, tagIcon: TagIcon, tagColor, footerLabel, footerAction, isClosed, borderHoverColor, link }) => {
+const SchemeCard = ({ title, desc, icon, iconColor, iconBg, tag, tagIcon, tagColor, footerLabel, footerAction, isClosed, link }) => {
 
     const tagStyles = {
         green: { bg: '#E8F5E9', text: '#2E7D32', border: '#C8E6C9' },
@@ -303,7 +302,7 @@ const SchemeCard = ({ title, desc, icon: Icon, iconColor, iconBg, tag, tagIcon: 
                     padding: '12px', borderRadius: '12px', backgroundColor: iconBg,
                     color: iconColor, display: 'flex', alignItems: 'center', justifyContent: 'center'
                 }}>
-                    <Icon size={28} />
+                    {icon && React.createElement(icon, { size: 28 })}
                 </div>
                 <div style={{
                     display: 'flex', alignItems: 'center', gap: '4px',
@@ -311,7 +310,7 @@ const SchemeCard = ({ title, desc, icon: Icon, iconColor, iconBg, tag, tagIcon: 
                     backgroundColor: currentTag.bg, color: currentTag.text,
                     border: `1px solid ${currentTag.border}`, fontSize: '0.75rem', fontWeight: 'bold'
                 }}>
-                    <TagIcon size={14} /> {tag}
+                    {tagIcon && React.createElement(tagIcon, { size: 14 })} {tag}
                 </div>
             </div>
 

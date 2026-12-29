@@ -13,14 +13,14 @@ const LanguageSelection = () => {
     const getCardClasses = (lang) => {
         const isSelected = selected === lang;
         if (isSelected) {
-            return "relative group flex flex-col md:flex-row items-center justify-between md:justify-center gap-3 rounded-xl border-2 border-[#2D6A4F] bg-[#E8F3EC] p-5 shadow-sm transition-all hover:shadow-md cursor-pointer";
+            return "relative group flex flex-col md:flex-row items-center justify-between md:justify-center gap-3 rounded-xl border-2 border-[#2F6F3E] bg-[#E5EFE6] p-5 shadow-sm transition-all hover:shadow-md cursor-pointer";
         }
-        return "relative group flex flex-col md:flex-row items-center justify-between md:justify-center gap-3 rounded-xl border border-[#E5E0D5] bg-white p-5 shadow-sm transition-all hover:border-[#2D6A4F]/50 cursor-pointer";
+        return "relative group flex flex-col md:flex-row items-center justify-between md:justify-center gap-3 rounded-xl border border-[#D4C8B4] bg-white p-5 shadow-sm transition-all hover:border-[#2F6F3E]/50 cursor-pointer";
     }
 
     return (
-        <div className="bg-[#F6F3EC] text-[#18221C] font-['Plus_Jakarta_Sans'] overflow-x-hidden min-h-screen flex flex-col">
-            <header className="w-full flex justify-center bg-[#F6F3EC] border-b border-[#E5E0D5] px-4 py-4">
+        <div className="bg-[#E9E0CE] text-[#1B1510] font-['Plus_Jakarta_Sans'] overflow-x-hidden min-h-screen flex flex-col">
+            <header className="w-full flex justify-center bg-[#E9E0CE] border-b border-[#D4C8B4] px-4 py-4">
                 <div className="w-full max-w-[960px] flex items-center justify-between">
                     <div className="flex items-center gap-3 text-[#2C3E2C]">
                         <div className="size-8 flex items-center justify-center text-[#9CAF88]">
@@ -88,7 +88,7 @@ const LanguageSelection = () => {
                         <button className="flex items-center justify-center size-16 rounded-full bg-[#B5C1A8] text-[#333333] shadow-lg shadow-[#B5C1A8]/30 transition-transform hover:scale-105 active:scale-95">
                             <span className="material-symbols-outlined text-3xl text-white">mic</span>
                         </button>
-                        <p className="text-sm font-semibold leading-normal text-center bg-white px-4 py-2 rounded-full border border-[#E5E0D5] text-[#4E5D53]">
+                        <p className="text-sm font-semibold leading-normal text-center bg-white px-4 py-2 rounded-full border border-[#D4C8B4] text-[#4B4036]">
                             Aap bol kar bhi bhasha chune sakte hain
                         </p>
                     </div>
@@ -96,7 +96,7 @@ const LanguageSelection = () => {
                         <button onClick={() => {
                             updateOnboardingData('language', selected);
                             navigate('/onboarding/location');
-                        }} className="w-full flex items-center justify-center gap-2 h-14 rounded-xl bg-[#2D6A4F] hover:bg-[#1B4332] text-white text-lg font-bold tracking-[0.015em] transition-colors shadow-md">
+                        }} className="w-full flex items-center justify-center gap-2 h-14 rounded-xl bg-[#2F6F3E] hover:bg-[#251C14] text-white text-lg font-bold tracking-[0.015em] transition-colors shadow-md">
                             <span>Aage Badhein</span>
                             <span className="opacity-80 text-sm font-normal">(Continue)</span>
                             <span className="material-symbols-outlined ml-1 text-xl">arrow_forward</span>

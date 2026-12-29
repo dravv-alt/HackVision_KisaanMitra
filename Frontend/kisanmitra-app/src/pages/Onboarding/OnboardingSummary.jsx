@@ -164,14 +164,14 @@ const OnboardingSummary = () => {
                     </div>
                     <div className="mt-4 pb-24 flex items-end gap-4 animate-fade-in-up">
                         <div className="relative w-12 h-12 shrink-0">
-                            <div className="w-full h-full rounded-full bg-[#E8F3EC] dark:bg-green-900 flex items-center justify-center border-2 border-white dark:border-[#1C1C1C] shadow-sm">
-                                <span className="material-symbols-outlined text-[#2D6A4F] text-2xl">smart_toy</span>
+                            <div className="w-full h-full rounded-full bg-[#E5EFE6] dark:bg-green-900 flex items-center justify-center border-2 border-white dark:border-[#1C1C1C] shadow-sm">
+                                <span className="material-symbols-outlined text-[#2F6F3E] text-2xl">smart_toy</span>
                             </div>
-                            <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-[#2D6A4F] rounded-full border-2 border-white dark:border-[#1C1C1C]"></div>
+                            <div className="absolute -bottom-1 -right-1 w-4 h-4 bg-[#2F6F3E] rounded-full border-2 border-white dark:border-[#1C1C1C]"></div>
                         </div>
                         <div className="flex flex-col gap-1 items-start max-w-[85%]">
-                            <span className="text-[#4E5D53] dark:text-gray-400 text-xs font-semibold ml-1">KisanMitra AI</span>
-                            <div className="rounded-2xl rounded-bl-none px-5 py-3 bg-[#E8F3EC] dark:bg-[#1e2e1b] text-[#18221C] dark:text-white shadow-sm border border-[#D4E6DA]">
+                            <span className="text-[#4B4036] dark:text-gray-400 text-xs font-semibold ml-1">KisanMitra AI</span>
+                            <div className="rounded-2xl rounded-bl-none px-5 py-3 bg-[#E5EFE6] dark:bg-[#1e2e1b] text-[#1B1510] dark:text-white shadow-sm border border-[#D4E6DA]">
                                 <p className="text-base font-medium leading-relaxed">
                                     {t('aiMessage')}
                                     {t('aiMessageEn') && t('aiMessageEn') !== 'aiMessageEn' && (
@@ -186,15 +186,15 @@ const OnboardingSummary = () => {
                     </div>
                 </div>
             </main>
-            <div className="sticky bottom-0 z-40 w-full bg-white/95 dark:bg-[#1C1C1C]/95 backdrop-blur-lg border-t border-[#E5E0D5] dark:border-[#333] py-4 px-4">
+            <div className="sticky bottom-0 z-40 w-full bg-white/95 dark:bg-[#1C1C1C]/95 backdrop-blur-lg border-t border-[#D4C8B4] dark:border-[#333] py-4 px-4">
                 <div className="max-w-[640px] mx-auto flex flex-row items-center justify-between gap-4">
-                    <button className="group flex items-center justify-center size-14 rounded-full bg-white dark:bg-[#1e2e1b] border-2 border-[#2D6A4F] text-[#2D6A4F] hover:bg-[#2D6A4F] hover:text-white shadow-md transition-all duration-300 shrink-0">
+                    <button className="group flex items-center justify-center size-14 rounded-full bg-white dark:bg-[#1e2e1b] border-2 border-[#2F6F3E] text-[#2F6F3E] hover:bg-[#2F6F3E] hover:text-white shadow-md transition-all duration-300 shrink-0">
                         <span className="material-symbols-outlined text-3xl group-hover:scale-110 transition-transform">mic</span>
                     </button>
                     <button
                         onClick={handleComplete}
                         disabled={isSaving}
-                        className="flex-1 flex items-center justify-center h-14 rounded-full bg-[#2D6A4F] hover:bg-[#1B4332] active:scale-[0.98] disabled:bg-[#2D6A4F]/50 text-white text-lg font-bold shadow-md transition-all duration-200 gap-2"
+                        className="flex-1 flex items-center justify-center h-14 rounded-full bg-[#2F6F3E] hover:bg-[#251C14] active:scale-[0.98] disabled:bg-[#2F6F3E]/50 text-white text-lg font-bold shadow-md transition-all duration-200 gap-2"
                     >
                         {isSaving ? (
                             <>

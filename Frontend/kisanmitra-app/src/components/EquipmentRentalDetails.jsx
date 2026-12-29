@@ -131,7 +131,7 @@ const EquipmentRentalDetails = ({ equipment, onBack, onConfirm }) => {
                                     width: '44px',
                                     height: '44px',
                                     borderRadius: '50%',
-                                    background: 'linear-gradient(135deg, #2D6A4F 0%, #1B4332 100%)',
+                                    background: 'linear-gradient(135deg, #2F6F3E 0%, #251C14 100%)',
                                     color: '#FFFFFF',
                                     fontFamily: 'var(--font-display)',
                                     fontWeight: 800,

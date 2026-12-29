@@ -18,9 +18,9 @@ const ShimmerButton = ({
   const isAccent = variant === 'accent';
 
   const bg = isAccent
-    ? 'linear-gradient(135deg, #E89611 0%, #B45309 100%)'
+    ? 'linear-gradient(135deg, #E89611 0%, #B87800 100%)'
     : isPrimary
-      ? 'linear-gradient(135deg, #2D6A4F 0%, #1B4332 100%)'
+      ? 'linear-gradient(135deg, #2F6F3E 0%, #251C14 100%)'
       : 'rgba(255, 255, 255, 0.14)';
 
   return (

@@ -225,7 +225,7 @@ const VoiceInterface = ({ isOpen, onClose }) => {
                             onClick={stopListening}
                             style={{
                                 padding: '12px 24px',
-                                backgroundColor: '#2D6A4F',
+                                backgroundColor: '#2F6F3E',
                                 color: 'white',
                                 border: 'none',
                                 borderRadius: '8px',
@@ -289,7 +289,7 @@ const VoiceInterface = ({ isOpen, onClose }) => {
                                     disabled={isProcessing || !textInput.trim()}
                                     style={{
                                         padding: '12px 20px',
-                                        backgroundColor: isProcessing || !textInput.trim() ? '#D4CEC0' : '#2D6A4F',
+                                        backgroundColor: isProcessing || !textInput.trim() ? '#D4CEC0' : '#2F6F3E',
                                         color: 'white',
                                         border: 'none',
                                         borderRadius: '24px',

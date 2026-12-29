@@ -153,7 +153,7 @@ const LandPoolingOverview = ({ onJoinClick, pools = [], onOpenDashboard }) => {
                                     width: '40px',
                                     height: '40px',
                                     borderRadius: '50%',
-                                    backgroundColor: ['#2D6A4F', '#D97706', '#0369A1'][idx],
+                                    backgroundColor: ['#2F6F3E', '#E59C0B', '#0369A1'][idx],
                                     border: '3px solid white',
                                     marginLeft: '-12px',
                                     display: 'flex',

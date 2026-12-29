@@ -242,7 +242,7 @@ const CropDoctorSection = ({ cropName = 'Wheat' }) => {
                                 </div>
                             )}
                             {result.warning && (
-                                <div style={{ padding: '10px 12px', backgroundColor: '#FEF3C7', borderRadius: '10px', fontSize: '0.85rem', color: '#92400E' }}>
+                                <div style={{ padding: '10px 12px', backgroundColor: '#FDF2D6', borderRadius: '10px', fontSize: '0.85rem', color: '#92400E' }}>
                                     <strong>Safety:</strong> {result.warning}
                                 </div>
                             )}

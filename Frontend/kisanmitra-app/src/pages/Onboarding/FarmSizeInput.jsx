@@ -32,7 +32,7 @@ const FarmSizeInput = () => {
                 }
             `}</style>
             <div className="layout-container flex h-full grow flex-col items-center justify-center p-4 sm:p-8">
-                <div className="relative w-full max-w-[460px] min-h-[580px] flex flex-col bg-white dark:bg-[#232623] rounded-[28px] shadow-xl border border-[#E5E0D5] dark:border-[#222] overflow-hidden">
+                <div className="relative w-full max-w-[460px] min-h-[580px] flex flex-col bg-white dark:bg-[#232623] rounded-[28px] shadow-xl border border-[#D4C8B4] dark:border-[#222] overflow-hidden">
                     <header className="flex items-center justify-between px-6 py-5 z-10">
                         <BackButton
                             fallbackTo="/onboarding/soil"
@@ -47,7 +47,7 @@ const FarmSizeInput = () => {
                     </header>
                     <main className="flex-1 flex flex-col items-center px-6 py-4">
                         <div className="w-full flex flex-col items-center justify-center py-4">
-                            <h1 className="text-[#18221C] dark:text-white text-[28px] sm:text-[32px] font-bold leading-tight text-center mb-6 px-2 tracking-tight max-w-full">
+                            <h1 className="text-[#1B1510] dark:text-white text-[28px] sm:text-[32px] font-bold leading-tight text-center mb-6 px-2 tracking-tight max-w-full">
                                 Aapki Zameen Kitni Hai?
                             </h1>
                             <div className="w-full max-w-[240px] relative mb-8 group">
@@ -61,18 +61,18 @@ const FarmSizeInput = () => {
                                 />
                                 <div className="input-underline"></div>
                             </div>
-                            <div className="w-full max-w-[260px] bg-[#EFECE4] dark:bg-[#252f26] p-1.5 rounded-xl flex items-center mb-8">
+                            <div className="w-full max-w-[260px] bg-[#DFD3BD] dark:bg-[#252f26] p-1.5 rounded-xl flex items-center mb-8">
                                 <label className="flex-1 cursor-pointer h-11 relative" onClick={() => setUnit('Bigha')}>
-                                    <div className={`absolute inset-0 flex items-center justify-center rounded-lg text-sm font-bold transition-all duration-200 z-10 ${unit === 'Bigha' ? 'text-white' : 'text-[#4E5D53] dark:text-gray-400'}`}>
+                                    <div className={`absolute inset-0 flex items-center justify-center rounded-lg text-sm font-bold transition-all duration-200 z-10 ${unit === 'Bigha' ? 'text-white' : 'text-[#4B4036] dark:text-gray-400'}`}>
                                         Bigha
                                     </div>
-                                    <div className={`absolute inset-0 rounded-lg transition-all duration-200 ${unit === 'Bigha' ? 'bg-[#2D6A4F] shadow-sm' : 'bg-transparent'}`}></div>
+                                    <div className={`absolute inset-0 rounded-lg transition-all duration-200 ${unit === 'Bigha' ? 'bg-[#2F6F3E] shadow-sm' : 'bg-transparent'}`}></div>
                                 </label>
                                 <label className="flex-1 cursor-pointer h-11 relative" onClick={() => setUnit('Acre')}>
-                                    <div className={`absolute inset-0 flex items-center justify-center rounded-lg text-sm font-bold transition-all duration-200 z-10 ${unit === 'Acre' ? 'text-white' : 'text-[#4E5D53] dark:text-gray-400'}`}>
+                                    <div className={`absolute inset-0 flex items-center justify-center rounded-lg text-sm font-bold transition-all duration-200 z-10 ${unit === 'Acre' ? 'text-white' : 'text-[#4B4036] dark:text-gray-400'}`}>
                                         Acre
                                     </div>
-                                    <div className={`absolute inset-0 rounded-lg transition-all duration-200 ${unit === 'Acre' ? 'bg-[#2D6A4F] shadow-sm' : 'bg-transparent'}`}></div>
+                                    <div className={`absolute inset-0 rounded-lg transition-all duration-200 ${unit === 'Acre' ? 'bg-[#2F6F3E] shadow-sm' : 'bg-transparent'}`}></div>
                                 </label>
                             </div>
                             <div className="flex flex-col items-center gap-4 animate-fade-in-up">
@@ -86,12 +86,12 @@ const FarmSizeInput = () => {
                             </div>
                         </div>
                     </main>
-                    <div className="p-6 pt-4 border-t border-[#E5E0D5] bg-white dark:bg-[#232623] w-full shrink-0">
+                    <div className="p-6 pt-4 border-t border-[#D4C8B4] bg-white dark:bg-[#232623] w-full shrink-0">
                         <button onClick={() => {
                             updateOnboardingData('farmSize', size);
                             updateOnboardingData('farmSizeUnit', unit);
                             navigate('/onboarding/crops');
-                        }} className="w-full h-12 bg-[#2D6A4F] hover:bg-[#1B4332] text-white text-base font-bold rounded-xl shadow-md transition-all transform active:scale-[0.98] flex items-center justify-center gap-2 group">
+                        }} className="w-full h-12 bg-[#2F6F3E] hover:bg-[#251C14] text-white text-base font-bold rounded-xl shadow-md transition-all transform active:scale-[0.98] flex items-center justify-center gap-2 group">
                             Continue
                             <span className="material-symbols-outlined text-[20px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
                         </button>

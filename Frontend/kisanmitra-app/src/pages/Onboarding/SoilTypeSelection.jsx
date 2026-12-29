@@ -127,12 +127,12 @@ const SoilTypeSelection = () => {
             <button className="fixed bottom-24 right-6 lg:right-12 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#FDFBF7] dark:bg-[#2a3825] text-[#84A98C] shadow-lg border border-[#84A98C]/30 transition-transform hover:scale-110 active:scale-95 focus:outline-none focus:ring-4 focus:ring-[#84A98C]/20">
                 <span className="material-symbols-outlined text-3xl">mic</span>
             </button>
-            <div className="sticky bottom-0 z-30 border-t border-[#E5E0D5] dark:border-[#2a3825] bg-white/95 dark:bg-[#152111]/95 px-4 py-4 backdrop-blur-md">
+            <div className="sticky bottom-0 z-30 border-t border-[#D4C8B4] dark:border-[#2a3825] bg-white/95 dark:bg-[#152111]/95 px-4 py-4 backdrop-blur-md">
                 <div className="mx-auto flex w-full max-w-[960px] justify-center">
                     <button onClick={() => {
                         updateOnboardingData('soilType', selected);
                         navigate('/onboarding/size');
-                    }} className="flex h-12 w-full max-w-[400px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#2D6A4F] px-8 text-base font-bold tracking-wide text-white shadow-md transition-all hover:bg-[#1B4332] hover:shadow-lg active:scale-[0.98]">
+                    }} className="flex h-12 w-full max-w-[400px] cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#2F6F3E] px-8 text-base font-bold tracking-wide text-white shadow-md transition-all hover:bg-[#251C14] hover:shadow-lg active:scale-[0.98]">
                         <span>Aage Badhein (Continue)</span>
                         <span className="material-symbols-outlined text-lg">arrow_forward</span>
                     </button>

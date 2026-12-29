@@ -13,7 +13,7 @@ const StockCard = ({ crop_name, quantity_kg, health_status, shelf_life_days, rea
         <div className="voice-card">
             <div className="voice-card-header" style={{ justifyContent: 'space-between' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Package size={20} color="#2D6A4F" />
+                    <Package size={20} color="#2F6F3E" />
                     <span className="voice-card-title">{crop_name} Stock</span>
                 </div>
                 <span style={{

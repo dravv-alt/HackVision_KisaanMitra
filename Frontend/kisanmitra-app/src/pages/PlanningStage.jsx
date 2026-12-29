@@ -83,7 +83,7 @@ const CropCard = ({ crop, recommended, onSelect }) => {
 
     if (recommended) {
         return (
-            <BorderBeam radius={20} colorFrom="#2D6A4F" colorTo="#D97706" style={{ marginBottom: '18px' }}>
+            <BorderBeam radius={20} colorFrom="#2F6F3E" colorTo="#E59C0B" style={{ marginBottom: '18px' }}>
                 {inner}
             </BorderBeam>
         );
@@ -280,7 +280,7 @@ const PlanningStage = () => {
                     </div>
 
                     {errorMsg && (
-                        <div style={{ marginBottom: '16px', padding: '10px 12px', borderRadius: '10px', backgroundColor: '#FEF3C7', color: '#92400E', fontSize: '0.9rem' }}>
+                        <div style={{ marginBottom: '16px', padding: '10px 12px', borderRadius: '10px', backgroundColor: '#FDF2D6', color: '#92400E', fontSize: '0.9rem' }}>
                             {errorMsg} (Showing fallback suggestions)
                         </div>
                     )}

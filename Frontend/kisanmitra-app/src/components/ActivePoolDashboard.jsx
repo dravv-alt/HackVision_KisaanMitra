@@ -110,7 +110,7 @@ const ActivePoolDashboard = ({ pool, onBack, onAdvanceStage }) => {
                                         width: '32px',
                                         height: '32px',
                                         borderRadius: '50%',
-                                        backgroundColor: ['#2D6A4F', '#D97706', '#0369A1'][idx],
+                                        backgroundColor: ['#2F6F3E', '#E59C0B', '#0369A1'][idx],
                                         border: '2px solid white',
                                         marginLeft: '-10px',
                                         display: 'flex',
@@ -200,8 +200,8 @@ const ActivePoolDashboard = ({ pool, onBack, onAdvanceStage }) => {
                         </div>
                         <span style={{
                             padding: '4px 8px',
-                            backgroundColor: '#FEF3C7',
-                            color: '#B45309',
+                            backgroundColor: '#FDF2D6',
+                            color: '#B87800',
                             borderRadius: '12px',
                             fontSize: '0.75rem',
                             fontWeight: 'bold',

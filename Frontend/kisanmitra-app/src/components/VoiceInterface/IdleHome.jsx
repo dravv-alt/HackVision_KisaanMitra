@@ -69,7 +69,7 @@ const Chip = ({ icon, text, onClick }) => (
             boxShadow: '0 2px 6px rgba(24, 34, 28, 0.04)',
             transition: 'transform 0.18s ease, border-color 0.18s ease',
         }}
-        onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.borderColor = '#2D6A4F'; }}
+        onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.borderColor = '#2F6F3E'; }}
         onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.borderColor = 'var(--card-border)'; }}
     >
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>

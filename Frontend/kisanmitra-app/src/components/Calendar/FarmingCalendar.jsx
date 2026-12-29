@@ -25,9 +25,9 @@ const localizer = dateFnsLocalizer({
 });
 
 const EventComponent = ({ event }) => {
-    let bgColor = '#2D6A4F'; // Default Neem Green
-    if (event.type === 'check') bgColor = '#D97706'; // Marigold
-    if (event.type === 'market') bgColor = '#9A3412'; // Terracotta
+    let bgColor = '#2F6F3E'; // Default Neem Green
+    if (event.type === 'check') bgColor = '#E59C0B'; // Marigold
+    if (event.type === 'market') bgColor = '#A63210'; // Terracotta
     if (event.type === 'water') bgColor = '#0369A1'; // Sky
 
     return (

@@ -28,7 +28,7 @@ import AnimatedList from '../components/ui/AnimatedList';
 import { BentoGrid, BentoItem } from '../components/ui/BentoGrid';
 import { getActiveFarmerId } from '../utils/apiClient';
 
-const CHART_COLORS = ['#2D6A4F', '#D97706', '#0369A1', '#C2410C', '#52796F', '#B45309'];
+const CHART_COLORS = ['#2F6F3E', '#E59C0B', '#0369A1', '#C8431B', '#52796F', '#B87800'];
 
 const resolveCategoryIcon = (iconName = '') => {
     const key = String(iconName).toLowerCase();
@@ -157,9 +157,9 @@ const Finance = () => {
     const incomeVal = Number(cashFlow.income ?? totals.totalIncome ?? 0);
     const expenseVal = Number(cashFlow.expense ?? totals.totalExpense ?? 0);
     const cashFlowChartData = [
-        { name: 'Income', amount: incomeVal, fill: '#2D6A4F' },
-        { name: 'Expenses', amount: expenseVal, fill: '#C2410C' },
-        { name: 'Net', amount: Math.max(0, incomeVal - expenseVal), fill: '#D97706' },
+        { name: 'Income', amount: incomeVal, fill: '#2F6F3E' },
+        { name: 'Expenses', amount: expenseVal, fill: '#C8431B' },
+        { name: 'Net', amount: Math.max(0, incomeVal - expenseVal), fill: '#E59C0B' },
     ];
 
     const donutData = expenseCategories
@@ -254,8 +254,8 @@ const Finance = () => {
                                 value={totals.totalIncome}
                                 sub={`${cashFlow.inflow_pct ?? 0}% of total flow`}
                                 icon={Wallet}
-                                color="#2D6A4F"
-                                bg="#E8F3EC"
+                                color="#2F6F3E"
+                                bg="#E5EFE6"
                             />
                         </BentoItem>
                         <BentoItem index={1}>
@@ -264,7 +264,7 @@ const Finance = () => {
                                 value={totals.totalExpense}
                                 sub={`${cashFlow.outflow_pct ?? 0}% of total flow`}
                                 icon={ArrowDownRight}
-                                color="#C2410C"
+                                color="#C8431B"
                                 bg="#FFF5F0"
                             />
                         </BentoItem>
@@ -274,8 +274,8 @@ const Finance = () => {
                                 value={totals.profitOrLoss}
                                 sub={`${Math.abs(totals.profitMarginPct || 0)}% ${totals.profitOrLoss >= 0 ? 'Margin' : 'Loss'}`}
                                 icon={CheckCircle}
-                                color={totals.profitOrLoss >= 0 ? '#1B4332' : '#C2410C'}
-                                bg={totals.profitOrLoss >= 0 ? '#E8F3EC' : '#FFEDD5'}
+                                color={totals.profitOrLoss >= 0 ? '#251C14' : '#C8431B'}
+                                bg={totals.profitOrLoss >= 0 ? '#E5EFE6' : '#FFEDD5'}
                             />
                         </BentoItem>
                     </BentoGrid>
@@ -289,10 +289,10 @@ const Finance = () => {
                             <div style={{ width: '100%', height: '250px' }}>
                                 <ResponsiveContainer width="100%" height="100%">
                                     <BarChart data={cashFlowChartData} margin={{ top: 10, right: 12, left: 0, bottom: 0 }}>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="#E5E0D5" vertical={false} />
-                                        <XAxis dataKey="name" tick={{ fill: '#4E5D53', fontSize: 12, fontWeight: 600 }} axisLine={false} tickLine={false} />
-                                        <YAxis tickFormatter={(v) => `₹${v >= 1000 ? `${Math.round(v / 1000)}k` : v}`} tick={{ fill: '#75847A', fontSize: 11 }} axisLine={false} tickLine={false} />
-                                        <Tooltip formatter={(val) => formatCurrency(val)} contentStyle={{ borderRadius: '12px', border: '1px solid #E5E0D5' }} />
+                                        <CartesianGrid strokeDasharray="3 3" stroke="#D4C8B4" vertical={false} />
+                                        <XAxis dataKey="name" tick={{ fill: '#4B4036', fontSize: 12, fontWeight: 600 }} axisLine={false} tickLine={false} />
+                                        <YAxis tickFormatter={(v) => `₹${v >= 1000 ? `${Math.round(v / 1000)}k` : v}`} tick={{ fill: '#6F6357', fontSize: 11 }} axisLine={false} tickLine={false} />
+                                        <Tooltip formatter={(val) => formatCurrency(val)} contentStyle={{ borderRadius: '12px', border: '1px solid #D4C8B4' }} />
                                         <Bar dataKey="amount" radius={[10, 10, 0, 0]} barSize={56}>
                                             {cashFlowChartData.map((entry) => (
                                                 <Cell key={entry.name} fill={entry.fill} />
@@ -326,7 +326,7 @@ const Finance = () => {
                                                     <Cell key={entry.name} fill={CHART_COLORS[idx % CHART_COLORS.length]} />
                                                 ))}
                                             </Pie>
-                                            <Tooltip formatter={(val) => formatCurrency(val)} contentStyle={{ borderRadius: '12px', border: '1px solid #E5E0D5' }} />
+                                            <Tooltip formatter={(val) => formatCurrency(val)} contentStyle={{ borderRadius: '12px', border: '1px solid #D4C8B4' }} />
                                             <Legend wrapperStyle={{ fontSize: '0.8rem' }} />
                                         </RePieChart>
                                     </ResponsiveContainer>
@@ -350,14 +350,14 @@ const Finance = () => {
                             <div style={{ width: '100%', height: '270px' }}>
                                 <ResponsiveContainer width="100%" height="100%">
                                     <BarChart data={cropChartData}>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="#E5E0D5" vertical={false} />
-                                        <XAxis dataKey="name" tick={{ fill: '#4E5D53', fontSize: 12, fontWeight: 600 }} axisLine={false} tickLine={false} />
-                                        <YAxis tickFormatter={(v) => `₹${v >= 1000 ? `${Math.round(v / 1000)}k` : v}`} tick={{ fill: '#75847A', fontSize: 11 }} axisLine={false} tickLine={false} />
-                                        <Tooltip formatter={(val) => formatCurrency(val)} contentStyle={{ borderRadius: '12px', border: '1px solid #E5E0D5' }} />
+                                        <CartesianGrid strokeDasharray="3 3" stroke="#D4C8B4" vertical={false} />
+                                        <XAxis dataKey="name" tick={{ fill: '#4B4036', fontSize: 12, fontWeight: 600 }} axisLine={false} tickLine={false} />
+                                        <YAxis tickFormatter={(v) => `₹${v >= 1000 ? `${Math.round(v / 1000)}k` : v}`} tick={{ fill: '#6F6357', fontSize: 11 }} axisLine={false} tickLine={false} />
+                                        <Tooltip formatter={(val) => formatCurrency(val)} contentStyle={{ borderRadius: '12px', border: '1px solid #D4C8B4' }} />
                                         <Legend />
-                                        <Bar dataKey="Income" fill="#2D6A4F" radius={[6, 6, 0, 0]} />
-                                        <Bar dataKey="Expense" fill="#C2410C" radius={[6, 6, 0, 0]} />
-                                        <Bar dataKey="Profit" fill="#D97706" radius={[6, 6, 0, 0]} />
+                                        <Bar dataKey="Income" fill="#2F6F3E" radius={[6, 6, 0, 0]} />
+                                        <Bar dataKey="Expense" fill="#C8431B" radius={[6, 6, 0, 0]} />
+                                        <Bar dataKey="Profit" fill="#E59C0B" radius={[6, 6, 0, 0]} />
                                     </BarChart>
                                 </ResponsiveContainer>
                             </div>

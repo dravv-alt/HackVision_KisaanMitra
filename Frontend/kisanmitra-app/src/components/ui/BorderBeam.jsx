@@ -9,8 +9,8 @@ import { motion } from 'framer-motion';
 const BorderBeam = ({
   children,
   radius = 20,
-  colorFrom = '#2D6A4F',
-  colorTo = '#D97706',
+  colorFrom = '#2F6F3E',
+  colorTo = '#E59C0B',
   duration = 6,
   style = {},
 }) => {

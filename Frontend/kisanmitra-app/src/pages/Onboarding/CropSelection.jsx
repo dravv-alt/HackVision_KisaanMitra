@@ -102,19 +102,19 @@ const CropSelection = () => {
                     </button>
                 </div>
             </main>
-            <div className="sticky bottom-0 w-full bg-white/95 dark:bg-[#2A3329] border-t border-[#E5E0D5] dark:border-gray-800 p-4 z-20 backdrop-blur-md">
+            <div className="sticky bottom-0 w-full bg-white/95 dark:bg-[#2A3329] border-t border-[#D4C8B4] dark:border-gray-800 p-4 z-20 backdrop-blur-md">
                 <div className="max-w-[1200px] mx-auto flex flex-col-reverse sm:flex-row items-center justify-between gap-4">
-                    <div className="text-sm text-[#4E5D53] dark:text-gray-400 font-medium">
-                        <span className="font-bold text-[#2D6A4F]">{selectedCrops.length}</span> crop{selectedCrops.length !== 1 ? 's' : ''} selected
+                    <div className="text-sm text-[#4B4036] dark:text-gray-400 font-medium">
+                        <span className="font-bold text-[#2F6F3E]">{selectedCrops.length}</span> crop{selectedCrops.length !== 1 ? 's' : ''} selected
                     </div>
                     <div className="flex items-center gap-4 w-full sm:w-auto">
-                        <button onClick={() => navigate('/onboarding/summary')} className="hidden sm:flex px-6 py-3 rounded-xl text-[#4E5D53] dark:text-gray-300 font-bold hover:bg-black/5 dark:hover:bg-gray-800 transition-colors">
+                        <button onClick={() => navigate('/onboarding/summary')} className="hidden sm:flex px-6 py-3 rounded-xl text-[#4B4036] dark:text-gray-300 font-bold hover:bg-black/5 dark:hover:bg-gray-800 transition-colors">
                             Skip
                         </button>
                         <button onClick={() => {
                             updateOnboardingData('selectedCrops', selectedCrops);
                             navigate('/onboarding/summary');
-                        }} className="flex-1 sm:flex-none w-full sm:w-auto px-10 py-3 rounded-xl bg-[#2D6A4F] hover:bg-[#1B4332] text-white font-bold text-base shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2">
+                        }} className="flex-1 sm:flex-none w-full sm:w-auto px-10 py-3 rounded-xl bg-[#2F6F3E] hover:bg-[#251C14] text-white font-bold text-base shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2">
                             Continue
                             <span className="material-symbols-outlined text-xl">arrow_forward</span>
                         </button>
