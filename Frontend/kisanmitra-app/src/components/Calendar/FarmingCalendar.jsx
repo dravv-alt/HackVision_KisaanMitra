@@ -25,70 +25,46 @@ const localizer = dateFnsLocalizer({
     locales,
 });
 
-const EventComponent = ({ event }) => {
-    let bgColor = '#2F6F3E'; // Default Neem Green
-    if (event.type === 'check') bgColor = '#E59C0B'; // Marigold
-    if (event.type === 'market') bgColor = '#A63210'; // Terracotta
-    if (event.type === 'water') bgColor = '#0369A1'; // Sky
-
-    return (
-        <div style={{ backgroundColor: bgColor, padding: '2px 5px', borderRadius: '4px', fontSize: '0.8rem', color: 'white' }}>
-            {event.title}
-        </div>
-    );
+const getEventAccent = (type) => {
+    if (type === 'check') return '#e59c0b';
+    if (type === 'market') return '#c8431b';
+    if (type === 'water') return '#0c5f8a';
+    return '#4e9a3f';
 };
+
+const EventComponent = ({ event }) => (
+    <div style={{ backgroundColor: getEventAccent(event.type), padding: '2px 5px', borderRadius: '4px', fontSize: '0.78rem', color: '#f7f1e6' }}>
+        {event.title}
+    </div>
+);
 
 const CustomToolbar = (toolbar) => {
     const { t } = useLanguage();
-    const goToBack = () => {
-        toolbar.onNavigate('DATE', subMonths(toolbar.date, 1));
-    };
-    const goToNext = () => {
-        toolbar.onNavigate('DATE', addMonths(toolbar.date, 1));
-    };
-    const goToCurrent = () => {
-        toolbar.onNavigate('TODAY');
-    };
-
-    const label = () => {
-        const date = toolbar.date;
-        return (
-            <span style={{ fontWeight: 'bold', fontSize: '1.2rem', color: 'var(--color-text-dark)' }}>
-                {format(date, 'MMMM yyyy')}
-            </span>
-        );
-    };
-
     return (
-        <div className="rbc-toolbar" style={{ marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div className="rbc-toolbar" style={{ marginBottom: '14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <span className="rbc-btn-group">
-                    <button type="button" onClick={goToBack} style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: '4px' }}>
-                        <ChevronLeft size={20} />
+                    <button type="button" onClick={() => toolbar.onNavigate('DATE', subMonths(toolbar.date, 1))} style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: '4px' }}>
+                        <ChevronLeft size={18} />
                     </button>
-                    <button type="button" onClick={goToNext} style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: '4px' }}>
-                        <ChevronRight size={20} />
+                    <button type="button" onClick={() => toolbar.onNavigate('DATE', addMonths(toolbar.date, 1))} style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: '4px' }}>
+                        <ChevronRight size={18} />
                     </button>
                 </span>
-                <span className="rbc-toolbar-label" style={{ margin: 0, padding: 0 }}>{label()}</span>
+                <span className="rbc-toolbar-label" style={{ fontWeight: 700, fontSize: '1.1rem' }}>
+                    {format(toolbar.date, 'MMMM yyyy')}
+                </span>
             </div>
-
-            <span className="rbc-btn-group">
-                <button type="button" onClick={goToCurrent} className="km-btn-secondary" style={{ padding: '5px 12px', fontSize: '0.8rem' }}>
-                    {t('calToday')}
-                </button>
-                {/* View toggles can go here if needed */}
-            </span>
+            <button type="button" onClick={() => toolbar.onNavigate('TODAY')} className="km-btn-secondary" style={{ padding: '5px 12px', fontSize: '0.8rem' }}>
+                {t('calToday')}
+            </button>
         </div>
     );
 };
 
 const FarmingCalendar = ({ compact = false, style, onOpenCalendar }) => {
-    // If compact (Dashboard), show Agenda or Week view with limited height
-    // If full (Farm Management), show Month view with full height
-
     const navigate = useNavigate();
-    const { t } = useLanguage();
+    const { t, language } = useLanguage();
     const [events, setEvents] = useState([]);
     const [currentDate, setCurrentDate] = useState(new Date());
 
@@ -97,31 +73,22 @@ const FarmingCalendar = ({ compact = false, style, onOpenCalendar }) => {
             try {
                 const res = await fetch('/api/v1/dashboard/timeline');
                 const data = await res.json();
-
-                // Convert string dates back to Date objects
-                const parsedEvents = data
+                const parsedEvents = (Array.isArray(data) ? data : [])
                     .map((evt) => {
                         const start = evt.start ? new Date(evt.start) : null;
                         const end = evt.end ? new Date(evt.end) : null;
-
                         if (!start || !end || Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
                             return null;
                         }
-
-                        return {
-                            ...evt,
-                            start,
-                            end,
-                        };
+                        return { ...evt, start, end };
                     })
-                    .filter(Boolean);
-
+                    .filter(Boolean)
+                    .sort((a, b) => a.start - b.start);
                 setEvents(parsedEvents);
             } catch (error) {
-                console.error("Failed to fetch calendar events:", error);
+                console.error('Failed to fetch calendar events:', error);
             }
         };
-
         fetchEvents();
     }, []);
 
@@ -130,43 +97,105 @@ const FarmingCalendar = ({ compact = false, style, onOpenCalendar }) => {
             onOpenCalendar();
             return;
         }
-
         navigate('/farm-management/calendar');
     };
 
+    const locale = language === 'hi' ? 'hi-IN' : language === 'mr' ? 'mr-IN' : 'en-IN';
+
+    /* Compact mode: native KisaanMitra ruled agenda strip matching Bahi-Khata & Mandi */
+    if (compact) {
+        const preview = events.slice(0, 4);
+        return (
+            <div style={style}>
+                <div className="km-section-head">
+                    <span>{t('calTodayTasks')}</span>
+                    <button
+                        type="button"
+                        onClick={handleOpenCalendar}
+                        style={{
+                            background: 'transparent',
+                            border: 'none',
+                            color: 'var(--km-brass-500)',
+                            fontSize: '0.76rem',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                        }}
+                    >
+                        {t('calOpenFull')} →
+                    </button>
+                </div>
+
+                {preview.length > 0 ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                        {preview.map((evt, idx) => (
+                            <div
+                                key={evt.id || idx}
+                                onClick={handleOpenCalendar}
+                                style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    gap: '10px',
+                                    paddingBottom: '7px',
+                                    borderBottom: '1px dashed rgba(243,236,224,0.2)',
+                                    fontSize: '0.84rem',
+                                    cursor: 'pointer',
+                                }}
+                            >
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+                                    <span style={{ width: '7px', height: '7px', borderRadius: '999px', background: getEventAccent(evt.type), flexShrink: 0 }} />
+                                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontWeight: 600 }}>
+                                        {evt.title}
+                                    </span>
+                                </span>
+                                <span className="km-num" style={{ fontSize: '0.7rem', color: 'rgba(243,236,224,0.62)', flexShrink: 0 }}>
+                                    {evt.start.toLocaleDateString(locale, { day: 'numeric', month: 'short' })}
+                                </span>
+                            </div>
+                        ))}
+                    </div>
+                ) : (
+                    <div style={{
+                        padding: '14px 0',
+                        borderTop: '1px dashed rgba(243,236,224,0.22)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '10px',
+                        alignItems: 'flex-start',
+                    }}>
+                        <p style={{ margin: 0, fontSize: '0.82rem', color: 'rgba(243,236,224,0.72)' }}>
+                            {t('calEmptyHint')}
+                        </p>
+                        <button type="button" className="km-btn-brass" onClick={handleOpenCalendar}>
+                            {t('calAddTask')} →
+                        </button>
+                    </div>
+                )}
+            </div>
+        );
+    }
+
+    /* Full mode (/farm-management/calendar): complete month/week/day/agenda grid */
     return (
         <div
-            className={compact ? 'calendar-compact' : ''}
             style={{
+                height: '560px',
                 ...style,
-                height: compact ? '400px' : '560px',
                 display: 'flex',
                 flexDirection: 'column',
-                padding: compact ? '16px' : '20px',
+                padding: '20px',
                 borderRadius: '18px',
                 background: 'rgba(255, 248, 235, 0.04)',
                 border: '1px solid var(--km-border)',
             }}
         >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '14px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                    <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: 'rgba(229, 156, 11, 0.16)', color: 'var(--km-brass-700)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <CalendarIcon size={18} />
-                    </div>
-                    <h3 style={{ fontSize: '1.18rem', fontWeight: 800, margin: 0 }}>
-                        {compact ? t('calTodayTasks') : t('calFarmingTitle')}
-                    </h3>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '14px' }}>
+                <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: 'rgba(229, 156, 11, 0.16)', color: 'var(--km-brass-700)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <CalendarIcon size={18} />
                 </div>
-                {compact && (
-                    <button
-                        type="button"
-                        onClick={handleOpenCalendar}
-                        className="km-btn-secondary"
-                        style={{ padding: '6px 12px', fontSize: '0.78rem' }}
-                    >
-                        {t('calOpenFull')}
-                    </button>
-                )}
+                <h3 style={{ fontSize: '1.18rem', fontWeight: 800, margin: 0 }}>
+                    {t('calFarmingTitle')}
+                </h3>
             </div>
 
             <Calendar
@@ -177,32 +206,13 @@ const FarmingCalendar = ({ compact = false, style, onOpenCalendar }) => {
                 startAccessor="start"
                 endAccessor="end"
                 style={{ flex: 1 }}
-                views={compact ? ['agenda', 'day'] : ['month', 'week', 'day', 'agenda']}
-                defaultView={compact ? 'agenda' : 'month'}
+                views={['month', 'week', 'day', 'agenda']}
+                defaultView="month"
                 components={{
                     event: EventComponent,
-                    toolbar: CustomToolbar
+                    toolbar: CustomToolbar,
                 }}
             />
-
-            {compact && events.length === 0 && (
-                <div style={{ marginTop: '8px', fontSize: '0.85rem', color: 'var(--color-text-muted)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
-                    <span>{t('calEmptyHint')}</span>
-                    <button
-                        type="button"
-                        onClick={handleOpenCalendar}
-                        style={{
-                            border: 'none',
-                            background: 'transparent',
-                            color: 'var(--color-primary-green)',
-                            fontWeight: '700',
-                            cursor: 'pointer'
-                        }}
-                    >
-                        {t('calAddTask')}
-                    </button>
-                </div>
-            )}
         </div>
     );
 };
