@@ -1,108 +1,98 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { useOnboarding } from '../../context/OnboardingContext';
 import { useLanguage } from '../../context/LanguageContext';
 import BackButton from '../../components/BackButton';
+import ContourDivider from '../../components/krishi/ContourDivider';
 
 const FarmSizeInput = () => {
     const navigate = useNavigate();
     const { onboardingData, updateOnboardingData } = useOnboarding();
     const { t } = useLanguage();
     const [size, setSize] = useState(onboardingData.farmSize || '');
-    const [unit, setUnit] = useState(onboardingData.farmSizeUnit || 'Bigha'); // Default Bigha
+    const [unit, setUnit] = useState(onboardingData.farmSizeUnit || 'Bigha');
+
+    const handleContinue = (e) => {
+        if (e) e.preventDefault();
+        updateOnboardingData('farmSize', size);
+        updateOnboardingData('farmSizeUnit', unit);
+        navigate('/onboarding/crops');
+    };
 
     return (
-        <div className="bg-[#F2EFE7] dark:bg-[#1C1F1C] min-h-screen w-full flex flex-col font-['Space_Grotesk'] selection:bg-[#9AB8A0]/30 overflow-hidden">
-            <style>{`
-                input[type=number]::-webkit-inner-spin-button, 
-                input[type=number]::-webkit-outer-spin-button { 
-                    -webkit-appearance: none; 
-                    margin: 0; 
-                }
-                .input-underline {
-                    position: absolute;
-                    bottom: 0;
-                    left: 0;
-                    right: 0;
-                    height: 2px;
-                    background-color: #E8E6DC;
-                    transition: all 0.3s ease;
-                }
-                input:focus ~ .input-underline {
-                    background-color: #9AB8A0;
-                    height: 3px;
-                }
-            `}</style>
-            <div className="layout-container flex h-full grow flex-col items-center justify-center p-4 sm:p-8">
-                <div className="relative w-full max-w-[460px] min-h-[580px] flex flex-col bg-white dark:bg-[#232623] rounded-[28px] shadow-xl border border-[#D4C8B4] dark:border-[#222] overflow-hidden">
-                    <header className="flex items-center justify-between px-6 py-5 z-10">
-                        <BackButton
-                            fallbackTo="/onboarding/soil"
-                            ariaLabel="Back"
-                            className="size-10 text-[#657A69]/80 hover:bg-black/5 dark:hover:bg-white/5"
+        <div className="km-shell km-shell--clear" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+            <header className="km-rail">
+                <div className="km-rail-left">
+                    <span className="km-rail-mark">K</span>
+                    <span className="km-rail-title">{t('kisanMitra')}</span>
+                </div>
+                <div className="km-rail-right">
+                    <BackButton fallbackTo="/onboarding/soil" ariaLabel={t('goBack')} className="km-back-btn" />
+                </div>
+            </header>
+
+            <form onSubmit={handleContinue} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+                <main style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '32px 24px', gap: '28px' }}>
+                    <h1 style={{ fontSize: 'clamp(1.85rem, 3.8vw, 2.75rem)', fontWeight: 800, lineHeight: 1.05, margin: 0, textAlign: 'center' }}>
+                        {t('obSizeHeading')}
+                    </h1>
+
+                    <div style={{ width: '100%', maxWidth: '280px' }}>
+                        <input
+                            className="km-input-line km-num"
+                            type="number"
+                            min="0"
+                            step="any"
+                            placeholder="0"
+                            value={size}
+                            onChange={(e) => setSize(e.target.value)}
+                            autoFocus
+                            style={{ fontSize: 'clamp(3.6rem, 8vw, 5.2rem)', fontWeight: 800, textAlign: 'center', paddingBottom: '10px' }}
                         />
-                        <div className="flex items-center gap-2 select-none">
-                            <span className="material-symbols-outlined text-[#85A38B] dark:text-[#9AB8A0]">agriculture</span>
-                            <h2 className="text-[#1E281F] dark:text-white text-lg font-bold tracking-tight">{t('kisanMitra')}</h2>
-                        </div>
-                        <div className="size-10"></div>
-                    </header>
-                    <main className="flex-1 flex flex-col items-center px-6 py-4">
-                        <div className="w-full flex flex-col items-center justify-center py-4">
-                            <h1 className="text-[#1B1510] dark:text-white text-[28px] sm:text-[32px] font-bold leading-tight text-center mb-6 px-2 tracking-tight max-w-full">
-                                {t('obSizeHeading')}
-                            </h1>
-                            <div className="w-full max-w-[240px] relative mb-8 group">
-                                <input
-                                    className="w-full bg-transparent border-none text-center text-7xl sm:text-8xl font-bold text-[#1E281F] dark:text-white placeholder:text-[#CEDBD0] dark:placeholder:text-[#333] focus:outline-none focus:ring-0 py-2 font-display"
-                                    placeholder="0"
-                                    type="number"
-                                    value={size}
-                                    onChange={(e) => setSize(e.target.value)}
-                                    autoFocus
-                                />
-                                <div className="input-underline"></div>
-                            </div>
-                            <div className="w-full max-w-[260px] bg-[#DFD3BD] dark:bg-[#252f26] p-1.5 rounded-xl flex items-center mb-8">
-                                <label className="flex-1 cursor-pointer h-11 relative" onClick={() => setUnit('Bigha')}>
-                                    <div className={`absolute inset-0 flex items-center justify-center rounded-lg text-sm font-bold transition-all duration-200 z-10 ${unit === 'Bigha' ? 'text-white' : 'text-[#4B4036] dark:text-gray-400'}`}>
-                                        {t('bigha')}
-                                    </div>
-                                    <div className={`absolute inset-0 rounded-lg transition-all duration-200 ${unit === 'Bigha' ? 'bg-[#2F6F3E] shadow-sm' : 'bg-transparent'}`}></div>
-                                </label>
-                                <label className="flex-1 cursor-pointer h-11 relative" onClick={() => setUnit('Acre')}>
-                                    <div className={`absolute inset-0 flex items-center justify-center rounded-lg text-sm font-bold transition-all duration-200 z-10 ${unit === 'Acre' ? 'text-white' : 'text-[#4B4036] dark:text-gray-400'}`}>
-                                        {t('acre')}
-                                    </div>
-                                    <div className={`absolute inset-0 rounded-lg transition-all duration-200 ${unit === 'Acre' ? 'bg-[#2F6F3E] shadow-sm' : 'bg-transparent'}`}></div>
-                                </label>
-                            </div>
-                            <div className="flex flex-col items-center gap-4 animate-fade-in-up">
-                                <button className="group relative size-16 flex items-center justify-center bg-white dark:bg-[#252f26] rounded-full shadow-[0_8px_30px_-4px_rgba(101,122,105,0.1)] hover:shadow-[0_0_20px_rgba(154,184,160,0.3)] transition-all duration-300 hover:scale-105 active:scale-95 border border-[#E8E6DC] dark:border-[#333]">
-                                    <span className="material-symbols-outlined text-[32px] text-[#9AB8A0] group-hover:text-[#85A38B] transition-colors">mic</span>
-                                    <div className="absolute inset-0 rounded-full border border-[#9AB8A0]/30 scale-110 opacity-0 group-hover:opacity-100 group-hover:scale-125 transition-all duration-500"></div>
+                    </div>
+
+                    <div style={{ display: 'inline-flex', gap: '6px', padding: '4px', borderRadius: '999px', background: 'rgba(27,21,16,0.08)', border: '1px solid var(--km-border)' }}>
+                        {[
+                            { id: 'Bigha', label: t('bigha') },
+                            { id: 'Acre', label: t('acre') },
+                        ].map((item) => {
+                            const active = unit === item.id;
+                            return (
+                                <button
+                                    key={item.id}
+                                    type="button"
+                                    onClick={() => setUnit(item.id)}
+                                    style={{
+                                        padding: '10px 26px',
+                                        borderRadius: '999px',
+                                        border: 'none',
+                                        cursor: 'pointer',
+                                        fontWeight: 700,
+                                        fontSize: '0.9rem',
+                                        background: active ? 'var(--km-loam-900)' : 'transparent',
+                                        color: active ? 'var(--km-brass-500)' : 'var(--km-ink)',
+                                        transition: 'background 0.16s ease, color 0.16s ease',
+                                    }}
+                                >
+                                    {item.label}
                                 </button>
-                                <p className="text-[#657A69] dark:text-[#8aa] text-base font-medium text-center">
-                                    {t('obSizeVoiceHint')}
-                                </p>
-                            </div>
-                        </div>
-                    </main>
-                    <div className="p-6 pt-4 border-t border-[#D4C8B4] bg-white dark:bg-[#232623] w-full shrink-0">
-                        <button onClick={() => {
-                            updateOnboardingData('farmSize', size);
-                            updateOnboardingData('farmSizeUnit', unit);
-                            navigate('/onboarding/crops');
-                        }} className="w-full h-12 bg-[#2F6F3E] hover:bg-[#251C14] text-white text-base font-bold rounded-xl shadow-md transition-all transform active:scale-[0.98] flex items-center justify-center gap-2 group">
-                            {t('obContinue')}
-                            <span className="material-symbols-outlined text-[20px] group-hover:translate-x-1 transition-transform">arrow_forward</span>
+                            );
+                        })}
+                    </div>
+                </main>
+
+                <ContourDivider />
+
+                <section className="km-loam-plate" style={{ padding: '24px 24px 36px' }}>
+                    <div className="km-loam-inner" style={{ maxWidth: '640px', margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '14px' }}>
+                        <span style={{ fontSize: '0.84rem', color: 'rgba(243,236,224,0.65)' }}>{t('obPressEnter')}</span>
+                        <button type="submit" className="km-btn-brass" style={{ padding: '12px 26px', fontSize: '0.94rem' }}>
+                            {t('obContinue')} <ArrowRight size={18} />
                         </button>
                     </div>
-                </div>
-                <div className="mt-6 text-[#657A69] text-sm hidden sm:block">
-                    {t('obPressEnter')}
-                </div>
-            </div>
+                </section>
+            </form>
         </div>
     );
 };

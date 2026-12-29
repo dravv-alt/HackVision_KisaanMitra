@@ -1,108 +1,105 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { MapPin, CheckCircle2, Info, LocateFixed } from 'lucide-react';
 import { useOnboarding } from '../../context/OnboardingContext';
 import { useLanguage } from '../../context/LanguageContext';
 import BackButton from '../../components/BackButton';
+import ContourDivider from '../../components/krishi/ContourDivider';
 
 const LocationSetup = () => {
     const navigate = useNavigate();
-    const { updateLocation } = useOnboarding();
+    const { onboardingData, updateLocation } = useOnboarding();
     const { t } = useLanguage();
-
-    // Mock location data - in production this would come from geolocation API
-    const [locationData] = useState({
-        state: 'Maharashtra',
-        district: 'Pune',
-        village: 'Haveli',
-        pincode: '411001',
-        lat: 18.5204,
-        lon: 73.8567
+    const [editing, setEditing] = useState(false);
+    const [locationData, setLocationData] = useState({
+        state: onboardingData.location?.state || 'Maharashtra',
+        district: onboardingData.location?.district || 'Pune',
+        village: onboardingData.location?.village || 'Haveli',
+        pincode: onboardingData.location?.pincode || '411001',
+        lat: onboardingData.location?.lat || 18.5204,
+        lon: onboardingData.location?.lon || 73.8567,
     });
 
+    const handleConfirm = () => {
+        updateLocation(locationData);
+        navigate('/onboarding/soil');
+    };
+
     return (
-        <div className="bg-[#F9F7F2] dark:bg-[#1C1C1A] min-h-screen flex flex-col font-display overflow-x-hidden selection:bg-[#A3B899]/30 font-['Work_Sans']">
-            <div className="w-full flex justify-center bg-[#F9F7F2] dark:bg-[#1C1C1A] border-b border-[#E8E4D8] dark:border-[#333330]">
-                <div className="w-full max-w-[600px] flex items-center justify-between px-6 py-4">
-                    <div className="flex items-center gap-3 text-[#3C3830] dark:text-white">
-                        <div className="size-6 text-[#A3B899]">
-                            <svg className="w-full h-full" fill="none" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
-                                <path clipRule="evenodd" d="M47.2426 24L24 47.2426L0.757355 24L24 0.757355L47.2426 24ZM12.2426 21H35.7574L24 9.24264L12.2426 21Z" fill="currentColor" fillRule="evenodd"></path>
-                            </svg>
-                        </div>
-                        <h2 className="text-[#3C3830] dark:text-[#E8F3E7] text-xl font-bold tracking-tight">{t('kisanMitra')}</h2>
-                    </div>
-                    <BackButton
-                        fallbackTo="/onboarding/language"
-                        ariaLabel="Back"
-                        className="size-10 text-[#8D7B68] hover:bg-black/5 dark:hover:bg-white/5"
-                    />
+        <div className="km-shell km-shell--clear" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+            <header className="km-rail">
+                <div className="km-rail-left">
+                    <span className="km-rail-mark">K</span>
+                    <span className="km-rail-title">{t('kisanMitra')}</span>
                 </div>
-            </div>
-            <main className="flex-grow flex flex-col items-center px-4 py-6 w-full">
-                <div className="w-full max-w-[600px] flex flex-col gap-6">
-                    <div className="flex flex-col gap-2 pt-4 px-2">
-                        <h1 className="text-[#3C3830] dark:text-white text-[32px] font-bold leading-[1.1] tracking-tight">
-                            {t('obLocHeading')}
-                        </h1>
-                        <p className="text-[#6B8066] text-lg font-medium">
-                            {t('obLocSub')}
-                        </p>
-                    </div>
-                    <div className="bg-[#F7F3E8] dark:bg-[#2A2210] rounded-xl shadow-sm border border-[#EBE4D1] dark:border-[#3E3320] overflow-hidden">
-                        <div className="px-5 py-4 border-b border-[#EBE4D1] dark:border-[#3E3320] flex items-center gap-2">
-                            <span className="material-symbols-outlined text-[#C7B066] dark:text-[#FCD34D]" style={{ fontSize: '20px' }}>my_location</span>
-                            <h3 className="text-[#5C5142] dark:text-[#FCD34D] text-sm font-bold uppercase tracking-wider">{t('obDetectedLoc')}</h3>
-                        </div>
-                        <div className="px-5 py-2">
-                            <div className="grid grid-cols-[30%_1fr] gap-y-4 py-4">
-                                <div className="flex flex-col justify-center">
-                                    <p className="text-[#8D7B68] dark:text-[#9CA3AF] text-sm font-medium">{t('obState')}</p>
-                                </div>
-                                <div className="flex flex-col justify-center">
-                                    <p className="text-[#3C3830] dark:text-white text-base font-semibold">Maharashtra</p>
-                                </div>
-                                <div className="col-span-2 border-t border-[#EBE4D1] dark:border-[#3E3320]"></div>
-                                <div className="flex flex-col justify-center">
-                                    <p className="text-[#8D7B68] dark:text-[#9CA3AF] text-sm font-medium">{t('district')}</p>
-                                </div>
-                                <div className="flex flex-col justify-center">
-                                    <p className="text-[#3C3830] dark:text-white text-base font-semibold">Pune</p>
-                                </div>
-                                <div className="col-span-2 border-t border-[#EBE4D1] dark:border-[#3E3320]"></div>
-                                <div className="flex flex-col justify-center">
-                                    <p className="text-[#8D7B68] dark:text-[#9CA3AF] text-sm font-medium">{t('obVillage')}</p>
-                                </div>
-                                <div className="flex flex-col justify-center">
-                                    <p className="text-[#3C3830] dark:text-white text-base font-semibold">Haveli</p>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <div className="flex gap-3 px-2">
-                        <span className="material-symbols-outlined text-[#6B8066] shrink-0" style={{ fontSize: '24px' }}>info</span>
-                        <p className="text-[#59554F] dark:text-[#D1D5DB] text-sm leading-relaxed">
-                            {t('obLocInfo')}
-                        </p>
-                    </div>
-                    <div className="flex flex-col gap-3 mt-4">
-                        <button onClick={() => {
-                            updateLocation(locationData);
-                            navigate('/onboarding/soil');
-                        }} className="w-full h-14 bg-[#A3B899] hover:bg-[#8DA385] active:bg-[#7A9072] text-[#1F261E] rounded-lg text-lg font-bold shadow-sm transition-colors flex items-center justify-center gap-2">
-                            <span className="material-symbols-outlined">check_circle</span>
-                            {t('obConfirmLoc')}
-                        </button>
-                        <button className="w-full h-12 bg-transparent border-2 border-[#D1CEC7] dark:border-[#4B5563] text-[#6B5D4D] dark:text-[#9CA3AF] hover:border-[#8D7B68] hover:text-[#4A3B22] dark:hover:text-white rounded-lg text-base font-semibold transition-colors flex items-center justify-center gap-2">
-                            {t('obChangeManual')}
-                        </button>
-                    </div>
+                <div className="km-rail-right">
+                    <BackButton fallbackTo="/onboarding/language" ariaLabel={t('goBack')} className="km-back-btn" />
+                </div>
+            </header>
+
+            <main style={{ flex: 1, width: '100%', maxWidth: '680px', margin: '0 auto', padding: '40px 24px 28px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                <div>
+                    <h1 style={{ fontSize: 'clamp(1.9rem, 3.8vw, 2.75rem)', fontWeight: 800, lineHeight: 1.04, margin: 0 }}>
+                        {t('obLocHeading')}
+                    </h1>
+                    <p style={{ margin: '10px 0 0 0', fontSize: '0.98rem', color: 'var(--km-ink-secondary)' }}>
+                        {t('obLocSub')}
+                    </p>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', fontSize: '0.88rem', color: 'var(--km-ink-secondary)' }}>
+                    <Info size={17} color="var(--km-leaf-700)" style={{ flexShrink: 0 }} />
+                    <span>{t('obLocInfo')}</span>
                 </div>
             </main>
-            <div className="fixed bottom-8 right-8 z-50">
-                <button aria-label="Voice Input" className="floating-action-btn size-16 rounded-full bg-[#A3B899] text-[#1F261E] flex items-center justify-center hover:brightness-105 focus:outline-none focus:ring-4 focus:ring-[#A3B899]/30 shadow-lg transition-transform active:scale-95">
-                    <span className="material-symbols-outlined" style={{ fontSize: '32px' }}>mic</span>
-                </button>
-            </div>
+
+            <ContourDivider />
+
+            <section className="km-loam-plate" style={{ padding: '28px 24px 40px', flex: 1 }}>
+                <div className="km-loam-inner" style={{ maxWidth: '680px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '22px' }}>
+                    <div className="km-section-head">
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px' }}>
+                            <LocateFixed size={15} color="var(--km-brass-500)" /> {t('obDetectedLoc')}
+                        </span>
+                        <MapPin size={15} color="var(--km-brass-500)" />
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '20px' }}>
+                        {[
+                            { field: 'state', labelKey: 'obState' },
+                            { field: 'district', labelKey: 'district' },
+                            { field: 'village', labelKey: 'obVillage' },
+                        ].map((row) => (
+                            <label key={row.field} style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                                <span style={{ fontSize: '0.76rem', color: 'rgba(243,236,224,0.62)', fontWeight: 600 }}>
+                                    {t(row.labelKey)}
+                                </span>
+                                {editing ? (
+                                    <input
+                                        type="text"
+                                        className="km-input-line"
+                                        value={locationData[row.field]}
+                                        onChange={(e) => setLocationData((prev) => ({ ...prev, [row.field]: e.target.value }))}
+                                    />
+                                ) : (
+                                    <span style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--km-cream)', paddingBottom: '8px', borderBottom: '1px dashed rgba(243,236,224,0.2)' }}>
+                                        {locationData[row.field]}
+                                    </span>
+                                )}
+                            </label>
+                        ))}
+                    </div>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', paddingTop: '8px' }}>
+                        <button type="button" className="km-btn-brass" style={{ padding: '12px 24px', fontSize: '0.94rem' }} onClick={handleConfirm}>
+                            <CheckCircle2 size={18} /> {t('obConfirmLoc')}
+                        </button>
+                        <button type="button" className="km-btn-ghost-loam" onClick={() => setEditing((v) => !v)}>
+                            {editing ? t('save') : t('obChangeManual')}
+                        </button>
+                    </div>
+                </div>
+            </section>
         </div>
     );
 };
