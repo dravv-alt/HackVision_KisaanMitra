@@ -17,7 +17,6 @@ import Finance from './pages/Finance';
 import ActiveCrops from './pages/ActiveCrops';
 import PriorityAlerts from './pages/PriorityAlerts';
 import FarmingCalendarPage from './pages/FarmingCalendarPage';
-import DesignPrototype from './pages/DesignPrototype';
 
 // Onboarding Pages
 import Landing from './pages/Onboarding/Landing';
@@ -55,9 +54,6 @@ function App() {
         />
         <BrowserRouter>
           <Routes>
-            {/* Standalone Design Direction Comparison Lab (No Legacy Shell) */}
-            <Route path="/prototype" element={<DesignPrototype />} />
-
             {/* Public & Onboarding Routes (No Layout) */}
             <Route path="/" element={<Landing />} />
             <Route path="/login" element={<Login />} />
