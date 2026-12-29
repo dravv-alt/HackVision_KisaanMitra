@@ -1,12 +1,13 @@
-import React, { useState } from 'react';
-import { Menu, Search } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Search } from 'lucide-react';
 import { Outlet, useLocation } from 'react-router-dom';
+// eslint-disable-next-line no-unused-vars
+import { motion } from 'framer-motion';
 import Sidebar from './Sidebar';
 import VoiceAgent from './VoiceAgent';
 import BackButton from './BackButton';
 import CommandPalette from './ui/CommandPalette';
 import { useLanguage } from '../context/LanguageContext';
-import '../styles/layout.css';
 
 const LANGUAGES = [
     { code: 'en', label: 'EN' },
@@ -15,115 +16,121 @@ const LANGUAGES = [
 ];
 
 const Layout = () => {
-    const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [isCommandOpen, setIsCommandOpen] = useState(false);
+    const [weatherMode, setWeatherMode] = useState('clear');
+    const [shellMeta, setShellMeta] = useState('');
     const location = useLocation();
     const { t, language, changeLanguage } = useLanguage();
 
-    const getPageMeta = (pathname) => {
+    useEffect(() => {
+        const handleMeta = (event) => {
+            if (event.detail?.mode) setWeatherMode(event.detail.mode);
+            if (event.detail?.locationLabel !== undefined) setShellMeta(event.detail.locationLabel);
+        };
+        window.addEventListener('kisanmitra:shell-meta', handleMeta);
+        return () => window.removeEventListener('kisanmitra:shell-meta', handleMeta);
+    }, []);
+
+    const getPageTitle = (pathname) => {
         switch (pathname) {
             case '/dashboard':
-                return { title: t('dashboard'), subtitle: 'Farm overview, weather & mandi pulse' };
+                return t('kisanMitra');
             case '/farm-management':
-                return { title: t('farmManagement'), subtitle: 'Your complete crop lifecycle workspace' };
+                return t('farmManagement');
             case '/farm-management/planning':
-                return { title: t('planningStage'), subtitle: 'Pre-seeding crop & soil advisory' };
+                return t('planningStage');
             case '/farm-management/farming':
-                return { title: t('farmingStage'), subtitle: 'Crop doctor, irrigation & input guidance' };
+                return t('farmingStage');
             case '/farm-management/post-harvest':
-                return { title: t('postHarvest'), subtitle: 'Mandi selling strategy & residue options' };
+                return t('postHarvest');
             case '/farm-management/calendar':
-                return { title: t('farmingCalendar'), subtitle: 'Scheduled farm tasks & reminders' };
+                return t('farmingCalendar');
             case '/collaborative':
-                return { title: t('collaborative'), subtitle: 'Shared equipment & village land pools' };
+                return t('collaborative');
             case '/collaborative/create-pool':
-                return { title: 'Create Land Pool', subtitle: 'Start a collective farming group' };
+                return t('collaborative');
             case '/inventory':
-                return { title: t('inventory'), subtitle: 'Track seeds, inputs & stored harvest' };
+                return t('inventory');
             case '/finance':
-                return { title: t('finance'), subtitle: 'Income, expenses & crop profitability' };
+                return t('financial');
             case '/schemes':
-                return { title: t('govSchemes'), subtitle: 'Central & state subsidies for farmers' };
+                return t('govSchemes');
             case '/alerts':
-                return { title: t('priorityAlerts'), subtitle: 'Time-sensitive weather, pest & price alerts' };
+                return t('priorityAlerts');
             case '/active-crops':
-                return { title: t('activeCrops'), subtitle: 'Monitor field progress & daily care' };
+                return t('activeCrops');
             default:
-                return { title: t('kisanMitra'), subtitle: 'Smart Farming Companion' };
+                return t('kisanMitra');
         }
     };
 
-    const meta = getPageMeta(location.pathname);
-    const showBack = location.pathname !== '/dashboard';
+    const isDashboard = location.pathname === '/dashboard';
+    const pageTitle = getPageTitle(location.pathname);
 
     return (
-        <div className="app-container">
-            <Sidebar
-                isOpen={isSidebarOpen}
-                onClose={() => setIsSidebarOpen(false)}
-            />
+        <div className={`km-shell km-shell--${weatherMode}`}>
+            <Sidebar />
 
-            <div className="app-main-wrapper">
-                <header className="main-header">
-                    <div className="header-left">
-                        <button
-                            className="menu-btn mobile-menu-trigger"
-                            onClick={() => setIsSidebarOpen(true)}
-                            aria-label="Open Menu"
-                        >
-                            <Menu size={20} />
-                        </button>
-                        {showBack && (
-                            <BackButton
-                                fallbackTo="/dashboard"
-                                ariaLabel="Go back"
-                                className="menu-btn"
-                            />
-                        )}
-                        <div className="header-title-group">
-                            <h1 className="header-title">{meta.title}</h1>
-                            <span className="header-subtitle">{meta.subtitle}</span>
-                        </div>
+            <header className="km-rail">
+                <div className="km-rail-left">
+                    {!isDashboard ? (
+                        <BackButton
+                            fallbackTo="/dashboard"
+                            ariaLabel={t('goBack')}
+                            className="km-back-btn"
+                        />
+                    ) : (
+                        <span className="km-rail-mark">K</span>
+                    )}
+                    <span className="km-rail-title">{pageTitle}</span>
+                    {shellMeta && (
+                        <>
+                            <span className="km-rail-sep">·</span>
+                            <span className="km-rail-meta">{shellMeta}</span>
+                        </>
+                    )}
+                </div>
+
+                <div className="km-rail-right">
+                    <span className="km-live-dot" title={t('liveFeed')} />
+
+                    <button
+                        type="button"
+                        className="km-rail-cmd"
+                        onClick={() => setIsCommandOpen(true)}
+                        aria-label={t('quickJump')}
+                    >
+                        <Search size={14} />
+                        <span className="km-rail-cmd-text">{t('quickJump')}</span>
+                    </button>
+
+                    <div className="km-lang-switch" role="group" aria-label="Language switcher">
+                        {LANGUAGES.map((item) => (
+                            <button
+                                key={item.code}
+                                type="button"
+                                onClick={() => changeLanguage(item.code)}
+                                className={`km-lang-btn ${language === item.code ? 'active' : ''}`}
+                            >
+                                {language === item.code && (
+                                    <motion.span
+                                        layoutId="kmLangPill"
+                                        className="km-lang-pill"
+                                        transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                                    />
+                                )}
+                                {item.label}
+                            </button>
+                        ))}
                     </div>
+                </div>
+            </header>
 
-                    <div className="header-right">
-                        <button
-                            type="button"
-                            className="cmd-trigger-btn"
-                            onClick={() => setIsCommandOpen(true)}
-                            aria-label="Open quick search"
-                        >
-                            <Search size={15} />
-                            <span className="cmd-trigger-text">Quick Jump...</span>
-                            <kbd className="cmd-trigger-kbd">Ctrl K</kbd>
-                        </button>
+            <main className="km-main">
+                <Outlet />
+            </main>
 
-                        <div className="lang-switcher" role="group" aria-label="Language switcher">
-                            {LANGUAGES.map((item) => (
-                                <button
-                                    key={item.code}
-                                    type="button"
-                                    onClick={() => changeLanguage(item.code)}
-                                    className={`lang-pill ${language === item.code ? 'active' : ''}`}
-                                >
-                                    {item.label}
-                                </button>
-                            ))}
-                        </div>
-
-                        <div className="farmer-chip" title="Active Farmer Profile">
-                            <span className="farmer-avatar">R</span>
-                            <span className="farmer-chip-label">Ramesh</span>
-                        </div>
-                    </div>
-                </header>
-
-                <main className="main-content">
-                    <Outlet />
-                </main>
-            </div>
-
-            <VoiceAgent />
+            <VoiceAgent showFab={false} />
             <CommandPalette open={isCommandOpen} onOpenChange={setIsCommandOpen} />
         </div>
     );

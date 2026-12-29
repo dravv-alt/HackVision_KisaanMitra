@@ -3,36 +3,23 @@ import { Command } from 'cmdk';
 import { useNavigate } from 'react-router-dom';
 // eslint-disable-next-line no-unused-vars
 import { AnimatePresence, motion } from 'framer-motion';
-import {
-  LayoutDashboard,
-  Sprout,
-  Camera,
-  TrendingUp,
-  Tractor,
-  Package,
-  IndianRupee,
-  Landmark,
-  Bell,
-  CalendarClock,
-  Mic,
-  Search,
-  Users,
-} from 'lucide-react';
+import { Search, Mic, ArrowUpRight } from 'lucide-react';
+import DockGlyph from '../krishi/DockGlyph';
 
 const ACTIONS = [
-  { group: 'Quick Actions', id: 'voice', label: 'Ask KisanMitra Voice Assistant', hint: 'बोलकर पूछें', icon: Mic, action: 'voice' },
-  { group: 'Quick Actions', id: 'doctor', label: 'Scan Crop Leaf (Crop Doctor)', hint: 'रोग जांच', icon: Camera, path: '/farm-management/farming' },
-  { group: 'Quick Actions', id: 'mandi', label: 'Compare Mandi Prices & Sell', hint: 'मंडी भाव', icon: TrendingUp, path: '/farm-management/post-harvest' },
-  { group: 'Quick Actions', id: 'pool', label: 'Create a Land Pool', hint: 'सामूहिक खेती', icon: Users, path: '/collaborative/create-pool' },
-  { group: 'Workspace', id: 'dashboard', label: 'Dashboard', hint: 'डैशबोर्ड', icon: LayoutDashboard, path: '/dashboard' },
-  { group: 'Workspace', id: 'crops', label: 'Active Crops', hint: 'सक्रिय फसलें', icon: Sprout, path: '/active-crops' },
-  { group: 'Workspace', id: 'planning', label: 'Planning Stage (Pre-Seeding)', hint: 'बुआई योजना', icon: Sprout, path: '/farm-management/planning' },
-  { group: 'Workspace', id: 'calendar', label: 'Calendar & Tasks', hint: 'कैलेंडर', icon: CalendarClock, path: '/farm-management/calendar' },
-  { group: 'Workspace', id: 'collab', label: 'Collaborative Farming & Rentals', hint: 'किराया व समूह', icon: Tractor, path: '/collaborative' },
-  { group: 'Workspace', id: 'inventory', label: 'Inventory & Stored Harvest', hint: 'भंडार', icon: Package, path: '/inventory' },
-  { group: 'Workspace', id: 'finance', label: 'Finance & Profit Ledger', hint: 'हिसाब-किताब', icon: IndianRupee, path: '/finance' },
-  { group: 'Workspace', id: 'schemes', label: 'Government Schemes & Subsidies', hint: 'सरकारी योजनाएं', icon: Landmark, path: '/schemes' },
-  { group: 'Workspace', id: 'alerts', label: 'Priority Alerts', hint: 'अलर्ट', icon: Bell, path: '/alerts' },
+  { group: 'Quick Actions', id: 'voice', glyph: 'alerts', label: 'Ask KisaanMitra Voice Assistant', hint: 'बोलकर पूछें', action: 'voice', isVoice: true },
+  { group: 'Quick Actions', id: 'doctor', glyph: 'farm', label: 'Scan Crop Leaf (Crop Doctor)', hint: 'पत्ती जांच', path: '/farm-management/farming' },
+  { group: 'Quick Actions', id: 'mandi', glyph: 'finance', label: 'Compare Mandi Prices & Sell', hint: 'मंडी भाव', path: '/farm-management/post-harvest' },
+  { group: 'Quick Actions', id: 'pool', glyph: 'collaborative', label: 'Create a Land Pool', hint: 'साझा खेती', path: '/collaborative/create-pool' },
+  { group: 'Workspace', id: 'dashboard', glyph: 'dashboard', label: 'Dashboard', hint: 'डैशबोर्ड', path: '/dashboard' },
+  { group: 'Workspace', id: 'crops', glyph: 'farm', label: 'Active Crops', hint: 'उभी पिके / खड़ी फसलें', path: '/active-crops' },
+  { group: 'Workspace', id: 'planning', glyph: 'farm', label: 'Planning Stage (Pre-Seeding)', hint: 'बुआई योजना', path: '/farm-management/planning' },
+  { group: 'Workspace', id: 'calendar', glyph: 'farm', label: 'Calendar & Tasks', hint: 'कैलेंडर', path: '/farm-management/calendar' },
+  { group: 'Workspace', id: 'collab', glyph: 'collaborative', label: 'Collaborative Farming & Rentals', hint: 'किराया व समूह', path: '/collaborative' },
+  { group: 'Workspace', id: 'inventory', glyph: 'inventory', label: 'Inventory & Stored Harvest', hint: 'भंडार', path: '/inventory' },
+  { group: 'Workspace', id: 'finance', glyph: 'finance', label: 'Bahi-Khata Finance Ledger', hint: 'बही-खाता', path: '/finance' },
+  { group: 'Workspace', id: 'schemes', glyph: 'schemes', label: 'Government Schemes & Subsidies', hint: 'सरकारी योजनाएं', path: '/schemes' },
+  { group: 'Workspace', id: 'alerts', glyph: 'alerts', label: 'Priority Alerts', hint: 'चेतावनियां', path: '/alerts' },
 ];
 
 const CommandPalette = ({ open, onOpenChange }) => {
@@ -74,8 +61,8 @@ const CommandPalette = ({ open, onOpenChange }) => {
           style={{
             position: 'fixed',
             inset: 0,
-            backgroundColor: 'rgba(19, 42, 32, 0.45)',
-            backdropFilter: 'blur(4px)',
+            backgroundColor: 'rgba(15, 11, 8, 0.6)',
+            backdropFilter: 'blur(8px)',
             zIndex: 9998,
             display: 'flex',
             alignItems: 'flex-start',
@@ -94,16 +81,17 @@ const CommandPalette = ({ open, onOpenChange }) => {
             style={{
               width: '100%',
               maxWidth: '560px',
-              backgroundColor: '#FFFFFF',
-              borderRadius: '20px',
-              border: '1px solid var(--km-border)',
-              boxShadow: '0 24px 64px rgba(19, 42, 32, 0.25)',
+              background: 'linear-gradient(180deg, #281f17 0%, #19130e 100%)',
+              color: '#f3ece0',
+              borderRadius: '22px',
+              border: '1px solid rgba(245, 183, 38, 0.24)',
+              boxShadow: 'inset 0 1px 0 rgba(255,230,185,0.16), 0 28px 68px rgba(0, 0, 0, 0.52)',
               overflow: 'hidden',
             }}
           >
-            <Command label="KisanMitra quick command">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '14px 18px', borderBottom: '1px solid var(--km-border)' }}>
-                <Search size={18} color="var(--km-ink-muted)" />
+            <Command label="KisaanMitra quick command">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '14px 18px', borderBottom: '1px solid rgba(243,236,224,0.14)' }}>
+                <Search size={18} color="rgba(243,236,224,0.55)" />
                 <Command.Input
                   autoFocus
                   placeholder="Jump to a tool, crop, mandi, or ask in Hindi..."
@@ -111,35 +99,32 @@ const CommandPalette = ({ open, onOpenChange }) => {
                     flex: 1,
                     border: 'none',
                     outline: 'none',
+                    boxShadow: 'none',
                     fontSize: '0.96rem',
                     fontFamily: 'var(--font-family)',
                     background: 'transparent',
-                    color: 'var(--km-ink)',
+                    color: '#f7f1e6',
                   }}
                 />
-                <kbd style={{
-                  fontSize: '0.68rem',
+                <kbd className="km-num" style={{
+                  fontSize: '0.66rem',
                   fontWeight: 700,
                   padding: '3px 7px',
                   borderRadius: '6px',
-                  backgroundColor: 'var(--km-surface-muted)',
-                  color: 'var(--km-ink-muted)',
+                  backgroundColor: 'rgba(243,236,224,0.1)',
+                  color: 'rgba(243,236,224,0.65)',
                 }}>
                   ESC
                 </kbd>
               </div>
 
               <Command.List style={{ maxHeight: '360px', overflowY: 'auto', padding: '8px' }}>
-                <Command.Empty style={{ padding: '24px', textAlign: 'center', color: 'var(--km-ink-muted)', fontSize: '0.9rem' }}>
+                <Command.Empty style={{ padding: '24px', textAlign: 'center', color: 'rgba(243,236,224,0.6)', fontSize: '0.9rem' }}>
                   No matching tool or page found.
                 </Command.Empty>
 
                 {groups.map((group) => (
-                  <Command.Group
-                    key={group}
-                    heading={group}
-                    style={{ padding: '4px 0' }}
-                  >
+                  <Command.Group key={group} heading={group} style={{ padding: '4px 0' }}>
                     {ACTIONS.filter((a) => a.group === group).map((item) => (
                       <Command.Item
                         key={item.id}
@@ -151,29 +136,21 @@ const CommandPalette = ({ open, onOpenChange }) => {
                           justifyContent: 'space-between',
                           gap: '12px',
                           padding: '10px 12px',
-                          borderRadius: '11px',
+                          borderRadius: '12px',
                           cursor: 'pointer',
                           fontSize: '0.9rem',
-                          color: 'var(--km-ink)',
+                          color: '#f3ece0',
                         }}
                       >
                         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                          <div style={{
-                            width: '32px',
-                            height: '32px',
-                            borderRadius: '9px',
-                            backgroundColor: item.group === 'Quick Actions' ? 'var(--km-neem-100)' : 'var(--km-surface-muted)',
-                            color: item.group === 'Quick Actions' ? 'var(--km-neem-800)' : 'var(--km-ink-secondary)',
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                          }}>
-                            {React.createElement(item.icon, { size: 16 })}
-                          </div>
+                          <span style={{ color: item.isVoice ? '#f5b726' : 'rgba(243,236,224,0.7)', display: 'flex' }}>
+                            {item.isVoice ? <Mic size={17} /> : <DockGlyph kind={item.glyph} />}
+                          </span>
                           <span style={{ fontWeight: 600 }}>{item.label}</span>
                         </div>
-                        <span style={{ fontSize: '0.76rem', color: 'var(--km-ink-muted)', fontWeight: 500 }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.75rem', color: 'rgba(243,236,224,0.52)' }}>
                           {item.hint}
+                          <ArrowUpRight size={13} />
                         </span>
                       </Command.Item>
                     ))}

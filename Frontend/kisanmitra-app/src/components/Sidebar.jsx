@@ -1,94 +1,125 @@
 import React from 'react';
-import { NavLink } from 'react-router-dom';
-import {
-  LayoutDashboard,
-  Sprout,
-  Users,
-  Package,
-  IndianRupee,
-  Landmark,
-  Bell,
-  X,
-  Mic,
-  Wheat
-} from 'lucide-react';
+import { NavLink, useLocation } from 'react-router-dom';
+// eslint-disable-next-line no-unused-vars
+import { motion } from 'framer-motion';
+import DockGlyph from './krishi/DockGlyph';
 import { useLanguage } from '../context/LanguageContext';
-import '../styles/layout.css';
 
-const Sidebar = ({ isOpen, onClose }) => {
-  const { t } = useLanguage();
+const Sidebar = () => {
+    const { t } = useLanguage();
+    const location = useLocation();
 
-  const menuItems = [
-    { icon: LayoutDashboard, labelKey: 'dashboard', path: '/dashboard' },
-    { icon: Sprout, labelKey: 'farmManagement', path: '/farm-management' },
-    { icon: Users, labelKey: 'collaborative', path: '/collaborative' },
-    { icon: Package, labelKey: 'inventory', path: '/inventory' },
-    { icon: IndianRupee, labelKey: 'financial', path: '/finance' },
-    { icon: Landmark, labelKey: 'govSchemes', path: '/schemes' },
-    { icon: Bell, labelKey: 'alerts', path: '/alerts' },
-  ];
+    const menuItems = [
+        { glyph: 'dashboard', labelKey: 'dashboard', subKey: 'navOverview', path: '/dashboard' },
+        { glyph: 'farm', labelKey: 'farmManagement', subKey: 'navFields', path: '/farm-management' },
+        { glyph: 'collaborative', labelKey: 'collaborative', subKey: 'navPool', path: '/collaborative' },
+        { glyph: 'inventory', labelKey: 'inventory', subKey: 'navStore', path: '/inventory' },
+        { glyph: 'finance', labelKey: 'financial', subKey: 'navLedger', path: '/finance' },
+        { glyph: 'schemes', labelKey: 'govSchemes', subKey: 'navSubsidies', path: '/schemes' },
+        { glyph: 'alerts', labelKey: 'alerts', subKey: 'navAlerts', path: '/alerts' },
+    ];
 
-  const handleOpenVoice = () => {
-    onClose();
-    window.dispatchEvent(new Event('kisanmitra:open-voice'));
-  };
+    const isRouteActive = (itemPath) => {
+        if (itemPath === '/dashboard') return location.pathname === '/dashboard';
+        if (itemPath === '/farm-management') {
+            return location.pathname.startsWith('/farm-management') || location.pathname === '/active-crops';
+        }
+        return location.pathname.startsWith(itemPath);
+    };
 
-  return (
-    <>
-      <div
-        className={`sidebar-overlay ${isOpen ? 'open' : ''}`}
-        onClick={onClose}
-      />
+    const handleOpenVoice = () => {
+        window.dispatchEvent(new Event('kisanmitra:open-voice'));
+    };
 
-      <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
-        <div className="sidebar-header">
-          <div className="sidebar-brand">
-            <div className="sidebar-brand-mark">
-              <Wheat size={20} strokeWidth={2.3} />
-            </div>
-            <div>
-              <h2 className="app-title">{t('kisanMitra')}</h2>
-              <span className="app-tagline">किसान का डिजिटल साथी</span>
-            </div>
-          </div>
-          <button className="close-btn" onClick={onClose} aria-label="Close Menu">
-            <X size={20} />
-          </button>
-        </div>
+    return (
+        <>
+            {/* Desktop Viewport-Fixed Floating Hover-Expand Dock (>= 900px) */}
+            <aside className="km-side-dock" aria-label="KisaanMitra Navigation Dock">
+                <div>
+                    <NavLink to="/dashboard" className="km-sd-brand">
+                        <span className="km-sd-badge">K</span>
+                        <span className="km-sd-brand-text">
+                            {t('kisanMitra')}
+                            <span className="km-sd-brand-sub">{t('brandSub')}</span>
+                        </span>
+                    </NavLink>
 
-        <nav className="sidebar-nav">
-          <div className="sidebar-nav-label">Workspace</div>
-          {menuItems.map((item) => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
-              onClick={onClose}
-            >
-              <item.icon size={20} className="nav-icon" strokeWidth={2.1} />
-              <span className="nav-label">{t(item.labelKey)}</span>
-            </NavLink>
-          ))}
-        </nav>
+                    <nav className="km-sd-nav">
+                        {menuItems.map((item) => {
+                            const active = isRouteActive(item.path);
+                            return (
+                                <NavLink
+                                    key={item.path}
+                                    to={item.path}
+                                    className={`km-sd-item ${active ? 'active' : ''}`}
+                                    title={t(item.labelKey)}
+                                >
+                                    {active && (
+                                        <motion.span
+                                            layoutId="kmDockActive"
+                                            className="km-sd-active-bg"
+                                            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                                        />
+                                    )}
+                                    <span className="km-sd-icon">
+                                        <DockGlyph kind={item.glyph} />
+                                    </span>
+                                    <span className="km-sd-label">
+                                        <span className="km-sd-label-main">{t(item.labelKey)}</span>
+                                        <span className="km-sd-label-sub">{t(item.subKey)}</span>
+                                    </span>
+                                </NavLink>
+                            );
+                        })}
+                    </nav>
+                </div>
 
-        <div className="sidebar-footer">
-          <button type="button" className="sidebar-voice-card" onClick={handleOpenVoice}>
-            <div className="sidebar-voice-icon">
-              <Mic size={18} color="#FFFFFF" />
-            </div>
-            <div>
-              <div style={{ fontSize: '0.84rem', fontWeight: 700, fontFamily: 'var(--font-display)' }}>
-                {t('voiceAssistant') || 'Voice Assistant'}
-              </div>
-              <div style={{ fontSize: '0.72rem', color: 'rgba(255,255,255,0.68)' }}>
-                बोलकर पूछें • Tap to speak
-              </div>
-            </div>
-          </button>
-        </div>
-      </aside>
-    </>
-  );
+                <button
+                    type="button"
+                    className="km-sd-voice"
+                    onClick={handleOpenVoice}
+                    aria-label={t('askAssistant')}
+                >
+                    <span className="km-sd-wave" aria-hidden="true">
+                        <span className="km-wave-bar" />
+                        <span className="km-wave-bar" />
+                        <span className="km-wave-bar" />
+                    </span>
+                    <span className="km-sd-voice-label">
+                        <span className="km-sd-voice-title">{t('askAssistant')}</span>
+                        <span className="km-sd-voice-sub">{t('tapToSpeak')}</span>
+                    </span>
+                </button>
+            </aside>
+
+            {/* Mobile Floating Bottom Voice Dock (< 900px) */}
+            <nav className="km-bottom-dock" aria-label="KisaanMitra Mobile Dock">
+                <NavLink to="/dashboard" className={`km-bd-link ${isRouteActive('/dashboard') ? 'active' : ''}`}>
+                    {t('dockHome')}
+                </NavLink>
+                <NavLink to="/farm-management" className={`km-bd-link ${isRouteActive('/farm-management') ? 'active' : ''}`}>
+                    {t('dockField')}
+                </NavLink>
+                <button
+                    type="button"
+                    className="km-bd-orb"
+                    onClick={handleOpenVoice}
+                    aria-label={t('askAssistant')}
+                >
+                    <span className="km-wave-bar" style={{ height: '7px' }} />
+                    <span className="km-wave-bar" style={{ height: '13px' }} />
+                    <span className="km-wave-bar" style={{ height: '7px' }} />
+                    <span style={{ marginLeft: '3px' }}>{t('askShort')}</span>
+                </button>
+                <NavLink to="/finance" className={`km-bd-link ${isRouteActive('/finance') ? 'active' : ''}`}>
+                    {t('dockKhata')}
+                </NavLink>
+                <NavLink to="/collaborative" className={`km-bd-link ${isRouteActive('/collaborative') ? 'active' : ''}`}>
+                    {t('dockPool')}
+                </NavLink>
+            </nav>
+        </>
+    );
 };
 
 export default Sidebar;

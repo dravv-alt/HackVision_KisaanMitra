@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import FloatingMicButton from './VoiceInterface/FloatingMicButton';
 import VoiceInterface from './VoiceInterface/VoiceInterface';
 
-const VoiceAgent = () => {
+const VoiceAgent = ({ showFab = true }) => {
     const [isOpen, setIsOpen] = useState(false);
 
     useEffect(() => {
@@ -13,7 +13,7 @@ const VoiceAgent = () => {
 
     return (
         <>
-            {!isOpen && <FloatingMicButton onClick={() => setIsOpen(true)} />}
+            {showFab && !isOpen && <FloatingMicButton onClick={() => setIsOpen(true)} />}
             <VoiceInterface
                 isOpen={isOpen}
                 onClose={() => setIsOpen(false)}

@@ -41,12 +41,14 @@ function App() {
     <LanguageProvider>
       <OnboardingProvider>
         <Toaster
-          position="bottom-left"
+          position="bottom-right"
           toastOptions={{
             style: {
               borderRadius: '14px',
-              border: '1px solid #E5E0D5',
-              fontFamily: "'Noto Sans', 'Noto Sans Devanagari', sans-serif",
+              background: '#241c15',
+              color: '#f3ece0',
+              border: '1px solid rgba(245, 183, 38, 0.28)',
+              fontFamily: "'Bricolage Grotesque', 'Mukta', sans-serif",
             },
           }}
           richColors
