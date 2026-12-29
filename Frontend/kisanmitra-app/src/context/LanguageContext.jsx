@@ -14,7 +14,6 @@ export const useLanguage = () => {
 export const LanguageProvider = ({ children }) => {
     const [language, setLanguage] = useState(() => getCurrentLanguage());
 
-    // Listen for language changes in localStorage (from onboarding)
     useEffect(() => {
         const handleStorageChange = () => {
             const newLang = getCurrentLanguage();
@@ -23,10 +22,7 @@ export const LanguageProvider = ({ children }) => {
             }
         };
 
-        // Check every second for language changes
         const interval = setInterval(handleStorageChange, 1000);
-
-        // Also listen to storage events
         window.addEventListener('storage', handleStorageChange);
 
         return () => {
@@ -39,14 +35,11 @@ export const LanguageProvider = ({ children }) => {
 
     const changeLanguage = (newLanguage) => {
         setLanguage(newLanguage);
-        // Update in localStorage
         try {
             const saved = localStorage.getItem('kisanmitra_onboarding');
-            if (saved) {
-                const data = JSON.parse(saved);
-                data.language = newLanguage;
-                localStorage.setItem('kisanmitra_onboarding', JSON.stringify(data));
-            }
+            const data = saved ? JSON.parse(saved) : {};
+            data.language = newLanguage;
+            localStorage.setItem('kisanmitra_onboarding', JSON.stringify(data));
         } catch (e) {
             console.error('Error updating language:', e);
         }

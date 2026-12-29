@@ -4,6 +4,7 @@ import './styles/voice-interface.css';
 import IdleHome from './IdleHome';
 import ListeningState from './ListeningState';
 import ConversationView from './ConversationView';
+import { toast } from 'sonner';
 import { apiFetch, getActiveFarmerId } from '../../utils/apiClient';
 
 const VoiceInterface = ({ isOpen, onClose }) => {
@@ -65,7 +66,7 @@ const VoiceInterface = ({ isOpen, onClose }) => {
 
         } catch (error) {
             console.error('Error accessing microphone:', error);
-            alert('Could not access microphone. Please check permissions.');
+            toast.error('Could not access microphone. Please check permissions.');
             setViewState('idle');
         }
     };
@@ -203,18 +204,18 @@ const VoiceInterface = ({ isOpen, onClose }) => {
             <div className="voice-interface-container" onClick={e => e.stopPropagation()}>
                 {/* Top Bar */}
                 <div className="top-bar">
-                    <button onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer' }}>
-                        <X size={24} color="var(--text-primary)" />
+                    <button onClick={onClose} style={{ background: 'rgba(255,255,255,0.12)', border: 'none', cursor: 'pointer', width: '36px', height: '36px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center' }} aria-label="Close voice assistant">
+                        <X size={20} color="#FFFFFF" />
                     </button>
-                    <span style={{ fontSize: '1.2rem', fontWeight: 'bold' }}>KisanMitra</span>
-                    <div style={{ width: '32px', height: '32px', borderRadius: '50%', backgroundColor: '#ddd', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <User size={18} />
+                    <span style={{ fontSize: '1.05rem', fontWeight: '700', fontFamily: 'var(--font-display)', letterSpacing: '-0.01em' }}>KisanMitra Voice</span>
+                    <div style={{ width: '34px', height: '34px', borderRadius: '50%', backgroundColor: 'rgba(255,255,255,0.16)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <User size={17} color="#FFFFFF" />
                     </div>
                 </div>
 
                 {/* Content Area */}
                 {viewState === 'idle' && (
-                    <IdleHome onMicClick={startListening} />
+                    <IdleHome onMicClick={startListening} onQuickPrompt={processTextInput} />
                 )}
 
                 {viewState === 'listening' && (
@@ -224,7 +225,7 @@ const VoiceInterface = ({ isOpen, onClose }) => {
                             onClick={stopListening}
                             style={{
                                 padding: '12px 24px',
-                                backgroundColor: '#4CAF50',
+                                backgroundColor: '#2D6A4F',
                                 color: 'white',
                                 border: 'none',
                                 borderRadius: '8px',
@@ -288,7 +289,7 @@ const VoiceInterface = ({ isOpen, onClose }) => {
                                     disabled={isProcessing || !textInput.trim()}
                                     style={{
                                         padding: '12px 20px',
-                                        backgroundColor: isProcessing || !textInput.trim() ? '#ccc' : '#4CAF50',
+                                        backgroundColor: isProcessing || !textInput.trim() ? '#D4CEC0' : '#2D6A4F',
                                         color: 'white',
                                         border: 'none',
                                         borderRadius: '24px',

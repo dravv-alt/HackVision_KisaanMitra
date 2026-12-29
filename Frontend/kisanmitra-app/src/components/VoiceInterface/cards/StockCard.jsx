@@ -13,7 +13,7 @@ const StockCard = ({ crop_name, quantity_kg, health_status, shelf_life_days, rea
         <div className="voice-card">
             <div className="voice-card-header" style={{ justifyContent: 'space-between' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <Package size={20} color="#4CAF50" />
+                    <Package size={20} color="#2D6A4F" />
                     <span className="voice-card-title">{crop_name} Stock</span>
                 </div>
                 <span style={{
@@ -34,13 +34,13 @@ const StockCard = ({ crop_name, quantity_kg, health_status, shelf_life_days, rea
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', margin: '12px 0' }}>
-                <div style={{ padding: '12px', backgroundColor: '#FDFCF6', borderRadius: '10px', border: '1px solid #E6DCC8' }}>
-                    <div style={{ fontSize: '0.75rem', color: '#6B6358', fontWeight: 'bold' }}>QUANTITY</div>
-                    <div style={{ fontSize: '1.3rem', fontWeight: '900', color: '#423E37' }}>{quantity_kg} kg</div>
+                <div style={{ padding: '12px', backgroundColor: 'var(--km-surface-tint)', borderRadius: '10px', border: '1px solid var(--km-border)' }}>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--km-ink-secondary)', fontWeight: 'bold' }}>QUANTITY</div>
+                    <div style={{ fontSize: '1.3rem', fontWeight: '900', color: 'var(--km-ink)' }}>{quantity_kg} kg</div>
                 </div>
-                <div style={{ padding: '12px', backgroundColor: '#FDFCF6', borderRadius: '10px', border: '1px solid #E6DCC8' }}>
-                    <div style={{ fontSize: '0.75rem', color: '#6B6358', fontWeight: 'bold' }}>SHELF LIFE</div>
-                    <div style={{ fontSize: '1.3rem', fontWeight: '900', color: '#423E37' }}>{shelf_life_days} days</div>
+                <div style={{ padding: '12px', backgroundColor: 'var(--km-surface-tint)', borderRadius: '10px', border: '1px solid var(--km-border)' }}>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--km-ink-secondary)', fontWeight: 'bold' }}>SHELF LIFE</div>
+                    <div style={{ fontSize: '1.3rem', fontWeight: '900', color: 'var(--km-ink)' }}>{shelf_life_days} days</div>
                 </div>
             </div>
 

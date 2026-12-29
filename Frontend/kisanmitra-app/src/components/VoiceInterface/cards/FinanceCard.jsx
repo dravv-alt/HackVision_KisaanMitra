@@ -39,9 +39,9 @@ const FinanceCard = ({
                         <div style={{ fontSize: '0.72rem', color: '#2E7D32', fontWeight: 'bold' }}>INCOME</div>
                         <div style={{ fontSize: '1.1rem', fontWeight: '800', color: '#1B5E20' }}>{resolvedIncome}</div>
                     </div>
-                    <div style={{ padding: '10px 12px', backgroundColor: '#FDFCF6', borderRadius: '10px', border: '1px solid #E6DCC8' }}>
-                        <div style={{ fontSize: '0.72rem', color: '#6B6358', fontWeight: 'bold' }}>NET PROFIT</div>
-                        <div style={{ fontSize: '1.1rem', fontWeight: '800', color: '#423E37' }}>{resolvedProfit}</div>
+                    <div style={{ padding: '10px 12px', backgroundColor: 'var(--km-surface-tint)', borderRadius: '10px', border: '1px solid var(--km-border)' }}>
+                        <div style={{ fontSize: '0.72rem', color: 'var(--km-ink-secondary)', fontWeight: 'bold' }}>NET PROFIT</div>
+                        <div style={{ fontSize: '1.1rem', fontWeight: '800', color: 'var(--km-ink)' }}>{resolvedProfit}</div>
                     </div>
                 </div>
             )}
@@ -79,8 +79,8 @@ const FinanceCard = ({
                         {resolvedCategories.map((cat, idx) => (
                             <div key={idx} style={{
                                 display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-                                padding: '8px 12px', backgroundColor: '#FDFCF6', borderRadius: '8px',
-                                border: '1px solid #E6DCC8'
+                                padding: '8px 12px', backgroundColor: 'var(--km-surface-tint)', borderRadius: '8px',
+                                border: '1px solid var(--km-border)'
                             }}>
                                 <span style={{ fontSize: '0.9rem', color: '#423E37' }}>{cat.name}</span>
                                 <span style={{ fontSize: '0.9rem', fontWeight: 'bold', color: '#423E37' }}>{cat.amount}</span>
@@ -94,11 +94,11 @@ const FinanceCard = ({
             <div style={{
                 marginTop: '16px',
                 paddingTop: '12px',
-                borderTop: '1px solid #E6DCC8',
+                borderTop: '1px solid var(--km-border)',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
-                color: '#8FA892', // Primary
+                color: 'var(--km-neem-700)',
                 fontWeight: 'bold',
                 fontSize: '0.9rem',
                 cursor: 'pointer'
