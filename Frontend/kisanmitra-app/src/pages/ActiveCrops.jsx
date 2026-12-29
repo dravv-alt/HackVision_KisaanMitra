@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
     Home,
     Filter,
     Plus,
-    Square,
+    MapPin,
     CheckCircle,
     AlertTriangle,
     Eye,
@@ -13,7 +13,10 @@ import {
     Bug,
     Thermometer
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { apiFetch, getActiveFarmerId } from '../utils/apiClient';
+import CircularProgress from '../components/ui/CircularProgress';
+import AnimatedTabs from '../components/ui/AnimatedTabs';
 import '../styles/global.css';
 
 const STAGE_SEQUENCE = [
@@ -175,9 +178,10 @@ const ActiveCrops = () => {
             if (!res.ok) {
                 throw new Error(payload.detail || 'Could not update crop stage');
             }
+            toast.success(`${crop.name} moved to ${nextStage.replace(/_/g, ' ')}`);
             await fetchCrops();
         } catch (err) {
-            alert(err.message || 'Stage update failed');
+            toast.error(err.message || 'Stage update failed');
         } finally {
             setBusyId(null);
         }
@@ -195,8 +199,8 @@ const ActiveCrops = () => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', marginBottom: '40px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
                     <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--color-text-muted)', fontSize: '0.9rem', marginBottom: '8px' }}>
-                            <Home size={16} /> / <span style={{ fontWeight: '500' }}>Dashboard</span>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--km-ink-muted)', fontSize: '0.86rem', marginBottom: '6px' }}>
+                            <Home size={15} /> / <Link to="/dashboard" style={{ fontWeight: 600, color: 'var(--km-neem-700)' }}>Dashboard</Link> / <span style={{ fontWeight: 600, color: 'var(--km-ink)' }}>Active Crops</span>
                         </div>
                         <h2 style={{ fontSize: '2rem', fontWeight: '900', margin: 0, color: 'var(--color-text-dark)' }}>Active Crops</h2>
                         <p style={{ fontSize: '1.1rem', color: 'var(--color-text-muted)', marginTop: '4px' }}>Monitor growth stages and upcoming tasks.</p>
@@ -233,25 +237,18 @@ const ActiveCrops = () => {
                 </div>
 
                 {showFilters && (
-                    <div className="card" style={{ padding: '16px 20px', display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
-                        <span style={{ fontWeight: '700', color: 'var(--color-text-muted)' }}>Filter by:</span>
-                        {['All', 'Healthy', 'Needs Attention', 'Thirsty'].map((label) => (
-                            <button
-                                key={label}
-                                onClick={() => setActiveFilter(label)}
-                                style={{
-                                    padding: '8px 14px',
-                                    borderRadius: '9999px',
-                                    border: '1px solid var(--color-border)',
-                                    backgroundColor: activeFilter === label ? 'var(--color-primary-green)' : 'white',
-                                    color: activeFilter === label ? 'white' : 'var(--color-text-dark)',
-                                    cursor: 'pointer',
-                                    fontWeight: '600'
-                                }}
-                            >
-                                {label}
-                            </button>
-                        ))}
+                    <div>
+                        <AnimatedTabs
+                            layoutId="active-crops-filter"
+                            activeTab={activeFilter}
+                            onChange={setActiveFilter}
+                            tabs={[
+                                { id: 'All', label: 'All' },
+                                { id: 'Healthy', label: 'Healthy' },
+                                { id: 'Needs Attention', label: 'Needs Attention' },
+                                { id: 'Thirsty', label: 'Thirsty' },
+                            ]}
+                        />
                     </div>
                 )}
 
@@ -308,8 +305,8 @@ const CropCard = ({
 
                 <div style={{ position: 'absolute', bottom: '16px', left: '16px', color: 'white' }}>
                     <h3 style={{ fontSize: '1.5rem', fontWeight: 'bold', margin: 0 }}>{name}</h3>
-                    <p style={{ margin: '4px 0 0 0', fontSize: '0.9rem', opacity: 0.9, display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <Square size={14} fill="white" /> {acres}
+                    <p style={{ margin: '4px 0 0 0', fontSize: '0.9rem', opacity: 0.92, display: 'flex', alignItems: 'center', gap: '5px' }}>
+                        <MapPin size={14} /> {acres}
                     </p>
                 </div>
 
@@ -332,16 +329,24 @@ const CropCard = ({
 
             {/* Content */}
             <div style={{ padding: '24px', flex: 1, display: 'flex', flexDirection: 'column' }}>
-                <div style={{ marginBottom: '24px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px', fontSize: '0.85rem', fontWeight: 'bold' }}>
-                        <span style={{ color: 'var(--color-text-muted)', textTransform: 'uppercase' }}>Growth Stage</span>
-                        <span style={{ color: 'var(--color-primary-green)' }}>Day {day} of {totalDays}</span>
-                    </div>
-                    <div style={{ fontSize: '1.1rem', fontWeight: 'bold', marginBottom: '8px', color: 'var(--color-text-dark)' }}>{stageName}</div>
-
-                    {/* Progress Bar */}
-                    <div style={{ width: '100%', height: '10px', backgroundColor: '#eee', borderRadius: '5px', overflow: 'hidden' }}>
-                        <div style={{ width: `${progress}%`, height: '100%', backgroundColor: isAlert ? 'var(--color-accent-ochre)' : 'var(--color-primary-green)' }}></div>
+                <div style={{ marginBottom: '20px', display: 'flex', alignItems: 'center', gap: '16px' }}>
+                    <CircularProgress
+                        value={parseInt(day, 10) || 0}
+                        max={parseInt(totalDays, 10) || 120}
+                        size={64}
+                        strokeWidth={6}
+                        color={isAlert ? 'var(--km-marigold-600)' : 'var(--km-neem-700)'}
+                        label={`${Math.round(progress)}%`}
+                    />
+                    <div style={{ flex: 1 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px', fontSize: '0.78rem', fontWeight: 700 }}>
+                            <span style={{ color: 'var(--km-ink-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Growth Stage</span>
+                            <span style={{ color: 'var(--km-neem-700)' }}>Day {day} of {totalDays}</span>
+                        </div>
+                        <div style={{ fontSize: '1.08rem', fontWeight: 800, marginBottom: '8px', color: 'var(--km-ink)' }}>{stageName}</div>
+                        <div style={{ width: '100%', height: '8px', backgroundColor: 'var(--km-surface-muted)', borderRadius: '999px', overflow: 'hidden' }}>
+                            <div style={{ width: `${Math.min(100, progress)}%`, height: '100%', borderRadius: '999px', backgroundColor: isAlert ? 'var(--km-marigold-600)' : 'var(--km-neem-700)' }}></div>
+                        </div>
                     </div>
                 </div>
 

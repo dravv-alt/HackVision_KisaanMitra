@@ -12,6 +12,9 @@ import {
     X
 } from 'lucide-react';
 import { apiFetch, getActiveFarmerId } from '../utils/apiClient';
+import SpotlightCard from '../components/ui/SpotlightCard';
+import AnimatedTabs from '../components/ui/AnimatedTabs';
+import { BentoGrid, BentoItem } from '../components/ui/BentoGrid';
 import '../styles/global.css';
 
 const FALLBACK_ALERTS = [
@@ -150,17 +153,20 @@ const PriorityAlerts = () => {
                         <div style={{ position: 'relative', width: '280px', maxWidth: '100%' }}>
                             <Search size={20} style={{ position: 'absolute', left: '12px', top: '12px', color: 'var(--color-text-muted)' }} />
                             <input
+                                id="alert-search"
+                                name="alert-search"
                                 type="text"
                                 value={searchText}
                                 onChange={(e) => setSearchText(e.target.value)}
                                 placeholder="Search alerts..."
                                 style={{
                                     width: '100%',
-                                    padding: '12px 12px 12px 44px',
+                                    padding: '11px 12px 11px 42px',
                                     borderRadius: '12px',
-                                    border: '1px solid var(--color-border)',
+                                    border: '1px solid var(--km-border)',
+                                    backgroundColor: 'var(--km-surface)',
                                     outline: 'none',
-                                    fontSize: '1rem'
+                                    fontSize: '0.95rem'
                                 }}
                             />
                         </div>
@@ -186,54 +192,45 @@ const PriorityAlerts = () => {
                     </div>
                 </div>
 
-                <div style={{ display: 'flex', gap: '12px', overflowX: 'auto', paddingBottom: '4px' }}>
-                    {['All Alerts', 'Weather', 'Pests', 'Mandi Prices'].map((f) => {
-                        const isActive = filter === f.toLowerCase() || (filter === 'all' && f === 'All Alerts');
-                        return (
-                            <button
-                                key={f}
-                                onClick={() => setFilter(f.toLowerCase() === 'all alerts' ? 'all' : f.toLowerCase())}
-                                style={{
-                                    padding: '8px 20px',
-                                    borderRadius: '20px',
-                                    backgroundColor: isActive ? 'var(--color-primary-green)' : 'var(--color-bg-beige)',
-                                    color: isActive ? 'white' : 'var(--color-text-muted)',
-                                    border: isActive ? 'none' : '1px solid var(--color-border)',
-                                    fontWeight: '600',
-                                    whiteSpace: 'nowrap',
-                                    cursor: 'pointer'
-                                }}
-                            >
-                                {f}
-                            </button>
-                        );
-                    })}
+                <div>
+                    <AnimatedTabs
+                        layoutId="alerts-filter-tab"
+                        activeTab={filter}
+                        onChange={(id) => setFilter(id)}
+                        tabs={[
+                            { id: 'all', label: 'All Alerts' },
+                            { id: 'weather', label: 'Weather' },
+                            { id: 'pests', label: 'Pests' },
+                            { id: 'mandi prices', label: 'Mandi Prices' },
+                        ]}
+                    />
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '32px' }}>
+                <BentoGrid minColWidth="340px" gap="22px">
                     {loading && (
                         <div className="card" style={{ padding: '24px', color: 'var(--color-text-muted)' }}>Loading alerts...</div>
                     )}
                     {!loading && filteredAlerts.length === 0 && (
                         <div className="card" style={{ padding: '24px', color: 'var(--color-text-muted)' }}>No active alerts match your filter.</div>
                     )}
-                    {filteredAlerts.map((alert) => (
-                        <AlertCard
-                            key={alert.id}
-                            icon={alert.icon}
-                            type={alert.type}
-                            tag={alert.tag}
-                            title={alert.title}
-                            desc={alert.desc}
-                            footerIcon={alert.footerIcon}
-                            footerText={alert.footerText}
-                            time={alert.time}
-                            isRead={alert.isRead}
-                            onMarkRead={alert.isLive ? () => handleMarkRead(alert.id) : undefined}
-                            onDismiss={alert.isLive ? () => handleDismiss(alert.id) : undefined}
-                        />
+                    {filteredAlerts.map((alert, idx) => (
+                        <BentoItem key={alert.id} index={idx}>
+                            <AlertCard
+                                icon={alert.icon}
+                                type={alert.type}
+                                tag={alert.tag}
+                                title={alert.title}
+                                desc={alert.desc}
+                                footerIcon={alert.footerIcon}
+                                footerText={alert.footerText}
+                                time={alert.time}
+                                isRead={alert.isRead}
+                                onMarkRead={alert.isLive ? () => handleMarkRead(alert.id) : undefined}
+                                onDismiss={alert.isLive ? () => handleDismiss(alert.id) : undefined}
+                            />
+                        </BentoItem>
                     ))}
-                </div>
+                </BentoGrid>
             </div>
         </div>
     );
@@ -246,97 +243,82 @@ const AlertCard = ({ icon, type, tag, title, desc, footerIcon, footerText, time,
     // Theme Definitions
     const themes = {
         critical: {
-            barColor: '#CB6E5D', // Terracotta Red
-            iconColor: '#CB6E5D',
-            tagBg: 'rgba(203, 110, 93, 0.1)',
-            tagText: '#CB6E5D',
-            hoverShadow: 'rgba(203, 110, 93, 0.15)'
+            barColor: '#C2410C',
+            iconColor: '#C2410C',
+            tagBg: '#FFEDD5',
+            tagText: '#9A3412',
+            hoverShadow: 'rgba(194, 65, 12, 0.14)'
         },
         warning: {
-            barColor: '#D9A54C', // Ochre
-            iconColor: '#D9A54C',
-            tagBg: 'rgba(217, 165, 76, 0.1)',
-            tagText: '#D9A54C',
-            hoverShadow: 'rgba(217, 165, 76, 0.15)'
+            barColor: '#D97706',
+            iconColor: '#B45309',
+            tagBg: '#FEF3C7',
+            tagText: '#B45309',
+            hoverShadow: 'rgba(217, 119, 6, 0.14)'
         },
         info: {
-            barColor: '#4A90E2', // Blue
-            iconColor: '#4A90E2',
-            tagBg: 'rgba(74, 144, 226, 0.1)',
-            tagText: '#4A90E2',
-            hoverShadow: 'rgba(74, 144, 226, 0.15)'
+            barColor: '#0369A1',
+            iconColor: '#0369A1',
+            tagBg: '#E0F2FE',
+            tagText: '#0369A1',
+            hoverShadow: 'rgba(3, 105, 161, 0.14)'
         }
     };
 
     const theme = themes[type] || themes.info;
 
     return (
-        <div className="card hover-scale-shadow" style={{
-            padding: '24px',
-            position: 'relative',
-            overflow: 'hidden',
-            display: 'flex',
-            flexDirection: 'column',
-            height: '100%',
-            paddingLeft: '32px',
-            border: '1px solid var(--color-border)',
-            transition: 'all 0.3s ease'
-        }}>
-            <style>{`
-                .hover-scale-shadow:hover {
-                    box-shadow: 0 10px 25px -5px ${theme.hoverShadow}, 0 8px 10px -6px ${theme.hoverShadow};
-                    transform: translateY(-2px);
-                }
-            `}</style>
-
-            {/* Color Bar */}
-            <div style={{ position: 'absolute', top: 0, left: 0, bottom: 0, width: '8px', backgroundColor: theme.barColor }}></div>
-
+        <SpotlightCard
+            padding="24px"
+            borderRadius="20px"
+            spotlightColor={theme.hoverShadow}
+            style={{ height: '100%' }}
+        >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '16px' }}>
-                <div style={{ padding: '12px', backgroundColor: 'white', borderRadius: '50%', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
-                    <Icon size={32} color={theme.iconColor} />
+                <div style={{ width: '50px', height: '50px', backgroundColor: theme.tagBg, borderRadius: '14px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                    <Icon size={25} color={theme.iconColor} />
                 </div>
                 <span style={{
-                    padding: '4px 12px',
+                    padding: '5px 11px',
                     backgroundColor: theme.tagBg,
                     color: theme.tagText,
-                    borderRadius: '20px',
-                    fontSize: '0.75rem',
-                    fontWeight: 'bold',
+                    borderRadius: '9999px',
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
                     textTransform: 'uppercase',
-                    border: `1px solid ${theme.tagBg}`
+                    letterSpacing: '0.04em'
                 }}>{tag}</span>
             </div>
 
-            <h3 style={{ fontSize: '1.25rem', fontWeight: 'bold', marginBottom: '8px', lineHeight: '1.3', color: 'var(--color-text-dark)' }}>{title}</h3>
-            <p style={{ fontSize: '1.1rem', color: 'var(--color-text-muted)', lineHeight: '1.5', margin: '0 0 24px 0' }}>{desc}</p>
+            <h3 style={{ fontSize: '1.15rem', fontWeight: 800, marginBottom: '8px', lineHeight: 1.3, color: 'var(--km-ink)' }}>{title}</h3>
+            <p style={{ fontSize: '0.94rem', color: 'var(--km-ink-secondary)', lineHeight: 1.55, margin: '0 0 22px 0' }}>{desc}</p>
 
-            <div style={{ marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid var(--color-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.9rem', color: 'var(--color-text-muted)', gap: '8px', flexWrap: 'wrap' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                    <FooterIcon size={16} /> {footerText} • {time}
+            <div style={{ marginTop: 'auto', paddingTop: '14px', borderTop: '1px solid var(--km-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.84rem', color: 'var(--km-ink-muted)', gap: '8px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                    <FooterIcon size={15} /> {footerText} • {time}
                 </div>
                 <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                     {onMarkRead && !isRead && (
                         <button
                             onClick={onMarkRead}
-                            style={{ padding: '4px 10px', borderRadius: '6px', border: '1px solid var(--color-primary-green)', backgroundColor: 'white', color: 'var(--color-primary-green)', fontSize: '0.78rem', fontWeight: '600', cursor: 'pointer' }}
+                            style={{ padding: '5px 11px', borderRadius: '8px', border: '1px solid var(--km-neem-700)', backgroundColor: 'var(--km-neem-50)', color: 'var(--km-neem-800)', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer' }}
                         >
                             Mark Read
                         </button>
                     )}
-                    {isRead && <span style={{ fontSize: '0.78rem', color: 'var(--color-primary-green)', fontWeight: '600' }}>Read</span>}
+                    {isRead && <span style={{ fontSize: '0.78rem', color: 'var(--km-neem-700)', fontWeight: 700 }}>Read</span>}
                     {onDismiss && (
                         <button
                             onClick={onDismiss}
                             title="Dismiss alert"
-                            style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid var(--color-border)', backgroundColor: 'white', color: 'var(--color-text-muted)', fontSize: '0.78rem', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
+                            style={{ padding: '5px 8px', borderRadius: '8px', border: '1px solid var(--km-border)', backgroundColor: '#FFFFFF', color: 'var(--km-ink-secondary)', fontSize: '0.78rem', cursor: 'pointer', display: 'flex', alignItems: 'center' }}
                         >
                             <X size={14} />
                         </button>
                     )}
                 </div>
             </div>
-        </div>
+        </SpotlightCard>
     );
 };
 

@@ -25,10 +25,10 @@ const localizer = dateFnsLocalizer({
 });
 
 const EventComponent = ({ event }) => {
-    let bgColor = '#4CAF50'; // Default Green
-    if (event.type === 'check') bgColor = '#FF9800'; // Orange
-    if (event.type === 'market') bgColor = '#795548'; // Brown
-    if (event.type === 'water') bgColor = '#2196F3'; // Blue
+    let bgColor = '#2D6A4F'; // Default Neem Green
+    if (event.type === 'check') bgColor = '#D97706'; // Marigold
+    if (event.type === 'market') bgColor = '#9A3412'; // Terracotta
+    if (event.type === 'water') bgColor = '#0369A1'; // Sky
 
     return (
         <div style={{ backgroundColor: bgColor, padding: '2px 5px', borderRadius: '4px', fontSize: '0.8rem', color: 'white' }}>

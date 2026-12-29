@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { ArrowLeft, Check, Sprout, TrendingUp, ShieldCheck, CloudRain } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import MapComponent from '../components/MapComponent';
+import BorderBeam from '../components/ui/BorderBeam';
+import CircularProgress from '../components/ui/CircularProgress';
 import { apiFetch, getActiveFarmerId } from '../utils/apiClient';
 import '../styles/global.css';
 
@@ -21,80 +23,78 @@ const toAcres = (area, unit) => {
     return num;
 };
 
-const CropCard = ({ crop, recommended, onSelect }) => (
-    <div className="card" style={{
-        marginBottom: '16px',
-        border: recommended ? '2px solid var(--color-primary-green)' : '1px solid transparent',
-        position: 'relative'
-    }}>
-        {recommended && (
-            <div style={{
-                position: 'absolute',
-                top: '-12px',
-                right: '16px',
-                backgroundColor: 'var(--color-primary-green)',
-                color: 'white',
-                padding: '4px 12px',
-                borderRadius: '12px',
-                fontSize: '0.8rem',
-                fontWeight: 'bold'
-            }}>
-                Best Choice
-            </div>
-        )}
+const CropCard = ({ crop, recommended, onSelect }) => {
+    const scoreMatch = String(crop.season || '').match(/Score\s+(\d+)/i);
+    const scoreValue = scoreMatch ? Number(scoreMatch[1]) : 85;
+    const inner = (
+        <div style={{ padding: '20px', position: 'relative' }}>
+            {recommended && (
+                <div style={{ marginBottom: '10px' }}>
+                    <span className="km-badge km-badge-green">Best Choice</span>
+                </div>
+            )}
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', marginBottom: '12px' }}>
-            <div>
-                <h3 style={{ fontSize: '1.25rem', marginBottom: '4px' }}>{crop.name}</h3>
-                <p style={{ color: 'var(--color-text-muted)', fontSize: '0.9rem' }}>{crop.duration} days • {crop.season}</p>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', marginBottom: '14px' }}>
+                <div style={{ flex: 1 }}>
+                    <h3 style={{ fontSize: '1.22rem', fontWeight: 800, margin: '0 0 4px 0', color: 'var(--km-ink)' }}>{crop.name}</h3>
+                    <p style={{ color: 'var(--km-ink-secondary)', fontSize: '0.88rem', margin: 0 }}>
+                        {typeof crop.duration === 'number' || /^\d+$/.test(String(crop.duration).trim())
+                            ? `${crop.duration} days`
+                            : crop.duration} • {crop.season}
+                    </p>
+                </div>
+                <CircularProgress
+                    value={scoreValue}
+                    max={100}
+                    size={58}
+                    strokeWidth={5}
+                    color={recommended ? 'var(--km-neem-700)' : 'var(--km-marigold-600)'}
+                    label={`${scoreValue}`}
+                    sublabel="Score"
+                />
             </div>
-            <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: '1.1rem', fontWeight: 'bold', color: 'var(--color-text-dark)' }}>{crop.profit}</div>
-                <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>Exp. Profit/Acre</div>
+
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '14px', alignItems: 'center' }}>
+                <span className="km-badge km-badge-green">
+                    <TrendingUp size={12} /> High Demand
+                </span>
+                <span className="km-badge km-badge-marigold">
+                    <ShieldCheck size={12} /> {crop.profit} Profit
+                </span>
             </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', fontSize: '0.86rem', color: 'var(--km-ink-secondary)', marginBottom: '16px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <CloudRain size={15} /> Suitable Weather
+                </div>
+                <div>Soil: {crop.soil}</div>
+            </div>
+
+            <button
+                type="button"
+                onClick={() => onSelect && onSelect(crop)}
+                className="km-btn-primary"
+                style={{ width: '100%', padding: '12px' }}
+            >
+                Select {crop.name} <Check size={17} />
+            </button>
         </div>
+    );
 
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
-            <span style={{
-                padding: '4px 8px', borderRadius: '4px', fontSize: '0.8rem',
-                backgroundColor: '#E8F5E9', color: '#2E7D32', display: 'flex', alignItems: 'center', gap: '4px'
-            }}>
-                <TrendingUp size={14} /> High Demand
-            </span>
-            <span style={{
-                padding: '4px 8px', borderRadius: '4px', fontSize: '0.8rem',
-                backgroundColor: '#FFF3E0', color: '#EF6C00', display: 'flex', alignItems: 'center', gap: '4px'
-            }}>
-                <ShieldCheck size={14} /> Low Risk
-            </span>
+    if (recommended) {
+        return (
+            <BorderBeam radius={20} colorFrom="#2D6A4F" colorTo="#D97706" style={{ marginBottom: '18px' }}>
+                {inner}
+            </BorderBeam>
+        );
+    }
+
+    return (
+        <div className="card" style={{ padding: 0, marginBottom: '16px', overflow: 'hidden' }}>
+            {inner}
         </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', fontSize: '0.9rem', color: 'var(--color-text-muted)', marginBottom: '16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <CloudRain size={16} /> Suitable Weather
-            </div>
-            <div>Soil: {crop.soil}</div>
-        </div>
-
-        <button
-            onClick={() => onSelect && onSelect(crop)}
-            style={{
-                width: '100%',
-                padding: '12px',
-                backgroundColor: 'var(--color-primary-green)',
-                color: 'white',
-                borderRadius: '8px',
-                fontWeight: '600',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                cursor: 'pointer'
-            }}>
-            Select {crop.name} <Check size={18} />
-        </button>
-    </div>
-);
+    );
+};
 
 const PlanningStage = () => {
     const navigate = useNavigate();
@@ -144,16 +144,24 @@ const PlanningStage = () => {
     return (
         <div style={{ paddingBottom: '80px' }}>
             {/* Header */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
-                <button
-                    onClick={() => step === 1 ? navigate('/farm-management') : setStep(1)}
-                    style={{ background: 'none', padding: '4px' }}
-                >
-                    <ArrowLeft size={24} color="var(--color-text-dark)" />
-                </button>
-                <h2 style={{ fontSize: '1.25rem', margin: 0 }}>
-                    {step === 1 ? 'Planning: Farm Details' : 'Recommended Crops'}
-                </h2>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '22px' }}>
+                <div>
+                    <h2 style={{ fontSize: '1.5rem', fontWeight: 800, margin: '0 0 2px 0' }}>
+                        {step === 1 ? 'Planning: Farm Details' : 'Recommended Crops'}
+                    </h2>
+                    <p style={{ fontSize: '0.9rem', color: 'var(--km-ink-secondary)', margin: 0 }}>
+                        {step === 1 ? 'Share your land, soil & season for tailored crop recommendations.' : 'Ranked by soil suitability, season fit & market demand.'}
+                    </p>
+                </div>
+                {step === 2 && (
+                    <button
+                        type="button"
+                        onClick={() => setStep(1)}
+                        className="km-btn-secondary"
+                    >
+                        <ArrowLeft size={16} /> Edit Details
+                    </button>
+                )}
             </div>
 
             {step === 1 ? (
@@ -272,7 +280,7 @@ const PlanningStage = () => {
                     </div>
 
                     {errorMsg && (
-                        <div style={{ marginBottom: '16px', padding: '10px', borderRadius: '8px', backgroundColor: '#FFF8E1', color: '#8D6E63', fontSize: '0.9rem' }}>
+                        <div style={{ marginBottom: '16px', padding: '10px 12px', borderRadius: '10px', backgroundColor: '#FEF3C7', color: '#92400E', fontSize: '0.9rem' }}>
                             {errorMsg} (Showing fallback suggestions)
                         </div>
                     )}

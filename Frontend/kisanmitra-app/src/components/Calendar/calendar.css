@@ -1,63 +1,105 @@
-/* Custom Calendar Styles */
+/* KisanMitra Calendar Styles — Neem, Kora & Marigold */
 .rbc-calendar {
-    font-family: 'Inter', sans-serif;
-    color: var(--color-text-dark);
+  font-family: var(--font-family);
+  color: var(--km-ink);
+}
+
+.rbc-month-view,
+.rbc-time-view,
+.rbc-agenda-view {
+  border: 1px solid var(--km-border) !important;
+  border-radius: 14px;
+  overflow: hidden;
+  background-color: var(--km-surface);
+}
+
+.rbc-toolbar {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
 }
 
 .rbc-toolbar button {
-    color: var(--color-text-dark);
-    font-weight: 600;
+  color: var(--km-ink);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.85rem;
+  border: 1px solid var(--km-border) !important;
+  border-radius: 8px !important;
+  padding: 6px 12px;
+  background-color: var(--km-surface);
 }
 
 .rbc-toolbar button:active,
 .rbc-toolbar button.rbc-active {
-    background-color: var(--color-primary-green) !important;
-    color: white !important;
-    box-shadow: none !important;
+  background-color: var(--km-neem-700) !important;
+  border-color: var(--km-neem-700) !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
 }
 
 .rbc-toolbar button:hover {
-    background-color: #E8F5E9;
-    color: var(--color-primary-green);
+  background-color: var(--km-neem-50);
+  color: var(--km-neem-800);
+  border-color: var(--km-neem-700) !important;
 }
 
 .rbc-event {
-    background-color: var(--color-primary-green);
-    border-radius: 4px;
+  background-color: var(--km-neem-700);
+  border-radius: 6px;
+  border: none;
+  padding: 2px 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
 }
 
-/* Agenda View Styling */
 .rbc-agenda-view table.rbc-agenda-table {
-    border: none;
+  border: none;
 }
 
-.rbc-agenda-view table.rbc-agenda-table tbody>tr>td {
-    padding: 12px;
-    border-bottom: 1px solid var(--color-border);
+.rbc-agenda-view table.rbc-agenda-table tbody > tr > td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--km-border);
 }
 
-/* Header Styling */
 .rbc-header {
-    padding: 8px;
-    font-weight: 600;
-    color: var(--color-text-muted);
+  padding: 10px 8px;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--km-ink-secondary);
+  background-color: var(--km-surface-tint);
+  border-bottom: 1px solid var(--km-border) !important;
+}
+
+.rbc-date-cell {
+  padding: 6px 8px;
+  font-weight: 600;
+  font-size: 0.82rem;
+  color: var(--km-ink-secondary);
 }
 
 .rbc-off-range-bg {
-    background-color: #f9f9f9;
+  background-color: #FAF8F4;
 }
 
 .rbc-today {
-    background-color: #E8F5E9;
+  background-color: var(--km-neem-50) !important;
 }
 
-/* Compact Mode Overrides */
+.rbc-day-bg + .rbc-day-bg,
+.rbc-month-row + .rbc-month-row {
+  border-color: var(--km-border) !important;
+}
+
 .calendar-compact .rbc-toolbar {
-    margin-bottom: 10px;
-    font-size: 0.8rem;
+  margin-bottom: 10px;
+  font-size: 0.8rem;
 }
 
 .calendar-compact .rbc-header {
-    font-size: 0.8rem;
-    padding: 4px;
+  font-size: 0.72rem;
+  padding: 6px 4px;
 }

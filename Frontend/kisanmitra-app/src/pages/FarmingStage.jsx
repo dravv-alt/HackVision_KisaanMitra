@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Camera, Droplets, Zap, AlertTriangle, CheckCircle, CloudRain } from 'lucide-react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Camera, Droplets, Zap, AlertTriangle, CheckCircle, CloudRain } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+// eslint-disable-next-line no-unused-vars
+import { motion } from 'framer-motion';
 import { apiFetch, getActiveFarmerId } from '../utils/apiClient';
+import AnimatedTabs from '../components/ui/AnimatedTabs';
 import '../styles/global.css';
 
 const FarmingStage = () => {
-    const navigate = useNavigate();
     const [searchParams] = useSearchParams();
     const initialCrop = searchParams.get('crop') || 'Wheat';
     const [crop, setCrop] = useState(initialCrop);
@@ -34,21 +36,20 @@ const FarmingStage = () => {
     return (
         <div style={{ paddingBottom: '80px' }}>
             {/* Header */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '24px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <button
-                        onClick={() => navigate('/farm-management')}
-                        style={{ background: 'none', padding: '4px', cursor: 'pointer' }}
-                    >
-                        <ArrowLeft size={24} color="var(--color-text-dark)" />
-                    </button>
-                    <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Farming Stage</h2>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginBottom: '22px' }}>
+                <div>
+                    <h2 style={{ fontSize: '1.5rem', fontWeight: 800, margin: '0 0 2px 0' }}>Farming Stage</h2>
+                    <p style={{ fontSize: '0.9rem', color: 'var(--km-ink-secondary)', margin: 0 }}>
+                        Diagnose leaf health, plan irrigation, and optimize inputs for {crop}.
+                    </p>
                 </div>
-                <div style={{ display: 'flex', gap: '8px' }}>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                     <select
+                        id="farming-crop-select"
+                        name="farming-crop"
                         value={crop}
                         onChange={(e) => setCrop(e.target.value)}
-                        style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--color-border)', backgroundColor: 'white', fontWeight: '600' }}
+                        style={{ padding: '9px 36px 9px 14px', borderRadius: '10px', border: '1px solid var(--km-border-strong)', backgroundColor: 'var(--km-surface)', fontWeight: 600, color: 'var(--km-ink)' }}
                     >
                         <option value="Wheat">Wheat</option>
                         <option value="Rice">Rice</option>
@@ -58,9 +59,11 @@ const FarmingStage = () => {
                         <option value="Cotton">Cotton</option>
                     </select>
                     <select
+                        id="farming-stage-select"
+                        name="farming-stage"
                         value={stage}
                         onChange={(e) => setStage(e.target.value)}
-                        style={{ padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--color-border)', backgroundColor: 'white', fontWeight: '600' }}
+                        style={{ padding: '9px 36px 9px 14px', borderRadius: '10px', border: '1px solid var(--km-border-strong)', backgroundColor: 'var(--km-surface)', fontWeight: 600, color: 'var(--km-ink)' }}
                     >
                         <option value="sowing">Sowing</option>
                         <option value="vegetative">Vegetative</option>
@@ -71,40 +74,18 @@ const FarmingStage = () => {
                 </div>
             </div>
 
-            {/* Tabs */}
-            <div style={{
-                display: 'flex',
-                gap: '12px',
-                overflowX: 'auto',
-                paddingBottom: '4px',
-                marginBottom: '24px'
-            }}>
-                {[
-                    { id: 'doctor', label: 'Crop Doctor', icon: Camera },
-                    { id: 'irrigation', label: 'Smart Irrigation', icon: Droplets },
-                    { id: 'inputs', label: 'Input Optimizer', icon: Zap },
-                ].map((tab) => (
-                    <button
-                        key={tab.id}
-                        onClick={() => setActiveTab(tab.id)}
-                        style={{
-                            flex: '0 0 auto',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '8px',
-                            padding: '10px 16px',
-                            borderRadius: '24px',
-                            border: activeTab === tab.id ? 'none' : '1px solid var(--color-border)',
-                            backgroundColor: activeTab === tab.id ? 'var(--color-primary-green)' : 'white',
-                            color: activeTab === tab.id ? 'white' : 'var(--color-text-dark)',
-                            fontWeight: '500',
-                            fontSize: '0.9rem'
-                        }}
-                    >
-                        <tab.icon size={18} />
-                        {tab.label}
-                    </button>
-                ))}
+            {/* Animated Tabs */}
+            <div style={{ marginBottom: '24px' }}>
+                <AnimatedTabs
+                    layoutId="farming-stage-tabs"
+                    activeTab={activeTab}
+                    onChange={setActiveTab}
+                    tabs={[
+                        { id: 'doctor', label: 'Crop Doctor', icon: Camera },
+                        { id: 'irrigation', label: 'Smart Irrigation', icon: Droplets },
+                        { id: 'inputs', label: 'Input Optimizer', icon: Zap },
+                    ]}
+                />
             </div>
 
             {/* Content Area */}
@@ -182,7 +163,27 @@ const CropDoctorSection = ({ cropName = 'Wheat' }) => {
                 </label>
             ) : (
                 <div>
-                    <img src={image} alt="Crop" style={{ width: '100%', height: '200px', objectFit: 'cover', borderRadius: '12px', marginBottom: '16px' }} />
+                    <div style={{ position: 'relative', borderRadius: '14px', overflow: 'hidden', marginBottom: '16px' }}>
+                        <img src={image} alt="Crop" style={{ width: '100%', height: '220px', objectFit: 'cover', display: 'block' }} />
+                        {analyzing && (
+                            <>
+                                <div style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(19, 42, 32, 0.28)', backdropFilter: 'blur(1px)' }} />
+                                <motion.div
+                                    initial={{ top: '0%' }}
+                                    animate={{ top: ['0%', '96%', '0%'] }}
+                                    transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}
+                                    style={{
+                                        position: 'absolute',
+                                        left: 0,
+                                        right: 0,
+                                        height: '3px',
+                                        background: 'linear-gradient(90deg, transparent 0%, #86EFAC 35%, #FCD34D 65%, transparent 100%)',
+                                        boxShadow: '0 0 18px 4px rgba(134, 239, 172, 0.65)',
+                                    }}
+                                />
+                            </>
+                        )}
+                    </div>
 
                     {analyzing ? (
                         <div style={{ textAlign: 'center', padding: '20px' }}>
@@ -241,7 +242,7 @@ const CropDoctorSection = ({ cropName = 'Wheat' }) => {
                                 </div>
                             )}
                             {result.warning && (
-                                <div style={{ padding: '10px', backgroundColor: '#FFF8E1', borderRadius: '8px', fontSize: '0.85rem', color: '#8D6E63' }}>
+                                <div style={{ padding: '10px 12px', backgroundColor: '#FEF3C7', borderRadius: '10px', fontSize: '0.85rem', color: '#92400E' }}>
                                     <strong>Safety:</strong> {result.warning}
                                 </div>
                             )}
