@@ -142,7 +142,7 @@ const Layout = () => {
                 {isFullBleed ? <Outlet /> : <div className="km-page-pad"><Outlet /></div>}
             </main>
 
-            <VoiceAgent showFab={false} />
+            <VoiceAgent showFab />
             <CommandPalette open={isCommandOpen} onOpenChange={setIsCommandOpen} />
         </div>
     );

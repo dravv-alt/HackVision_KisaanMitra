@@ -1,20 +1,22 @@
 import React from 'react';
 import { Mic } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 import './styles/voice-interface.css';
 
 const FloatingMicButton = ({ onClick }) => {
+    const { t } = useLanguage();
     return (
         <button
             type="button"
             onClick={onClick}
             className="km-fab-mic"
-            aria-label="Open Voice Assistant"
-            title="Ask KisanMitra (Voice Assistant)"
+            aria-label={t('askAssistant')}
+            title={t('askAssistant')}
         >
             <span className="km-fab-mic-dot">
-                <Mic size={19} color="#FFFFFF" strokeWidth={2.2} />
+                <Mic size={19} color="#1b1510" strokeWidth={2.4} />
             </span>
-            <span className="km-fab-mic-label">Ask KisanMitra</span>
+            <span className="km-fab-mic-label">{t('askAssistant')}</span>
         </button>
     );
 };
