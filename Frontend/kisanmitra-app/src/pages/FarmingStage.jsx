@@ -7,8 +7,10 @@ import { toast } from 'sonner';
 import { apiFetch, getActiveFarmerId } from '../utils/apiClient';
 import ContourDivider from '../components/krishi/ContourDivider';
 import AnimatedTabs from '../components/ui/AnimatedTabs';
+import { useLanguage } from '../context/LanguageContext';
 
 const FarmingStage = () => {
+    const { t } = useLanguage();
     const [searchParams] = useSearchParams();
     const initialCrop = searchParams.get('crop') || 'Wheat';
     const [crop, setCrop] = useState(initialCrop);
@@ -37,10 +39,10 @@ const FarmingStage = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
                     <div>
                         <h1 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.3rem)', fontWeight: 800, margin: 0, lineHeight: 1.04 }}>
-                            Farming Stage
+                            {t('frmTitle')}
                         </h1>
                         <p style={{ margin: '6px 0 0 0', fontSize: '0.94rem', color: 'var(--km-ink-secondary)' }}>
-                            Leaf diagnosis, smart irrigation, and stage-specific inputs for <strong>{crop}</strong>.
+                            {t('frmSub')} <strong>{crop}</strong>.
                         </p>
                     </div>
                     <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
@@ -67,9 +69,9 @@ const FarmingStage = () => {
                     activeTab={activeTab}
                     onChange={setActiveTab}
                     tabs={[
-                        { id: 'doctor', label: 'Crop Doctor', icon: Camera },
-                        { id: 'irrigation', label: 'Irrigation', icon: Droplets },
-                        { id: 'inputs', label: 'Inputs', icon: Zap },
+                        { id: 'doctor', label: t('frmTabDoctor'), icon: Camera },
+                        { id: 'irrigation', label: t('frmTabIrrig'), icon: Droplets },
+                        { id: 'inputs', label: t('frmTabInputs'), icon: Zap },
                     ]}
                 />
             </div>
@@ -78,16 +80,16 @@ const FarmingStage = () => {
 
             <section className="km-loam-plate">
                 <div className="km-loam-inner">
-                    {activeTab === 'doctor' && <CropDoctorPanel cropName={crop} />}
-                    {activeTab === 'irrigation' && <IrrigationPanel advisory={advisoryData} loading={loadingAdvisory} />}
-                    {activeTab === 'inputs' && <InputsPanel advisory={advisoryData} loading={loadingAdvisory} cropName={crop} stage={stage} />}
+                    {activeTab === 'doctor' && <CropDoctorPanel cropName={crop} t={t} />}
+                    {activeTab === 'irrigation' && <IrrigationPanel advisory={advisoryData} loading={loadingAdvisory} t={t} />}
+                    {activeTab === 'inputs' && <InputsPanel advisory={advisoryData} loading={loadingAdvisory} cropName={crop} stage={stage} t={t} />}
                 </div>
             </section>
         </div>
     );
 };
 
-const CropDoctorPanel = ({ cropName }) => {
+const CropDoctorPanel = ({ cropName, t }) => {
     const [image, setImage] = useState(null);
     const [analyzing, setAnalyzing] = useState(false);
     const [result, setResult] = useState(null);
@@ -153,8 +155,8 @@ const CropDoctorPanel = ({ cropName }) => {
                         <span style={{ position: 'absolute', bottom: 14, left: 14, width: 18, height: 18, borderBottom: '2px solid #f5b726', borderLeft: '2px solid #f5b726' }} />
                         <span style={{ position: 'absolute', bottom: 14, right: 14, width: 18, height: 18, borderBottom: '2px solid #f5b726', borderRight: '2px solid #f5b726' }} />
                         <Camera size={38} color="#f5b726" style={{ marginBottom: '12px' }} />
-                        <span style={{ fontWeight: 700, fontSize: '1.05rem', color: '#f7f1e6' }}>Upload or Capture Leaf</span>
-                        <span style={{ fontSize: '0.82rem', color: 'rgba(243,236,224,0.62)', marginTop: '4px' }}>Place affected leaf centered in daylight</span>
+                        <span style={{ fontWeight: 700, fontSize: '1.05rem', color: '#f7f1e6' }}>{t('frmUploadTitle')}</span>
+                        <span style={{ fontSize: '0.82rem', color: 'rgba(243,236,224,0.62)', marginTop: '4px' }}>{t('frmUploadHint')}</span>
                         <input type="file" accept="image/*" hidden onChange={handleUpload} />
                     </label>
                 ) : (
@@ -181,7 +183,7 @@ const CropDoctorPanel = ({ cropName }) => {
 
             {/* Diagnosis Readout */}
             <div>
-                <div className="km-section-head"><span>Diagnosis Readout</span></div>
+                <div className="km-section-head"><span>{t('frmReadout')}</span></div>
                 {analyzing ? (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', paddingTop: '8px' }}>
                         <div className="km-skeleton" style={{ width: '68%' }} />
@@ -208,26 +210,26 @@ const CropDoctorPanel = ({ cropName }) => {
                             )}
                         </div>
                         <div>
-                            <div style={{ fontSize: '0.74rem', color: 'rgba(243,236,224,0.58)', fontWeight: 600 }}>Cause</div>
+                            <div style={{ fontSize: '0.74rem', color: 'rgba(243,236,224,0.58)', fontWeight: 600 }}>{t('frmCause')}</div>
                             <p style={{ margin: '2px 0 0 0', fontSize: '0.9rem', color: 'rgba(243,236,224,0.88)' }}>{result.cause}</p>
                         </div>
                         <div>
-                            <div style={{ fontSize: '0.74rem', color: 'rgba(243,236,224,0.58)', fontWeight: 600 }}>Treatment</div>
+                            <div style={{ fontSize: '0.74rem', color: 'rgba(243,236,224,0.58)', fontWeight: 600 }}>{t('frmTreatment')}</div>
                             <p style={{ margin: '2px 0 0 0', fontSize: '0.9rem', color: '#f7f1e6' }}>{result.remedy}</p>
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '10px', borderTop: '1px dashed rgba(243,236,224,0.18)', fontSize: '0.88rem' }}>
-                            <span style={{ color: 'rgba(243,236,224,0.68)' }}>Dosage</span>
+                            <span style={{ color: 'rgba(243,236,224,0.68)' }}>{t('frmDosage')}</span>
                             <strong style={{ color: '#8ce063' }}>{result.dosage}</strong>
                         </div>
-                        {result.organic && <div style={{ fontSize: '0.84rem', color: 'rgba(243,236,224,0.78)' }}><strong>Organic:</strong> {result.organic}</div>}
-                        {result.warning && <div style={{ fontSize: '0.84rem', color: '#ff7a52' }}><strong>Safety:</strong> {result.warning}</div>}
+                        {result.organic && <div style={{ fontSize: '0.84rem', color: 'rgba(243,236,224,0.78)' }}><strong>{t('frmOrganic')}:</strong> {result.organic}</div>}
+                        {result.warning && <div style={{ fontSize: '0.84rem', color: '#ff7a52' }}><strong>{t('frmSafety')}:</strong> {result.warning}</div>}
                         <button type="button" className="km-btn-ghost-loam" style={{ width: 'fit-content', marginTop: '6px' }} onClick={() => { setImage(null); setResult(null); }}>
-                            <RotateCcw size={14} /> Scan another leaf
+                            <RotateCcw size={14} /> {t('frmScanAnother')}
                         </button>
                     </div>
                 ) : (
                     <p style={{ margin: 0, fontSize: '0.9rem', color: 'rgba(243,236,224,0.64)', lineHeight: 1.55 }}>
-                        Upload a clear photo of the affected {cropName.toLowerCase()} leaf to inspect probable disease, dosage, and organic options.
+                        {t('frmDoctorHint')}
                     </p>
                 )}
             </div>
@@ -235,18 +237,18 @@ const CropDoctorPanel = ({ cropName }) => {
     );
 };
 
-const IrrigationPanel = ({ advisory, loading }) => {
+const IrrigationPanel = ({ advisory, loading, t }) => {
     const irr = advisory?.irrigation;
     const weather = advisory?.weather;
     return (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '32px' }}>
             <div>
-                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#f5b726', marginBottom: '6px' }}>Watering Verdict</div>
+                <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#f5b726', marginBottom: '6px' }}>{t('frmWaterVerdict')}</div>
                 <div style={{ fontSize: '1.6rem', fontWeight: 800, color: '#f7f1e6', marginBottom: '10px' }}>
-                    {loading ? 'Checking weather...' : (irr?.action_header || 'Check Field Moisture')}
+                    {loading ? t('frmCheckingWeather') : (irr?.action_header || t('frmDefaultWater'))}
                 </div>
                 <p style={{ margin: 0, fontSize: '0.94rem', color: 'rgba(243,236,224,0.82)', lineHeight: 1.55 }}>
-                    {irr?.spoken_advice || 'Inspect top 5 cm soil before scheduling morning irrigation.'}
+                    {irr?.spoken_advice || t('frmDefaultWaterAdvice')}
                 </p>
                 {irr?.detailed_reasoning && (
                     <p style={{ margin: '10px 0 0 0', fontSize: '0.84rem', color: 'rgba(243,236,224,0.6)' }}>{irr.detailed_reasoning}</p>
@@ -255,9 +257,9 @@ const IrrigationPanel = ({ advisory, loading }) => {
 
             <div style={{ borderTop: '1px solid rgba(243,236,224,0.18)' }}>
                 {[
-                    { label: 'Temperature', value: weather ? `${weather.temperature}°C` : '—' },
-                    { label: 'Rain forecast (24–48h)', value: weather ? (weather.rain_forecast ? 'Rain expected' : 'Clear / Dry') : '—' },
-                    { label: 'Humidity & Wind', value: weather ? `${weather.humidity}% · ${weather.wind_speed ?? '—'} km/h` : '—' },
+                    { label: t('frmTemp'), value: weather ? `${weather.temperature}°C` : '—' },
+                    { label: t('frmRainForecast'), value: weather ? (weather.rain_forecast ? t('frmRainYes') : t('frmRainNo')) : '—' },
+                    { label: t('frmHumidityWind'), value: weather ? `${weather.humidity}% · ${weather.wind_speed ?? '—'} km/h` : '—' },
                 ].map((row) => (
                     <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', padding: '14px 0', borderBottom: '1px dashed rgba(243,236,224,0.16)', fontSize: '0.9rem' }}>
                         <span style={{ color: 'rgba(243,236,224,0.68)' }}>{row.label}</span>
@@ -269,7 +271,7 @@ const IrrigationPanel = ({ advisory, loading }) => {
     );
 };
 
-const InputsPanel = ({ advisory, loading, cropName, stage }) => {
+const InputsPanel = ({ advisory, loading, cropName, stage, t }) => {
     const inp = advisory?.inputs;
 
     const handleAddToInventory = async (name) => {
@@ -311,7 +313,7 @@ const InputsPanel = ({ advisory, loading, cropName, stage }) => {
     return (
         <div>
             <div className="km-section-head">
-                <span>Recommended Inputs · {cropName} ({stage})</span>
+                <span>{t('frmRecInputs')} · {cropName} ({stage})</span>
                 {loading && <span style={{ fontSize: '0.76rem', opacity: 0.6 }}>Loading...</span>}
             </div>
             {inp?.spoken_advice && (
@@ -334,7 +336,7 @@ const InputsPanel = ({ advisory, loading, cropName, stage }) => {
                             <div style={{ fontSize: '0.82rem', color: 'rgba(243,236,224,0.68)', marginTop: '2px' }}>{row.detail}</div>
                         </div>
                         <button type="button" className="km-btn-brass" style={{ padding: '7px 14px', fontSize: '0.78rem' }} onClick={() => handleAddToInventory(row.addName)}>
-                            Add to Inventory
+                            {t('frmAddStock')}
                         </button>
                     </div>
                 ))}

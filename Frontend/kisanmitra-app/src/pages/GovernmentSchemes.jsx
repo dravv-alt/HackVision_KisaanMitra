@@ -3,17 +3,18 @@ import { ExternalLink, ArrowUpRight, Search } from 'lucide-react';
 import { toast } from 'sonner';
 import ContourDivider from '../components/krishi/ContourDivider';
 import AnimatedTabs from '../components/ui/AnimatedTabs';
-
-const FILTER_TABS = [
-    { id: 'All Schemes', label: 'All' },
-    { id: 'Crop Based', label: 'Crop' },
-    { id: 'Location Based', label: 'State / District' },
-    { id: 'Subsidy', label: 'Subsidy' },
-    { id: 'Insurance', label: 'Insurance' },
-    { id: 'Equipment', label: 'Equipment' },
-];
+import { useLanguage } from '../context/LanguageContext';
 
 const GovernmentSchemes = () => {
+    const { t } = useLanguage();
+    const filterTabs = [
+        { id: 'All Schemes', label: t('schTabAll') },
+        { id: 'Crop Based', label: t('schTabCrop') },
+        { id: 'Location Based', label: t('schTabState') },
+        { id: 'Subsidy', label: t('schTabSubsidy') },
+        { id: 'Insurance', label: t('schTabInsurance') },
+        { id: 'Equipment', label: t('schTabEquip') },
+    ];
     const [activeFilter, setActiveFilter] = useState('All Schemes');
     const [query, setQuery] = useState('');
     const [schemes, setSchemes] = useState([]);
@@ -71,11 +72,11 @@ const GovernmentSchemes = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
                     <div>
                         <h1 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.3rem)', fontWeight: 800, margin: 0, lineHeight: 1.04 }}>
-                            Schemes & Subsidies
+                            {t('schTitle')}
                         </h1>
                         <p style={{ margin: '6px 0 0 0', fontSize: '0.94rem', color: 'var(--km-ink-secondary)', maxWidth: '520px' }}>
-                            Central and state farmer programs matched to your acreage and crop mix.
-                            {stats.new > 0 && <strong style={{ color: 'var(--km-brass-700)' }}> {stats.new} newly added.</strong>}
+                            {t('schSub')}
+                            {stats.new > 0 && <strong style={{ color: 'var(--km-brass-700)' }}> {stats.new} {t('schNewlyAdded')}</strong>}
                         </p>
                     </div>
                     <div style={{ position: 'relative', width: '240px', maxWidth: '100%' }}>
@@ -84,7 +85,7 @@ const GovernmentSchemes = () => {
                             type="text"
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
-                            placeholder="Search schemes..."
+                            placeholder={t('schSearch')}
                             className="km-input-line"
                             style={{ paddingLeft: '24px' }}
                         />
@@ -104,7 +105,7 @@ const GovernmentSchemes = () => {
                     }}>
                         <div>
                             <div style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--km-brass-700)', marginBottom: '4px' }}>
-                                Recommended match
+                                {t('schRecommended')}
                             </div>
                             <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 4px 0' }}>{featured.schemeName}</h2>
                             <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--km-ink-secondary)', maxWidth: '640px' }}>{featured.description}</p>
@@ -115,7 +116,7 @@ const GovernmentSchemes = () => {
                             )}
                         </div>
                         <button type="button" className="km-btn-primary" onClick={() => openLink(featured.officialLink)}>
-                            Apply <ExternalLink size={15} />
+                            {t('schApply')} <ExternalLink size={15} />
                         </button>
                     </div>
                 )}
@@ -124,7 +125,7 @@ const GovernmentSchemes = () => {
                     layoutId="schemes-filter-tabs"
                     activeTab={activeFilter}
                     onChange={setActiveFilter}
-                    tabs={FILTER_TABS}
+                    tabs={filterTabs}
                 />
             </div>
 
@@ -134,7 +135,7 @@ const GovernmentSchemes = () => {
             <section className="km-loam-plate">
                 <div className="km-loam-inner">
                     <div className="km-section-head">
-                        <span>Eligible Directory</span>
+                        <span>{t('schDirectory')}</span>
                         <span className="km-num" style={{ fontSize: '0.74rem', opacity: 0.65 }}>
                             {filteredList.length} / {stats.total || schemes.length}
                         </span>
@@ -147,7 +148,7 @@ const GovernmentSchemes = () => {
                             <div className="km-skeleton" style={{ width: '82%' }} />
                         </div>
                     ) : filteredList.length === 0 ? (
-                        <div style={{ padding: '26px 0', color: 'rgba(243,236,224,0.65)' }}>No schemes match this filter.</div>
+                        <div style={{ padding: '26px 0', color: 'rgba(243,236,224,0.65)' }}>{t('schEmpty')}</div>
                     ) : (
                         <div style={{ borderTop: '1px solid rgba(243,236,224,0.18)' }}>
                             {filteredList.map((scheme, idx) => (

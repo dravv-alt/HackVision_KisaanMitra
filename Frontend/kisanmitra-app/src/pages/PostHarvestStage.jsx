@@ -14,8 +14,10 @@ import {
 import { apiFetch } from '../utils/apiClient';
 import ContourDivider from '../components/krishi/ContourDivider';
 import AnimatedTabs from '../components/ui/AnimatedTabs';
+import { useLanguage } from '../context/LanguageContext';
 
 const PostHarvestStage = () => {
+    const { t } = useLanguage();
     const [activeTab, setActiveTab] = useState('market');
     const [analysisDone, setAnalysisDone] = useState(false);
     const [crop, setCrop] = useState('wheat');
@@ -72,10 +74,10 @@ const PostHarvestStage = () => {
             <div className="km-page-pad" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 <div>
                     <h1 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.3rem)', fontWeight: 800, margin: 0, lineHeight: 1.04 }}>
-                        Post-Harvest Strategy
+                        {t('phTitle')}
                     </h1>
                     <p style={{ margin: '6px 0 0 0', fontSize: '0.94rem', color: 'var(--km-ink-secondary)' }}>
-                        Compare APMC net returns after transport & storage, or monetize stubble.
+                        {t('phSub')}
                     </p>
                 </div>
 
@@ -84,8 +86,8 @@ const PostHarvestStage = () => {
                     activeTab={activeTab}
                     onChange={setActiveTab}
                     tabs={[
-                        { id: 'market', label: 'Market & Selling', icon: TrendingUp },
-                        { id: 'residuals', label: 'Stubble (Parali)', icon: Recycle },
+                        { id: 'market', label: t('phTabMarket'), icon: TrendingUp },
+                        { id: 'residuals', label: t('phTabParali'), icon: Recycle },
                     ]}
                 />
 
@@ -99,7 +101,7 @@ const PostHarvestStage = () => {
                         borderTop: '1px solid rgba(27,21,16,0.16)',
                     }}>
                         <div>
-                            <label htmlFor="ph-crop" style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--km-ink-secondary)', marginBottom: '4px' }}>Crop harvested</label>
+                            <label htmlFor="ph-crop" style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--km-ink-secondary)', marginBottom: '4px' }}>{t('phCropLabel')}</label>
                             <select id="ph-crop" className="km-select-line" value={crop} onChange={(e) => setCrop(e.target.value)}>
                                 <option value="wheat">Wheat</option>
                                 <option value="rice">Rice</option>
@@ -110,12 +112,12 @@ const PostHarvestStage = () => {
                             </select>
                         </div>
                         <div>
-                            <label htmlFor="ph-qty" style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--km-ink-secondary)', marginBottom: '4px' }}>Quantity (quintals)</label>
+                            <label htmlFor="ph-qty" style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--km-ink-secondary)', marginBottom: '4px' }}>{t('phQtyLabel')}</label>
                             <input id="ph-qty" type="number" min="1" className="km-input-line km-num" value={quintals} onChange={(e) => setQuintals(e.target.value)} />
                         </div>
                         <div>
                             <button type="submit" disabled={loading} className="km-btn-primary" style={{ width: '100%', padding: '12px 20px' }}>
-                                {loading ? 'Analyzing...' : 'Compare Mandis →'}
+                                {loading ? t('plnAnalyzing') : `${t('phCompareBtn')} →`}
                             </button>
                         </div>
                         {errorMsg && <div style={{ gridColumn: '1 / -1', color: 'var(--km-clay-700)', fontWeight: 600, fontSize: '0.86rem' }}>{errorMsg}</div>}
@@ -130,16 +132,16 @@ const PostHarvestStage = () => {
                             </div>
                             <h2 style={{ fontSize: '1.65rem', fontWeight: 800, margin: '2px 0' }}>{planResult?.best_market_name || 'Best Mandi'}</h2>
                             <div style={{ fontSize: '0.88rem', color: 'var(--km-ink-secondary)' }}>
-                                Transport ₹{Math.round(Number(planResult?.transport_cost || 0)).toLocaleString('en-IN')} · Storage ₹{Math.round(Number(planResult?.storage_cost || 0)).toLocaleString('en-IN')}
+                                {t('phTransport')} ₹{Math.round(Number(planResult?.transport_cost || 0)).toLocaleString('en-IN')} · {t('phStorage')} ₹{Math.round(Number(planResult?.storage_cost || 0)).toLocaleString('en-IN')}
                             </div>
                         </div>
                         <div style={{ textAlign: 'right' }}>
-                            <div style={{ fontSize: '0.76rem', color: 'var(--km-ink-secondary)' }}>Estimated net profit</div>
+                            <div style={{ fontSize: '0.76rem', color: 'var(--km-ink-secondary)' }}>{t('phEstProfit')}</div>
                             <div className="km-num" style={{ fontSize: '2rem', fontWeight: 700, color: bestNet < 0 ? 'var(--km-clay-700)' : 'var(--km-leaf-800)' }}>
                                 {bestNet < 0 ? '−' : '+'}₹{Math.abs(Math.round(bestNet)).toLocaleString('en-IN')}
                             </div>
                             <button type="button" className="km-btn-secondary" style={{ marginTop: '8px', padding: '6px 12px', fontSize: '0.76rem' }} onClick={() => setAnalysisDone(false)}>
-                                <RotateCcw size={13} /> Analyze another
+                                <RotateCcw size={13} /> {t('phAnalyzeAnother')}
                             </button>
                         </div>
                     </div>
@@ -155,7 +157,7 @@ const PostHarvestStage = () => {
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
                                 {chartData.length > 0 && (
                                     <div>
-                                        <div className="km-section-head"><span>Mandi Net Return Comparison</span></div>
+                                        <div className="km-section-head"><span>{t('phChartTitle')}</span></div>
                                         <div style={{ width: '100%', height: '240px' }}>
                                             <ResponsiveContainer width="100%" height="100%">
                                                 <BarChart data={chartData}>
@@ -177,10 +179,10 @@ const PostHarvestStage = () => {
                                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
                                         <thead>
                                             <tr style={{ borderTop: '1.5px solid rgba(243,236,224,0.28)', borderBottom: '1px solid rgba(243,236,224,0.18)', color: 'rgba(243,236,224,0.6)', fontSize: '0.72rem', textAlign: 'left' }}>
-                                                <th style={{ padding: '10px 6px' }}>Mandi</th>
-                                                <th style={{ padding: '10px 6px' }}>Distance</th>
-                                                <th style={{ padding: '10px 6px' }}>Rate / kg</th>
-                                                <th style={{ padding: '10px 6px', textAlign: 'right' }}>Net Return</th>
+                                                <th style={{ padding: '10px 6px' }}>{t('phColMandi')}</th>
+                                                <th style={{ padding: '10px 6px' }}>{t('phColDist')}</th>
+                                                <th style={{ padding: '10px 6px' }}>{t('phColRate')}</th>
+                                                <th style={{ padding: '10px 6px', textAlign: 'right' }}>{t('phColNet')}</th>
                                             </tr>
                                         </thead>
                                         <tbody>
@@ -203,14 +205,14 @@ const PostHarvestStage = () => {
                             </div>
                         ) : (
                             <p style={{ margin: 0, fontSize: '0.9rem', color: 'rgba(243,236,224,0.68)', maxWidth: '580px' }}>
-                                Select your harvested crop and quantity above to evaluate nearby mandis, transport deductions, storage cost, and sell-vs-hold timing.
+                                {t('phEmptyHint')}
                             </p>
                         )
                     ) : (
                         <div style={{ borderTop: '1px solid rgba(243,236,224,0.18)' }}>
                             {[
-                                { num: '01', title: 'Sell to Bio-fuel Plant', desc: 'NTPC / biomass buyers purchase stubble with zero field burning.', value: 'Earn ₹2,000 / acre' },
-                                { num: '02', title: 'In-Soil Mulching', desc: 'Mix residue back into the topsoil to retain moisture and cut urea cost.', value: 'Save ₹1,500 / acre' },
+                                { num: '01', title: t('phOpt1Title'), desc: t('phOpt1Desc'), value: t('phOpt1Val') },
+                                { num: '02', title: t('phOpt2Title'), desc: t('phOpt2Desc'), value: t('phOpt2Val') },
                             ].map((opt) => (
                                 <div key={opt.num} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '16px', padding: '18px 0', borderBottom: '1px dashed rgba(243,236,224,0.16)', flexWrap: 'wrap' }}>
                                     <div>

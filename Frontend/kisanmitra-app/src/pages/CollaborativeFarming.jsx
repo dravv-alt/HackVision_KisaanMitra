@@ -11,18 +11,19 @@ import ContourDivider from '../components/krishi/ContourDivider';
 import { toast } from 'sonner';
 import { apiFetch } from '../utils/apiClient';
 import AnimatedTabs from '../components/ui/AnimatedTabs';
+import { useLanguage } from '../context/LanguageContext';
 
 const RENTAL_NEXT_ACTIONS = {
     requested: [
-        { label: 'Approve', action: 'approve', cls: 'km-btn-brass' },
-        { label: 'Cancel', action: 'cancel', cls: 'km-btn-ghost-loam' },
+        { labelKey: 'colApprove', action: 'approve', cls: 'km-btn-brass' },
+        { labelKey: 'cancel', action: 'cancel', cls: 'km-btn-ghost-loam' },
     ],
     approved: [
-        { label: 'Start', action: 'start', cls: 'km-btn-brass' },
-        { label: 'Cancel', action: 'cancel', cls: 'km-btn-ghost-loam' },
+        { labelKey: 'colStart', action: 'start', cls: 'km-btn-brass' },
+        { labelKey: 'cancel', action: 'cancel', cls: 'km-btn-ghost-loam' },
     ],
     ongoing: [
-        { label: 'Complete', action: 'complete', cls: 'km-btn-brass' },
+        { labelKey: 'colComplete', action: 'complete', cls: 'km-btn-brass' },
     ],
 };
 
@@ -34,6 +35,7 @@ const getEquipmentAsset = (categoryOrName = '') => {
 };
 
 const CollaborativeFarming = () => {
+    const { t } = useLanguage();
     const [activeTab, setActiveTab] = useState('equipment');
     const [poolingStage, setPoolingStage] = useState('overview');
     const [selectedPool, setSelectedPool] = useState(null);
@@ -231,10 +233,10 @@ const CollaborativeFarming = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
                     <div>
                         <h1 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.3rem)', fontWeight: 800, margin: 0, lineHeight: 1.04 }}>
-                            Collaborative Farming
+                            {t('colTitle')}
                         </h1>
                         <p style={{ margin: '6px 0 0 0', fontSize: '0.94rem', color: 'var(--km-ink-secondary)' }}>
-                            Rent nearby machinery or join village land pools to cut costs together.
+                            {t('colSub')}
                         </p>
                     </div>
                     <AnimatedTabs
@@ -242,8 +244,8 @@ const CollaborativeFarming = () => {
                         activeTab={activeTab}
                         onChange={setActiveTab}
                         tabs={[
-                            { id: 'equipment', label: 'Equipment', icon: Tractor },
-                            { id: 'land', label: 'Land Pools', icon: Users },
+                            { id: 'equipment', label: t('colTabEquip'), icon: Tractor },
+                            { id: 'land', label: t('colTabLand'), icon: Users },
                         ]}
                     />
                 </div>
@@ -288,9 +290,9 @@ const CollaborativeFarming = () => {
                         <div className="km-loam-inner" style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
                             <div>
                                 <div className="km-section-head">
-                                    <span>Available Equipment</span>
+                                    <span>{t('colAvailable')}</span>
                                     <span className="km-num" style={{ fontSize: '0.72rem', opacity: 0.65 }}>
-                                        {loadingMarketplace ? '...' : `${displayEquipment.length} listed`}
+                                        {loadingMarketplace ? '...' : `${displayEquipment.length} ${t('colListed')}`}
                                     </span>
                                 </div>
 
@@ -301,7 +303,7 @@ const CollaborativeFarming = () => {
                                     </div>
                                 ) : displayEquipment.length === 0 ? (
                                     <p style={{ margin: 0, color: 'rgba(243,236,224,0.65)', fontSize: '0.9rem' }}>
-                                        No live equipment listings returned yet.
+                                        {t('colNoEquip')}
                                     </p>
                                 ) : (
                                     <div style={{ borderTop: '1px solid rgba(243,236,224,0.18)' }}>
@@ -348,7 +350,7 @@ const CollaborativeFarming = () => {
                             {rentalCards.length > 0 && (
                                 <div>
                                     <div className="km-section-head">
-                                        <span>Rental Requests</span>
+                                        <span>{t('colRequests')}</span>
                                         <span className="km-num" style={{ fontSize: '0.72rem', opacity: 0.65 }}>{rentalCards.length}</span>
                                     </div>
                                     <div style={{ borderTop: '1px solid rgba(243,236,224,0.18)' }}>
@@ -373,7 +375,7 @@ const CollaborativeFarming = () => {
                                                     <div style={{ display: 'flex', gap: '8px' }}>
                                                         {actions.map((act) => (
                                                             <button key={act.action} type="button" className={act.cls} style={{ padding: '6px 13px', fontSize: '0.76rem' }} onClick={() => handleRentalTransition(r.rentalId, act.action)}>
-                                                                {act.label}
+                                                                {t(act.labelKey)}
                                                             </button>
                                                         ))}
                                                     </div>

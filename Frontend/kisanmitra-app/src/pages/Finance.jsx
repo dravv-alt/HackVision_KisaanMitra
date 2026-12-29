@@ -20,6 +20,7 @@ import { motion } from 'framer-motion';
 import AddTransactionModal from '../components/Finance/AddTransactionModal';
 import ContourDivider from '../components/krishi/ContourDivider';
 import AnimatedTabs from '../components/ui/AnimatedTabs';
+import { useLanguage } from '../context/LanguageContext';
 import { getActiveFarmerId } from '../utils/apiClient';
 import { formatINR } from '../utils/formatters';
 
@@ -33,6 +34,7 @@ const formatCurrency = (amount) =>
     }).format(Number(amount) || 0);
 
 const Finance = () => {
+    const { t } = useLanguage();
     const farmerId = getActiveFarmerId();
     const [view, setView] = useState('overview');
     const [selectedMonth, setSelectedMonth] = useState(() => {
@@ -137,9 +139,9 @@ const Finance = () => {
     const outPct = 100 - inPct;
 
     const cashFlowChartData = [
-        { name: 'Income', amount: incomeVal, fill: '#4e9a3f' },
-        { name: 'Expense', amount: expenseVal, fill: '#c8431b' },
-        { name: 'Net', amount: Math.max(0, incomeVal - expenseVal), fill: '#e59c0b' },
+        { name: t('finIncome'), amount: incomeVal, fill: '#4e9a3f' },
+        { name: t('finExpense'), amount: expenseVal, fill: '#c8431b' },
+        { name: t('finNet'), amount: Math.max(0, incomeVal - expenseVal), fill: '#e59c0b' },
     ];
 
     const donutData = expenseCategories
@@ -160,10 +162,10 @@ const Finance = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
                     <div>
                         <h1 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.3rem)', fontWeight: 800, margin: 0, lineHeight: 1.04 }}>
-                            Bahi-Khata Ledger
+                            {t('finTitle')}
                         </h1>
                         <p style={{ margin: '6px 0 0 0', fontSize: '0.92rem', color: 'var(--km-ink-secondary)' }}>
-                            Income, input expenses, and crop-level margins.
+                            {t('finSub')}
                         </p>
                     </div>
 
@@ -185,10 +187,10 @@ const Finance = () => {
                             </select>
                         </label>
                         <button type="button" className="km-btn-secondary" onClick={handleExportReport}>
-                            <Download size={15} /> CSV
+                            <Download size={15} /> {t('finCsv')}
                         </button>
                         <button type="button" className="km-btn-primary" onClick={() => setIsModalOpen(true)}>
-                            <Plus size={16} /> Add Entry
+                            <Plus size={16} /> {t('finAddEntry')}
                         </button>
                     </div>
                 </div>
@@ -204,7 +206,7 @@ const Finance = () => {
                     alignItems: 'end',
                 }}>
                     <div>
-                        <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--km-ink-secondary)' }}>Net position</div>
+                        <div style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--km-ink-secondary)' }}>{t('finNetPos')}</div>
                         <div className="km-num" style={{
                             fontSize: 'clamp(2.2rem, 4.2vw, 3.1rem)',
                             fontWeight: 700,
@@ -216,14 +218,14 @@ const Finance = () => {
                             {netVal >= 0 ? '+' : '−'}{formatINR(netVal)}
                         </div>
                         <div style={{ fontSize: '0.78rem', marginTop: '6px', fontWeight: 600, color: netVal >= 0 ? 'var(--km-leaf-800)' : 'var(--km-clay-700)' }}>
-                            <span className="km-num" style={{ fontSize: '0.72rem' }}>{Math.abs(totals.profitMarginPct || 0)}%</span> {netVal >= 0 ? 'margin' : 'loss'}
+                            <span className="km-num" style={{ fontSize: '0.72rem' }}>{Math.abs(totals.profitMarginPct || 0)}%</span> {netVal >= 0 ? t('finMargin') : t('finLoss')}
                         </div>
                     </div>
 
                     <div style={{ gridColumn: 'span 1' }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', marginBottom: '8px' }}>
-                            <span>Income <strong className="km-num" style={{ fontSize: '0.74rem', color: 'var(--km-leaf-800)' }}>{formatCurrency(incomeVal)}</strong></span>
-                            <span>Expense <strong className="km-num" style={{ fontSize: '0.74rem', color: 'var(--km-clay-700)' }}>{formatCurrency(expenseVal)}</strong></span>
+                            <span>{t('finIncome')} <strong className="km-num" style={{ fontSize: '0.74rem', color: 'var(--km-leaf-800)' }}>{formatCurrency(incomeVal)}</strong></span>
+                            <span>{t('finExpense')} <strong className="km-num" style={{ fontSize: '0.74rem', color: 'var(--km-clay-700)' }}>{formatCurrency(expenseVal)}</strong></span>
                         </div>
                         <div style={{ display: 'flex', height: '16px', gap: '3px' }}>
                             <motion.div
@@ -238,8 +240,8 @@ const Finance = () => {
                             />
                         </div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: 'var(--km-ink-muted)', marginTop: '5px' }}>
-                            <span><span className="km-num">{inPct}%</span> inflow</span>
-                            <span><span className="km-num">{outPct}%</span> outflow</span>
+                            <span><span className="km-num">{inPct}%</span> {t('finInflow')}</span>
+                            <span><span className="km-num">{outPct}%</span> {t('finOutflow')}</span>
                         </div>
                     </div>
                 </div>
@@ -250,10 +252,10 @@ const Finance = () => {
                         activeTab={view}
                         onChange={setView}
                         tabs={[
-                            { id: 'overview', label: 'Overview' },
-                            { id: 'crop-profit', label: 'Crop Profit' },
-                            { id: 'expenses', label: 'Transactions' },
-                            { id: 'insights', label: 'Insights' },
+                            { id: 'overview', label: t('finTabOverview') },
+                            { id: 'crop-profit', label: t('finTabProfit') },
+                            { id: 'expenses', label: t('finTabTx') },
+                            { id: 'insights', label: t('finTabInsights') },
                         ]}
                     />
                 </div>
@@ -267,7 +269,7 @@ const Finance = () => {
                     {view === 'overview' && (
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '36px' }}>
                             <div>
-                                <div className="km-section-head"><span>Cash Flow</span></div>
+                                <div className="km-section-head"><span>{t('finCashFlow')}</span></div>
                                 <div style={{ width: '100%', height: '250px' }}>
                                     <ResponsiveContainer width="100%" height="100%">
                                         <BarChart data={cashFlowChartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
@@ -284,7 +286,7 @@ const Finance = () => {
                             </div>
 
                             <div>
-                                <div className="km-section-head"><span>Expense Mix</span></div>
+                                <div className="km-section-head"><span>{t('finExpenseMix')}</span></div>
                                 {donutData.length > 0 ? (
                                     <div style={{ width: '100%', height: '250px' }}>
                                         <ResponsiveContainer width="100%" height="100%">
@@ -299,7 +301,7 @@ const Finance = () => {
                                     </div>
                                 ) : (
                                     <div style={{ padding: '42px 0', color: 'rgba(243,236,224,0.62)', fontSize: '0.9rem', borderTop: '1px dashed rgba(243,236,224,0.18)' }}>
-                                        No categorized expenses recorded for this month yet.
+                                        {t('finNoCatExp')}
                                     </div>
                                 )}
                             </div>
@@ -346,7 +348,7 @@ const Finance = () => {
                                         </div>
                                     </div>
                                 )) : (
-                                    <div style={{ padding: '24px 0', color: 'rgba(243,236,224,0.62)' }}>No crop performance data for this period.</div>
+                                    <div style={{ padding: '24px 0', color: 'rgba(243,236,224,0.62)' }}>{t('finNoCropPerf')}</div>
                                 )}
                             </div>
                         </div>
@@ -355,16 +357,16 @@ const Finance = () => {
                     {view === 'expenses' && (
                         <div>
                             <div className="km-section-head">
-                                <span>Roznama · Transaction Ledger</span>
-                                <span className="km-num" style={{ fontSize: '0.72rem', opacity: 0.65 }}>{recentTransactions.length} rows</span>
+                                <span>{t('finRoznama')}</span>
+                                <span className="km-num" style={{ fontSize: '0.72rem', opacity: 0.65 }}>{recentTransactions.length} {t('finRows')}</span>
                             </div>
                             <div style={{ overflowX: 'auto' }}>
                                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.88rem' }}>
                                     <thead>
                                         <tr style={{ borderTop: '1.5px solid rgba(243,236,224,0.3)', borderBottom: '1px solid rgba(243,236,224,0.2)', color: 'rgba(243,236,224,0.62)', fontSize: '0.72rem', textAlign: 'left' }}>
-                                            <th style={{ padding: '10px 8px' }}>Date</th>
-                                            <th style={{ padding: '10px 8px' }}>Particular</th>
-                                            <th style={{ padding: '10px 8px', textAlign: 'right' }}>Amount</th>
+                                            <th style={{ padding: '10px 8px' }}>{t('finColDate')}</th>
+                                            <th style={{ padding: '10px 8px' }}>{t('finColPart')}</th>
+                                            <th style={{ padding: '10px 8px', textAlign: 'right' }}>{t('finColAmt')}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -379,7 +381,7 @@ const Finance = () => {
                                             );
                                         }) : (
                                             <tr>
-                                                <td colSpan="3" style={{ padding: '24px 8px', color: 'rgba(243,236,224,0.62)' }}>No transactions recorded yet.</td>
+                                                <td colSpan="3" style={{ padding: '24px 8px', color: 'rgba(243,236,224,0.62)' }}>{t('finNoTx')}</td>
                                             </tr>
                                         )}
                                     </tbody>
@@ -392,8 +394,8 @@ const Finance = () => {
                         <div style={{ borderTop: '1px solid rgba(243,236,224,0.18)' }}>
                             {(highlights.length > 0 ? highlights.map((h) => ({ title: h.title || h, body: h.description || '' })) : []).concat(
                                 (insights.suggestions?.length > 0 ? insights.suggestions : [
-                                    { suggestionTitle: 'Reduce input cost', whyThisHelps: 'Track fertilizer spending per acre across Rabi and Kharif before restocking.' },
-                                    { suggestionTitle: 'Compare net mandi return', whyThisHelps: 'Check transport and storage costs in Post-Harvest before selling right at harvest.' },
+                                    { suggestionTitle: t('finSug1Title'), whyThisHelps: t('finSug1Body') },
+                                    { suggestionTitle: t('finSug2Title'), whyThisHelps: t('finSug2Body') },
                                 ]).map((s) => ({ title: s.suggestionTitle, body: s.whyThisHelps }))
                             ).map((item, idx) => (
                                 <div key={idx} style={{ display: 'grid', gridTemplateColumns: '36px minmax(0, 1fr) auto', gap: '14px', padding: '18px 0', borderBottom: '1px dashed rgba(243,236,224,0.18)', alignItems: 'baseline' }}>

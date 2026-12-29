@@ -189,8 +189,8 @@ const ActiveCrops = () => {
                                     </div>
                                     <div style={{ fontSize: '0.8rem', color: 'var(--km-ink-secondary)', marginBottom: '8px' }}>
                                         {crop.stageName}
-                                        {crop.score !== null && ` · Score ${crop.score}/100`}
-                                        {crop.lastWatered && ` · Watered ${crop.lastWatered}`}
+                                        {crop.score !== null && ` · ${t('cropScore')} ${crop.score}/100`}
+                                        {crop.lastWatered && ` · ${t('cropWatered')} ${crop.lastWatered}`}
                                     </div>
                                     <CycleTicks value={crop.day} max={crop.totalDays} tone={crop.tone} />
                                     {crop.notes && (
@@ -210,14 +210,14 @@ const ActiveCrops = () => {
 
                             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '12px', paddingLeft: '66px' }}>
                                 <button type="button" className="km-btn-secondary" disabled={isBusy} onClick={() => setPendingAction({ kind: 'water', crop })}>
-                                    <Droplet size={14} /> Water
+                                    <Droplet size={14} /> {t('cropWaterBtn')}
                                 </button>
                                 <button type="button" className="km-btn-secondary" disabled={isBusy} onClick={() => setPendingAction({ kind: 'fertilize', crop })}>
-                                    <Sprout size={14} /> Fertilize
+                                    <Sprout size={14} /> {t('cropFertBtn')}
                                 </button>
                                 {canAdvance && (
                                     <button type="button" className="km-btn-brass" disabled={isBusy} onClick={() => setPendingAction({ kind: 'advance', crop })}>
-                                        Next Stage <ArrowRight size={14} />
+                                        {t('cropNextStage')} <ArrowRight size={14} />
                                     </button>
                                 )}
                             </div>

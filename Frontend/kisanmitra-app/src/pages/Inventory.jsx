@@ -7,18 +7,19 @@ import { apiFetch, getActiveFarmerId } from '../utils/apiClient';
 import ContourDivider from '../components/krishi/ContourDivider';
 import CycleTicks from '../components/krishi/CycleTicks';
 import AnimatedTabs from '../components/ui/AnimatedTabs';
-
-const CATEGORY_TABS = [
-    { id: 'All', label: 'All Stock' },
-    { id: 'Seeds', label: 'Seeds' },
-    { id: 'Fertilizers', label: 'Fertilizers' },
-    { id: 'Pesticides', label: 'Pesticides' },
-    { id: 'Equipment', label: 'Equipment' },
-    { id: 'Harvest', label: 'Harvest' },
-];
+import { useLanguage } from '../context/LanguageContext';
 
 const Inventory = () => {
+    const { t } = useLanguage();
     const farmerId = getActiveFarmerId();
+    const categoryTabs = [
+        { id: 'All', label: t('invTabAll') },
+        { id: 'Seeds', label: t('invTabSeeds') },
+        { id: 'Fertilizers', label: t('invTabFert') },
+        { id: 'Pesticides', label: t('invTabPest') },
+        { id: 'Equipment', label: t('invTabEquip') },
+        { id: 'Harvest', label: t('invTabHarvest') },
+    ];
     const [activeCategory, setActiveCategory] = useState('All');
     const [inventoryData, setInventoryData] = useState(null);
     const [historyData, setHistoryData] = useState([]);
@@ -146,19 +147,19 @@ const Inventory = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
                     <div>
                         <h1 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.3rem)', fontWeight: 800, margin: 0, lineHeight: 1.04 }}>
-                            Inventory & Storage
+                            {t('invTitle')}
                         </h1>
                         <p style={{ margin: '6px 0 0 0', fontSize: '0.92rem', color: 'var(--km-ink-secondary)' }}>
-                            <span className="km-num" style={{ fontSize: '0.82rem' }}>{items.length}</span> tracked items
-                            {lowCount > 0 && <> · <strong style={{ color: 'var(--km-clay-700)' }}>{lowCount} low stock</strong></>}
+                            <span className="km-num" style={{ fontSize: '0.82rem' }}>{items.length}</span> {t('invTracked')}
+                            {lowCount > 0 && <> · <strong style={{ color: 'var(--km-clay-700)' }}>{lowCount} {t('invLowStock')}</strong></>}
                         </p>
                     </div>
                     <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
                         <button type="button" className="km-btn-secondary" onClick={fetchHistory}>
-                            <History size={15} /> History
+                            <History size={15} /> {t('invHistory')}
                         </button>
                         <button type="button" className="km-btn-primary" onClick={() => setShowAddModal(true)}>
-                            <Plus size={16} /> Add Item
+                            <Plus size={16} /> {t('invAddItem')}
                         </button>
                     </div>
                 </div>
@@ -173,7 +174,7 @@ const Inventory = () => {
                     layoutId="inventory-cat-tabs"
                     activeTab={activeCategory}
                     onChange={setActiveCategory}
-                    tabs={CATEGORY_TABS}
+                    tabs={categoryTabs}
                 />
 
                 {/* Ruled Stock Strips */}
@@ -187,7 +188,7 @@ const Inventory = () => {
 
                     {!loading && filteredItems.length === 0 && (
                         <div style={{ padding: '24px 4px', fontSize: '0.92rem', color: 'var(--km-ink-secondary)' }}>
-                            No inventory items in this category yet.
+                            {t('invEmpty')}
                         </div>
                     )}
 
@@ -222,7 +223,7 @@ const Inventory = () => {
                                         {qty} <span style={{ fontSize: '0.72rem', fontWeight: 500, opacity: 0.65 }}>{item.unit || 'kg'}</span>
                                     </div>
                                     <div style={{ fontSize: '0.72rem', fontWeight: 600, color: isLow ? 'var(--km-clay-700)' : 'var(--km-leaf-800)' }}>
-                                        {isLow ? 'Low stock' : 'In stock'}
+                                        {isLow ? t('invLowStock') : t('invInStock')}
                                     </div>
                                 </div>
 
@@ -233,7 +234,7 @@ const Inventory = () => {
                                         style={{ padding: '6px 11px', fontSize: '0.76rem' }}
                                         onClick={() => { setAdjustQty('5'); setAdjustModal({ mode: 'use', item }); }}
                                     >
-                                        <Minus size={13} /> Use
+                                        <Minus size={13} /> {t('invUse')}
                                     </button>
                                     <button
                                         type="button"
@@ -241,7 +242,7 @@ const Inventory = () => {
                                         style={{ padding: '6px 12px', fontSize: '0.76rem' }}
                                         onClick={() => { setAdjustQty('10'); setAdjustModal({ mode: 'restock', item }); }}
                                     >
-                                        <Plus size={13} /> Add
+                                        <Plus size={13} /> {t('invAdd')}
                                     </button>
                                 </div>
                             </div>
@@ -256,8 +257,8 @@ const Inventory = () => {
             <section className="km-loam-plate">
                 <div className="km-loam-inner">
                     <div className="km-section-head">
-                        <span>Stored Harvest Monitor</span>
-                        <span className="km-num" style={{ fontSize: '0.72rem', opacity: 0.62 }}>{stockCards.length} lots</span>
+                        <span>{t('invStoredMonitor')}</span>
+                        <span className="km-num" style={{ fontSize: '0.72rem', opacity: 0.62 }}>{stockCards.length} {t('invLots')}</span>
                     </div>
                     {stockCards.length > 0 ? (
                         <div style={{ borderTop: '1px solid rgba(243,236,224,0.18)' }}>
@@ -288,7 +289,7 @@ const Inventory = () => {
                         </div>
                     ) : (
                         <p style={{ margin: 0, fontSize: '0.88rem', color: 'rgba(243,236,224,0.66)' }}>
-                            No stored harvest lots tracked yet. Add harvest stock from above to monitor shelf life.
+                            {t('invNoLots')}
                         </p>
                     )}
                 </div>
@@ -308,25 +309,25 @@ const Inventory = () => {
                             style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
                         >
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                <h3 style={{ margin: 0, color: '#f7f1e6', fontSize: '1.2rem', fontWeight: 800 }}>Add Stock Item</h3>
+                                <h3 style={{ margin: 0, color: '#f7f1e6', fontSize: '1.2rem', fontWeight: 800 }}>{t('invAddModalTitle')}</h3>
                                 <button type="button" onClick={() => setShowAddModal(false)} style={{ background: 'transparent', border: 'none', color: '#f3ece0', cursor: 'pointer' }}><X size={18} /></button>
                             </div>
-                            <input required className="km-input-line" placeholder="Item name (e.g. Urea, HD-2967)" value={addItemForm.name} onChange={(e) => setAddItemForm({ ...addItemForm, name: e.target.value })} style={{ color: '#f7f1e6', borderBottomColor: 'rgba(243,236,224,0.28)' }} />
+                            <input required className="km-input-line" placeholder={t('invNamePlaceholder')} value={addItemForm.name} onChange={(e) => setAddItemForm({ ...addItemForm, name: e.target.value })} style={{ color: '#f7f1e6', borderBottomColor: 'rgba(243,236,224,0.28)' }} />
                             <select className="km-select-line" value={addItemForm.category} onChange={(e) => setAddItemForm({ ...addItemForm, category: e.target.value })} style={{ color: '#f7f1e6', borderBottomColor: 'rgba(243,236,224,0.28)' }}>
-                                <option value="Seeds" style={{ background: '#1b1510' }}>Seeds</option>
-                                <option value="Fertilizers" style={{ background: '#1b1510' }}>Fertilizers</option>
-                                <option value="Pesticides" style={{ background: '#1b1510' }}>Pesticides</option>
-                                <option value="Equipment" style={{ background: '#1b1510' }}>Equipment</option>
-                                <option value="Harvest" style={{ background: '#1b1510' }}>Harvest</option>
+                                <option value="Seeds" style={{ background: '#1b1510' }}>{t('invTabSeeds')}</option>
+                                <option value="Fertilizers" style={{ background: '#1b1510' }}>{t('invTabFert')}</option>
+                                <option value="Pesticides" style={{ background: '#1b1510' }}>{t('invTabPest')}</option>
+                                <option value="Equipment" style={{ background: '#1b1510' }}>{t('invTabEquip')}</option>
+                                <option value="Harvest" style={{ background: '#1b1510' }}>{t('invTabHarvest')}</option>
                             </select>
                             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-                                <input required type="number" min="0" step="any" className="km-input-line km-num" placeholder="Qty" value={addItemForm.quantity} onChange={(e) => setAddItemForm({ ...addItemForm, quantity: e.target.value })} style={{ color: '#f7f1e6', borderBottomColor: 'rgba(243,236,224,0.28)' }} />
-                                <input className="km-input-line" placeholder="Unit (kg, L)" value={addItemForm.unit} onChange={(e) => setAddItemForm({ ...addItemForm, unit: e.target.value })} style={{ color: '#f7f1e6', borderBottomColor: 'rgba(243,236,224,0.28)' }} />
+                                <input required type="number" min="0" step="any" className="km-input-line km-num" placeholder={t('invQtyPlaceholder')} value={addItemForm.quantity} onChange={(e) => setAddItemForm({ ...addItemForm, quantity: e.target.value })} style={{ color: '#f7f1e6', borderBottomColor: 'rgba(243,236,224,0.28)' }} />
+                                <input className="km-input-line" placeholder={t('invUnitPlaceholder')} value={addItemForm.unit} onChange={(e) => setAddItemForm({ ...addItemForm, unit: e.target.value })} style={{ color: '#f7f1e6', borderBottomColor: 'rgba(243,236,224,0.28)' }} />
                             </div>
-                            <input type="number" min="0" step="any" className="km-input-line km-num" placeholder="Cost per unit (₹)" value={addItemForm.cost_per_unit} onChange={(e) => setAddItemForm({ ...addItemForm, cost_per_unit: e.target.value })} style={{ color: '#f7f1e6', borderBottomColor: 'rgba(243,236,224,0.28)' }} />
+                            <input type="number" min="0" step="any" className="km-input-line km-num" placeholder={t('invCostPlaceholder')} value={addItemForm.cost_per_unit} onChange={(e) => setAddItemForm({ ...addItemForm, cost_per_unit: e.target.value })} style={{ color: '#f7f1e6', borderBottomColor: 'rgba(243,236,224,0.28)' }} />
                             <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
-                                <button type="submit" disabled={submitting} className="km-btn-brass">{submitting ? '...' : 'Save Item'}</button>
-                                <button type="button" className="km-btn-ghost-loam" onClick={() => setShowAddModal(false)}>Cancel</button>
+                                <button type="submit" disabled={submitting} className="km-btn-brass">{submitting ? '...' : t('invSaveItem')}</button>
+                                <button type="button" className="km-btn-ghost-loam" onClick={() => setShowAddModal(false)}>{t('cancel')}</button>
                             </div>
                         </motion.form>
                     </motion.div>
@@ -347,12 +348,12 @@ const Inventory = () => {
                             style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
                         >
                             <h3 style={{ margin: 0, color: '#f7f1e6', fontSize: '1.18rem', fontWeight: 800 }}>
-                                {adjustModal.mode === 'restock' ? 'Restock' : 'Use'} {adjustModal.item.name}
+                                {adjustModal.mode === 'restock' ? t('invRestock') : t('invUseStock')} · {adjustModal.item.name}
                             </h3>
                             <input required type="number" min="0.1" step="any" className="km-input-line km-num" value={adjustQty} onChange={(e) => setAdjustQty(e.target.value)} style={{ color: '#f7f1e6', borderBottomColor: 'rgba(243,236,224,0.28)' }} />
                             <div style={{ display: 'flex', gap: '8px' }}>
-                                <button type="submit" disabled={submitting} className="km-btn-brass">{submitting ? '...' : 'Confirm'}</button>
-                                <button type="button" className="km-btn-ghost-loam" onClick={() => setAdjustModal(null)}>Cancel</button>
+                                <button type="submit" disabled={submitting} className="km-btn-brass">{submitting ? '...' : t('confirm')}</button>
+                                <button type="button" className="km-btn-ghost-loam" onClick={() => setAdjustModal(null)}>{t('cancel')}</button>
                             </div>
                         </motion.form>
                     </motion.div>
@@ -372,7 +373,7 @@ const Inventory = () => {
                             style={{ maxHeight: '76vh', overflowY: 'auto' }}
                         >
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                                <h3 style={{ margin: 0, color: '#f7f1e6', fontSize: '1.18rem', fontWeight: 800 }}>Stock History</h3>
+                                <h3 style={{ margin: 0, color: '#f7f1e6', fontSize: '1.18rem', fontWeight: 800 }}>{t('invHistoryTitle')}</h3>
                                 <button type="button" onClick={() => setShowHistoryModal(false)} style={{ background: 'transparent', border: 'none', color: '#f3ece0', cursor: 'pointer' }}><X size={18} /></button>
                             </div>
                             {historyData.length > 0 ? historyData.map((h, i) => (
@@ -383,7 +384,7 @@ const Inventory = () => {
                                     </div>
                                 </div>
                             )) : (
-                                <p style={{ fontSize: '0.88rem', color: 'rgba(243,236,224,0.64)' }}>No history entries recorded yet.</p>
+                                <p style={{ fontSize: '0.88rem', color: 'rgba(243,236,224,0.64)' }}>{t('invNoHistory')}</p>
                             )}
                         </motion.div>
                     </motion.div>

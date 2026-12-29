@@ -121,7 +121,7 @@ const PriorityAlerts = () => {
                     </div>
                     {alerts.length > 0 && (
                         <button type="button" className="km-btn-secondary" onClick={handleMarkAllRead}>
-                            <CheckCheck size={16} /> Mark all read
+                            <CheckCheck size={16} /> {t('altMarkAllRead')}
                         </button>
                     )}
                 </div>
@@ -134,7 +134,7 @@ const PriorityAlerts = () => {
                 tabs={[
                     { id: 'all', label: t('viewAll') },
                     { id: 'weather', label: t('weatherFallback') },
-                    { id: 'pests', label: 'Pests' },
+                    { id: 'pests', label: t('altPests') },
                     { id: 'mandi', label: t('mandiRates') },
                 ]}
             />
@@ -205,7 +205,7 @@ const PriorityAlerts = () => {
                                         style={{ padding: '5px 11px', fontSize: '0.74rem' }}
                                         onClick={() => handleMarkRead(alert.id)}
                                     >
-                                        Read
+                                        {t('altRead')}
                                     </button>
                                 )}
                                 <button

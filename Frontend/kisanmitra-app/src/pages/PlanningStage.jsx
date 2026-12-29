@@ -5,6 +5,7 @@ import MapComponent from '../components/MapComponent';
 import BotanicalGlyph from '../components/krishi/BotanicalGlyph';
 import CycleTicks from '../components/krishi/CycleTicks';
 import ContourDivider from '../components/krishi/ContourDivider';
+import { useLanguage } from '../context/LanguageContext';
 import { apiFetch, getActiveFarmerId } from '../utils/apiClient';
 
 const SOIL_MAP = {
@@ -25,6 +26,7 @@ const toAcres = (area, unit) => {
 
 const PlanningStage = () => {
     const navigate = useNavigate();
+    const { t } = useLanguage();
     const farmerId = getActiveFarmerId();
     const [step, setStep] = useState(1);
     const [loading, setLoading] = useState(false);
@@ -78,17 +80,17 @@ const PlanningStage = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
                     <div>
                         <h1 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.3rem)', fontWeight: 800, margin: 0, lineHeight: 1.04 }}>
-                            {step === 1 ? 'Pre-Seeding Plan' : 'Recommended Crops'}
+                            {step === 1 ? t('plnTitle1') : t('plnTitle2')}
                         </h1>
                         <p style={{ margin: '6px 0 0 0', fontSize: '0.94rem', color: 'var(--km-ink-secondary)' }}>
                             {step === 1
-                                ? 'Enter your acreage, soil type, and season to rank your strongest crops.'
+                                ? t('plnSub1')
                                 : `${formData.area} ${formData.unit} · ${formData.soil} · ${formData.season}`}
                         </p>
                     </div>
                     {step === 2 && (
                         <button type="button" className="km-btn-secondary" onClick={() => setStep(1)}>
-                            <ArrowLeft size={15} /> Edit Details
+                            <ArrowLeft size={15} /> {t('plnEdit')}
                         </button>
                     )}
                 </div>
@@ -104,7 +106,7 @@ const PlanningStage = () => {
                     }}>
                         <div>
                             <label htmlFor="plan-area" style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--km-ink-secondary)', marginBottom: '4px' }}>
-                                Farm size
+                                {t('plnFarmSize')}
                             </label>
                             <div style={{ display: 'flex', gap: '10px', alignItems: 'baseline' }}>
                                 <input
@@ -122,16 +124,16 @@ const PlanningStage = () => {
                                     value={formData.unit}
                                     onChange={(e) => setFormData({ ...formData, unit: e.target.value })}
                                 >
-                                    <option value="acre">Acre</option>
-                                    <option value="bigha">Bigha</option>
-                                    <option value="hectare">Hectare</option>
+                                    <option value="acre">{t('plnAcre')}</option>
+                                    <option value="bigha">{t('plnBigha')}</option>
+                                    <option value="hectare">{t('plnHectare')}</option>
                                 </select>
                             </div>
                         </div>
 
                         <div>
                             <label htmlFor="plan-soil" style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--km-ink-secondary)', marginBottom: '4px' }}>
-                                Soil type
+                                {t('plnSoilType')}
                             </label>
                             <select
                                 id="plan-soil"
@@ -139,15 +141,15 @@ const PlanningStage = () => {
                                 value={formData.soil}
                                 onChange={(e) => setFormData({ ...formData, soil: e.target.value })}
                             >
-                                <option value="Black Soil">Black Soil (Kali Mitti)</option>
-                                <option value="Red Soil">Red Soil (Lal Mitti)</option>
-                                <option value="Alluvial Soil">Alluvial Soil (Jalodh Mitti)</option>
+                                <option value="Black Soil">{t('plnBlackSoil')}</option>
+                                <option value="Red Soil">{t('plnRedSoil')}</option>
+                                <option value="Alluvial Soil">{t('plnAlluvialSoil')}</option>
                             </select>
                         </div>
 
                         <div>
                             <label htmlFor="plan-season" style={{ display: 'block', fontSize: '0.78rem', fontWeight: 700, color: 'var(--km-ink-secondary)', marginBottom: '4px' }}>
-                                Season
+                                {t('plnSeason')}
                             </label>
                             <select
                                 id="plan-season"
@@ -155,15 +157,15 @@ const PlanningStage = () => {
                                 value={formData.season}
                                 onChange={(e) => setFormData({ ...formData, season: e.target.value })}
                             >
-                                <option value="Rabi">Rabi (Winter)</option>
-                                <option value="Kharif">Kharif (Monsoon)</option>
-                                <option value="Zaid">Zaid (Summer)</option>
+                                <option value="Rabi">{t('plnRabi')}</option>
+                                <option value="Kharif">{t('plnKharif')}</option>
+                                <option value="Zaid">{t('plnZaid')}</option>
                             </select>
                         </div>
 
                         <div>
                             <button type="submit" disabled={loading} className="km-btn-primary" style={{ width: '100%', padding: '12px 20px' }}>
-                                {loading ? 'Analyzing...' : <>Find Best Crops <ArrowRight size={16} /></>}
+                                {loading ? t('plnAnalyzing') : <>{t('plnFindBtn')} <ArrowRight size={16} /></>}
                             </button>
                         </div>
                     </form>
@@ -194,25 +196,25 @@ const PlanningStage = () => {
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '24px' }}>
                             <div>
                                 <div className="km-num" style={{ fontSize: '0.72rem', color: '#f5b726', fontWeight: 700 }}>01</div>
-                                <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: '4px' }}>Soil Compatibility</div>
-                                <p style={{ fontSize: '0.84rem', color: 'rgba(243,236,224,0.68)', margin: '4px 0 0 0' }}>Matches water retention and nutrients against candidate crops.</p>
+                                <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: '4px' }}>{t('plnP1Title')}</div>
+                                <p style={{ fontSize: '0.84rem', color: 'rgba(243,236,224,0.68)', margin: '4px 0 0 0' }}>{t('plnP1Body')}</p>
                             </div>
                             <div>
                                 <div className="km-num" style={{ fontSize: '0.72rem', color: '#f5b726', fontWeight: 700 }}>02</div>
-                                <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: '4px' }}>Weather Window</div>
-                                <p style={{ fontSize: '0.84rem', color: 'rgba(243,236,224,0.68)', margin: '4px 0 0 0' }}>Factors seasonal temperature and sowing window into rankings.</p>
+                                <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: '4px' }}>{t('plnP2Title')}</div>
+                                <p style={{ fontSize: '0.84rem', color: 'rgba(243,236,224,0.68)', margin: '4px 0 0 0' }}>{t('plnP2Body')}</p>
                             </div>
                             <div>
                                 <div className="km-num" style={{ fontSize: '0.72rem', color: '#f5b726', fontWeight: 700 }}>03</div>
-                                <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: '4px' }}>Profitability Rank</div>
-                                <p style={{ fontSize: '0.84rem', color: 'rgba(243,236,224,0.68)', margin: '4px 0 0 0' }}>Highlights strongest margin potential for your landholding size.</p>
+                                <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: '4px' }}>{t('plnP3Title')}</div>
+                                <p style={{ fontSize: '0.84rem', color: 'rgba(243,236,224,0.68)', margin: '4px 0 0 0' }}>{t('plnP3Body')}</p>
                             </div>
                         </div>
                     ) : (
                         <div>
                             <div className="km-section-head">
-                                <span>{planOutput?.header || 'Suitability Ranking'}</span>
-                                <span className="km-num" style={{ fontSize: '0.72rem', opacity: 0.65 }}>{cards.length} crops</span>
+                                <span>{planOutput?.header || t('plnRanking')}</span>
+                                <span className="km-num" style={{ fontSize: '0.72rem', opacity: 0.65 }}>{cards.length} {t('plnCropsCount')}</span>
                             </div>
                             <div style={{ borderTop: '1px solid rgba(243,236,224,0.18)' }}>
                                 {cards.map((card, idx) => {
@@ -234,12 +236,12 @@ const PlanningStage = () => {
                                                     <span style={{ fontSize: '1.14rem', fontWeight: 800 }}>{displayName}</span>
                                                     {idx === 0 && (
                                                         <span style={{ padding: '2px 8px', borderRadius: '999px', background: '#e59c0b', color: '#1b1510', fontSize: '0.68rem', fontWeight: 800 }}>
-                                                            Top Match
+                                                            {t('plnTopMatch')}
                                                         </span>
                                                     )}
                                                 </div>
                                                 <div style={{ fontSize: '0.8rem', color: 'rgba(243,236,224,0.68)', margin: '3px 0 9px 0' }}>
-                                                    {durationText} · {String(card.profit_level || 'High').toUpperCase()} profit
+                                                    {durationText} · {String(card.profit_level || 'High').toUpperCase()} {t('plnProfit')}
                                                     {card.reasons?.[0] ? ` · ${card.reasons[0]}` : ''}
                                                 </div>
                                                 <CycleTicks value={score} max={100} tone={idx === 0 ? 'brass' : 'ok'} dark ticks={20} />
@@ -252,7 +254,7 @@ const PlanningStage = () => {
                                                     style={{ padding: '6px 13px', fontSize: '0.76rem' }}
                                                     onClick={() => navigate(`/farm-management/farming?crop=${encodeURIComponent(card.crop_name)}`)}
                                                 >
-                                                    <Check size={13} /> Select
+                                                    <Check size={13} /> {t('plnSelect')}
                                                 </button>
                                             </div>
                                         </div>
