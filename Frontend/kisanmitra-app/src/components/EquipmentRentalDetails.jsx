@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Star, MapPin, Truck, Check, Mic, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Star, MapPin, Truck, Check, Mic, ShieldCheck, Tractor } from 'lucide-react';
 import MapComponent from './MapComponent';
 import ContourDivider from './krishi/ContourDivider';
 import { useLanguage } from '../context/LanguageContext';
@@ -65,7 +65,7 @@ const EquipmentRentalDetails = ({ equipment, onBack, onConfirm }) => {
                             style={{ width: '100%', height: '100%', maxHeight: '300px', objectFit: 'contain', padding: '18px' }}
                         />
                     ) : (
-                        <span style={{ fontSize: '4.5rem' }}>🚜</span>
+                        <Tractor size={64} color="var(--km-leaf-700)" strokeWidth={1.6} />
                     )}
                     <span className="km-badge km-badge-green" style={{ position: 'absolute', bottom: '14px', left: '14px' }}>
                         <Check size={13} strokeWidth={3} /> {t('eqVerified')}

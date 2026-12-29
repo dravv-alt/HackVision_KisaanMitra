@@ -74,7 +74,7 @@ const CustomToolbar = (toolbar) => {
             </div>
 
             <span className="rbc-btn-group">
-                <button type="button" onClick={goToCurrent} style={{ padding: '6px 12px', borderRadius: '8px', border: '1px solid var(--color-border)', backgroundColor: 'white', fontSize: '0.85rem' }}>
+                <button type="button" onClick={goToCurrent} className="km-btn-secondary" style={{ padding: '5px 12px', fontSize: '0.8rem' }}>
                     {t('calToday')}
                 </button>
                 {/* View toggles can go here if needed */}
@@ -135,13 +135,25 @@ const FarmingCalendar = ({ compact = false, style, onOpenCalendar }) => {
     };
 
     return (
-        <div className={`card ${compact ? 'calendar-compact' : ''}`} style={{ ...style, height: compact ? '400px' : '550px', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '16px' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <div style={{ padding: '8px', backgroundColor: 'rgba(33, 150, 243, 0.1)', borderRadius: '8px', color: '#2196F3' }}>
-                        <CalendarIcon size={24} />
+        <div
+            className={compact ? 'calendar-compact' : ''}
+            style={{
+                ...style,
+                height: compact ? '400px' : '560px',
+                display: 'flex',
+                flexDirection: 'column',
+                padding: compact ? '16px' : '20px',
+                borderRadius: '18px',
+                background: 'rgba(255, 248, 235, 0.04)',
+                border: '1px solid var(--km-border)',
+            }}
+        >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', marginBottom: '14px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <div style={{ width: '34px', height: '34px', borderRadius: '10px', background: 'rgba(229, 156, 11, 0.16)', color: 'var(--km-brass-700)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <CalendarIcon size={18} />
                     </div>
-                    <h3 style={{ fontSize: '1.25rem', fontWeight: 'bold', margin: 0 }}>
+                    <h3 style={{ fontSize: '1.18rem', fontWeight: 800, margin: 0 }}>
                         {compact ? t('calTodayTasks') : t('calFarmingTitle')}
                     </h3>
                 </div>
@@ -149,16 +161,8 @@ const FarmingCalendar = ({ compact = false, style, onOpenCalendar }) => {
                     <button
                         type="button"
                         onClick={handleOpenCalendar}
-                        style={{
-                            padding: '6px 12px',
-                            borderRadius: '8px',
-                            border: '1px solid var(--color-border)',
-                            backgroundColor: 'white',
-                            fontSize: '0.8rem',
-                            fontWeight: '600',
-                            cursor: 'pointer',
-                            color: 'var(--color-primary-green)'
-                        }}
+                        className="km-btn-secondary"
+                        style={{ padding: '6px 12px', fontSize: '0.78rem' }}
                     >
                         {t('calOpenFull')}
                     </button>

@@ -123,6 +123,7 @@
   html,
   body {
     min-height: 100%;
+    overflow-x: clip;
   }
 
   body {
@@ -1122,4 +1123,17 @@
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(27, 21, 16, 0.36);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .km-sway,
+  .km-sonar-ring::before,
+  .km-live-dot,
+  .km-skeleton,
+  .fade-in {
+    animation: none !important;
+  }
+  * {
+    scroll-behavior: auto !important;
+  }
 }
