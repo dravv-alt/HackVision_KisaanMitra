@@ -2,13 +2,13 @@ import React, { useState } from 'react';
 import { X, Check, IndianRupee, Calendar, Tag, FileText } from 'lucide-react';
 
 const COLORS = {
-    primary: "#8FA892",
-    primaryDark: "#758E78",
-    accentOchre: "#D9A54C",
-    textMain: "#423E37",
-    textSec: "#6B6358",
-    bgLight: "#FDFCF6",
-    cardBeige: "#F2EFE5",
+    primary: "#2D6A4F",
+    primaryDark: "#1B4332",
+    accentOchre: "#D97706",
+    textMain: "#18221C",
+    textSec: "#4E5D53",
+    bgLight: "#F6F3EC",
+    cardBeige: "#EFECE4",
 };
 
 const AddTransactionModal = ({ isOpen, onClose, onSave }) => {

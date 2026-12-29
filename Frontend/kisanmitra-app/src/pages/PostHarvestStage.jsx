@@ -1,11 +1,23 @@
 import React, { useState } from 'react';
-import { ArrowLeft, TrendingUp, Truck, MapPin, DollarSign, Clock, Leaf, Recycle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { TrendingUp, Truck, MapPin, DollarSign, Clock, Leaf, Recycle } from 'lucide-react';
+import {
+    ResponsiveContainer,
+    BarChart,
+    Bar,
+    XAxis,
+    YAxis,
+    Tooltip,
+    CartesianGrid,
+    ReferenceLine,
+    Cell,
+} from 'recharts';
 import { apiFetch } from '../utils/apiClient';
+import AnimatedTabs from '../components/ui/AnimatedTabs';
+import BorderBeam from '../components/ui/BorderBeam';
+import SpotlightCard from '../components/ui/SpotlightCard';
 import '../styles/global.css';
 
 const PostHarvestStage = () => {
-    const navigate = useNavigate();
     const [activeTab, setActiveTab] = useState('market'); // market | residuals
     const [analysisDone, setAnalysisDone] = useState(false);
     const [crop, setCrop] = useState('wheat');
@@ -52,52 +64,25 @@ const PostHarvestStage = () => {
     return (
         <div style={{ paddingBottom: '80px' }}>
             {/* Header */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '24px' }}>
-                <button
-                    onClick={() => navigate('/farm-management')}
-                    style={{ background: 'none', padding: '4px' }}
-                >
-                    <ArrowLeft size={24} color="var(--color-text-dark)" />
-                </button>
-                <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Post-Harvest</h2>
+            <div style={{ marginBottom: '22px' }}>
+                <h2 style={{ fontSize: '1.5rem', fontWeight: 800, margin: '0 0 2px 0' }}>Post-Harvest Planning</h2>
+                <p style={{ fontSize: '0.9rem', color: 'var(--km-ink-secondary)', margin: 0 }}>
+                    Compare mandis, factor in transport & storage, and explore stubble options.
+                </p>
             </div>
 
-            {/* Tabs */}
-            <div style={{
-                display: 'flex',
-                gap: '12px',
-                marginBottom: '24px',
-                borderBottom: '1px solid var(--color-border)',
-                paddingBottom: '12px'
-            }}>
-                <button
-                    onClick={() => setActiveTab('market')}
-                    style={{
-                        flex: 1,
-                        padding: '12px',
-                        borderRadius: '8px',
-                        backgroundColor: activeTab === 'market' ? 'var(--color-primary-green)' : 'transparent',
-                        color: activeTab === 'market' ? 'white' : 'var(--color-text-muted)',
-                        fontWeight: '600',
-                        textAlign: 'center'
-                    }}
-                >
-                    Market & Selling
-                </button>
-                <button
-                    onClick={() => setActiveTab('residuals')}
-                    style={{
-                        flex: 1,
-                        padding: '12px',
-                        borderRadius: '8px',
-                        backgroundColor: activeTab === 'residuals' ? 'var(--color-primary-green)' : 'transparent',
-                        color: activeTab === 'residuals' ? 'white' : 'var(--color-text-muted)',
-                        fontWeight: '600',
-                        textAlign: 'center'
-                    }}
-                >
-                    Stubbles (Parali)
-                </button>
+            {/* Animated Tabs */}
+            <div style={{ marginBottom: '24px' }}>
+                <AnimatedTabs
+                    layoutId="post-harvest-tabs"
+                    activeTab={activeTab}
+                    onChange={setActiveTab}
+                    fullWidth
+                    tabs={[
+                        { id: 'market', label: 'Market & Selling', icon: TrendingUp },
+                        { id: 'residuals', label: 'Stubbles (Parali)', icon: Recycle },
+                    ]}
+                />
             </div>
 
             {/* Market Section */}
@@ -170,34 +155,72 @@ const PostHarvestStage = () => {
                             )}
                         </div>
 
-                        <h4 style={{ marginBottom: '12px', color: 'var(--color-text-muted)' }}>Recommended Mandi & Profit Summary</h4>
+                        <h4 style={{ marginBottom: '12px', color: 'var(--km-ink-secondary)', fontWeight: 700 }}>Recommended Mandi & Profit Summary</h4>
 
-                        <div className="card" style={{ marginBottom: '16px', border: '2px solid var(--color-primary-green)' }}>
-                            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
-                                <div style={{ fontWeight: 'bold', fontSize: '1.1rem' }}>{planResult?.best_market_name || 'Best Mandi'}</div>
-                                <div style={{ padding: '4px 8px', backgroundColor: '#E8F5E9', color: '#1B5E20', borderRadius: '4px', fontSize: '0.8rem', fontWeight: 'bold' }}>BEST CHOICE</div>
+                        <BorderBeam radius={20} style={{ marginBottom: '20px' }}>
+                        <div style={{ padding: '22px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', gap: '8px' }}>
+                                <div style={{ fontWeight: 800, fontFamily: 'var(--font-display)', fontSize: '1.2rem' }}>{planResult?.best_market_name || 'Best Mandi'}</div>
+                                <span className="km-badge km-badge-green">BEST CHOICE</span>
                             </div>
 
-                            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', fontSize: '0.9rem', marginBottom: '12px' }}>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-text-muted)' }}>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', fontSize: '0.9rem', marginBottom: '12px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--km-ink-secondary)' }}>
                                     <TrendingUp size={16} /> Current ₹{planResult?.current_price}/kg → Peak ₹{planResult?.peak_price}/kg ({planResult?.price_trend})
                                 </div>
-                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-text-muted)' }}>
-                                    <Truck size={16} /> Transport ₹{planResult?.transport_cost} • Storage ₹{planResult?.storage_cost}
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--km-ink-secondary)' }}>
+                                    <Truck size={16} /> Transport ₹{Math.round(Number(planResult?.transport_cost || 0)).toLocaleString('en-IN')} • Storage ₹{Math.round(Number(planResult?.storage_cost || 0)).toLocaleString('en-IN')}
                                 </div>
                             </div>
 
-                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--color-border)', paddingTop: '12px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid var(--km-border)', paddingTop: '12px' }}>
                                 <div>
-                                    <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>Estimated Net Profit ({planResult?.profit_margin_percent?.toFixed?.(1) || 0}% margin)</div>
-                                    <div style={{ fontWeight: 'bold', fontSize: '1.2rem', color: 'var(--color-primary-green)' }}>₹{Math.round(planResult?.net_profit || 0).toLocaleString()}</div>
+                                    <div style={{ fontSize: '0.8rem', color: 'var(--km-ink-secondary)' }}>Estimated Net Profit ({planResult?.profit_margin_percent?.toFixed?.(1) || 0}% margin)</div>
+                                    <div style={{ fontWeight: 800, fontFamily: 'var(--font-display)', fontSize: '1.25rem', color: Number(planResult?.net_profit || 0) < 0 ? 'var(--km-terracotta-600)' : 'var(--km-neem-700)' }}>
+                                        {Number(planResult?.net_profit || 0) < 0 ? '-' : ''}₹{Math.abs(Math.round(Number(planResult?.net_profit || 0))).toLocaleString('en-IN')}
+                                    </div>
                                 </div>
                                 <div style={{ textAlign: 'right' }}>
-                                    <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)' }}>Market Rate</div>
-                                    <div style={{ fontWeight: 'bold' }}>₹{Math.round((planResult?.market_price || 0) * 100)} / qt</div>
+                                    <div style={{ fontSize: '0.8rem', color: 'var(--km-ink-secondary)' }}>Market Rate</div>
+                                    <div style={{ fontWeight: 700, fontFamily: 'var(--font-display)' }}>₹{Math.round((planResult?.market_price || 0) * 100).toLocaleString('en-IN')} / qt</div>
                                 </div>
                             </div>
                         </div>
+                        </BorderBeam>
+
+                        {Array.isArray(planResult?.alternative_markets) && planResult.alternative_markets.length > 0 && (() => {
+                            const chartData = [
+                                {
+                                    name: (planResult?.best_market_name || 'Best').replace(/ Mandi$/i, ''),
+                                    net: Math.round(Number(planResult?.net_profit || 0)),
+                                },
+                                ...planResult.alternative_markets.map((m, idx) => ({
+                                    name: (m.market_name || m.name || `Mandi ${idx + 1}`).replace(/ Mandi$/i, ''),
+                                    net: Math.round(Number(m.net_profit || 0)),
+                                })),
+                            ];
+                            return (
+                                <SpotlightCard padding="22px" style={{ marginBottom: '20px' }}>
+                                    <h4 style={{ fontSize: '1.02rem', fontWeight: 800, margin: '0 0 12px 0' }}>Mandi Net Return Comparison</h4>
+                                    <div style={{ width: '100%', height: '220px' }}>
+                                        <ResponsiveContainer width="100%" height="100%">
+                                            <BarChart data={chartData}>
+                                                <CartesianGrid strokeDasharray="3 3" stroke="#E5E0D5" vertical={false} />
+                                                <XAxis dataKey="name" tick={{ fill: '#4E5D53', fontSize: 12, fontWeight: 600 }} axisLine={false} tickLine={false} />
+                                                <YAxis tickFormatter={(v) => `₹${Math.round(v / 1000)}k`} tick={{ fill: '#75847A', fontSize: 11 }} axisLine={false} tickLine={false} />
+                                                <ReferenceLine y={0} stroke="#D4CEC0" />
+                                                <Tooltip formatter={(val) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Net Return']} contentStyle={{ borderRadius: '12px', border: '1px solid #E5E0D5' }} />
+                                                <Bar dataKey="net" radius={[8, 8, 0, 0]} barSize={44}>
+                                                    {chartData.map((entry) => (
+                                                        <Cell key={entry.name} fill={entry.net >= 0 ? '#2D6A4F' : '#C2410C'} />
+                                                    ))}
+                                                </Bar>
+                                            </BarChart>
+                                        </ResponsiveContainer>
+                                    </div>
+                                </SpotlightCard>
+                            );
+                        })()}
 
                         {Array.isArray(planResult?.alternative_markets) && planResult.alternative_markets.length > 0 && (
                             <>
@@ -210,7 +233,9 @@ const PostHarvestStage = () => {
                                         </div>
                                         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: 'var(--color-text-muted)' }}>
                                             <span>Price: ₹{m.price_per_kg ?? m.price ?? '-'}/kg</span>
-                                            <span>Net: ₹{Math.round(m.net_profit || 0).toLocaleString()}</span>
+                                            <span style={{ fontWeight: 700, color: Number(m.net_profit || 0) < 0 ? 'var(--km-terracotta-600)' : 'var(--km-neem-700)' }}>
+                                                Net: {Number(m.net_profit || 0) < 0 ? '-' : ''}₹{Math.abs(Math.round(Number(m.net_profit || 0))).toLocaleString('en-IN')}
+                                            </span>
                                         </div>
                                     </div>
                                 ))}
