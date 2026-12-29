@@ -1,37 +1,83 @@
-/* Global Design Tokens & Reset */
+/* ==========================================================================
+   KisanMitra Design System — "Neem, Kora & Marigold"
+   Modern, high-contrast, empowering & rooted in Indian agriculture.
+   ========================================================================== */
+
 :root {
-  /* Color Palette - STRICTLY followed */
-  --color-primary-green: #4CAF50;    /* Light Soft Green - Trust & Growth */
-  --color-primary-hover: #43A047;
-  --color-accent-yellow: #FFEB3B;    /* Highlights/Alerts - Attention */
-  --color-bg-beige: #F5F5DC;         /* Calm Background - Paper/Earth feel */
-  --color-card-brown: #FFF8E1;       /* Light Brownish Yellow - Card backgrounds */
-  --color-accent-ochre: #D9A54C;     /* Mustard/Ochre from designs */
-  
-  --color-text-dark: #2E3B2E;        /* Soft Black/Dark Green - Readable */
-  --color-text-muted: #5C6B5C;       /* Secondary text */
-  --color-border: #E0E0E0;
-  
-  --color-alert-red: #E53935;
-  --color-alert-orange: #FB8C00;
-  
+  /* Core Brand Tokens */
+  --km-neem-900: #132A20;
+  --km-neem-800: #1B4332;
+  --km-neem-700: #2D6A4F;
+  --km-neem-600: #40916C;
+  --km-neem-100: #E8F3EC;
+  --km-neem-50: #F2F8F4;
+
+  --km-marigold-700: #B45309;
+  --km-marigold-600: #D97706;
+  --km-marigold-500: #E89611;
+  --km-marigold-100: #FEF3C7;
+  --km-marigold-50: #FFFBEB;
+
+  --km-terracotta-700: #9A3412;
+  --km-terracotta-600: #C2410C;
+  --km-terracotta-100: #FFEDD5;
+  --km-terracotta-50: #FFF5F0;
+
+  --km-sky-700: #0369A1;
+  --km-sky-100: #E0F2FE;
+
+  /* Surfaces (Kora cotton canvas + crisp white cards) */
+  --km-canvas: #F6F3EC;
+  --km-surface: #FFFFFF;
+  --km-surface-muted: #EFECE4;
+  --km-surface-tint: #FAF8F4;
+  --km-border: #E5E0D5;
+  --km-border-strong: #D4CEC0;
+
+  /* Typography Ink (High contrast for outdoor legibility) */
+  --km-ink: #18221C;
+  --km-ink-secondary: #4E5D53;
+  --km-ink-muted: #75847A;
+
+  /* Legacy Alias Tokens (keeps every existing inline reference harmonized) */
+  --color-primary-green: var(--km-neem-700);
+  --color-primary-hover: var(--km-neem-800);
+  --color-accent-yellow: var(--km-marigold-100);
+  --color-bg-beige: var(--km-canvas);
+  --color-card-brown: var(--km-surface);
+  --color-accent-ochre: var(--km-marigold-600);
+  --color-text-dark: var(--km-ink);
+  --color-text-muted: var(--km-ink-secondary);
+  --color-border: var(--km-border);
+  --color-alert-red: var(--km-terracotta-600);
+  --color-alert-orange: var(--km-marigold-600);
+
   /* Spacing */
   --spacing-xs: 4px;
   --spacing-sm: 8px;
   --spacing-md: 16px;
   --spacing-lg: 24px;
   --spacing-xl: 32px;
-  
+
   /* Layout */
-  --sidebar-width: 280px;
-  --header-height: 60px;
-  --radius-card: 16px;
-  --radius-btn: 8px;
-  
-  /* Typography */
-  --font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  --shadow-soft: 0 2px 8px rgba(0, 0, 0, 0.05);
-  --shadow-hover: 0 4px 12px rgba(0, 0, 0, 0.1);
+  --sidebar-width: 264px;
+  --header-height: 68px;
+  --radius-sm: 8px;
+  --radius-btn: 10px;
+  --radius-md: 12px;
+  --radius-card: 18px;
+  --radius-xl: 24px;
+  --radius-pill: 9999px;
+
+  /* Fonts */
+  --font-display: 'Plus Jakarta Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+  --font-family: 'Noto Sans', 'Noto Sans Devanagari', system-ui, -apple-system, sans-serif;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(24, 34, 28, 0.04);
+  --shadow-soft: 0 2px 6px rgba(24, 34, 28, 0.04), 0 8px 24px rgba(27, 67, 50, 0.05);
+  --shadow-hover: 0 8px 28px rgba(27, 67, 50, 0.1);
+  --shadow-focus: 0 0 0 3px rgba(45, 106, 79, 0.22);
 }
 
 * {
@@ -40,19 +86,39 @@
   padding: 0;
 }
 
+html, body {
+  min-height: 100%;
+}
+
 body {
   font-family: var(--font-family);
-  background-color: var(--color-bg-beige);
-  color: var(--color-text-dark);
-  line-height: 1.5;
+  background-color: var(--km-canvas);
+  color: var(--km-ink);
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  color: var(--km-ink);
+  letter-spacing: -0.02em;
 }
 
 button {
   cursor: pointer;
   border: none;
   font-family: inherit;
-  transition: all 0.2s ease;
+  transition: transform 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: none;
+  box-shadow: var(--shadow-focus);
 }
 
 a {
@@ -60,18 +126,227 @@ a {
   color: inherit;
 }
 
-/* Utility to ensure main content takes available space */
 #root {
-  height: 100vh;
+  min-height: 100vh;
   display: flex;
   flex-direction: column;
 }
 
-/* Card Class Utility */
+/* Base Card */
 .card {
-  background-color: var(--color-card-brown);
+  background-color: var(--km-surface);
   border-radius: var(--radius-card);
-  padding: var(--spacing-md);
+  padding: 20px;
   box-shadow: var(--shadow-soft);
-  border: 1px solid rgba(0,0,0,0.02);
+  border: 1px solid var(--km-border);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.hover-scale {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.hover-scale:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-hover);
+  border-color: var(--km-border-strong);
+}
+
+.hover-border-primary:hover {
+  border-color: rgba(45, 106, 79, 0.35) !important;
+  background-color: var(--km-neem-50) !important;
+}
+
+/* Entrance Animation */
+@keyframes kmFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.fade-in {
+  animation: kmFadeIn 0.28s ease-out both;
+}
+
+/* Reusable Buttons */
+.km-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(135deg, var(--km-neem-700) 0%, var(--km-neem-800) 100%);
+  color: #FFFFFF;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.92rem;
+  padding: 10px 18px;
+  border-radius: var(--radius-btn);
+  box-shadow: 0 2px 8px rgba(27, 67, 50, 0.22);
+}
+
+.km-btn-primary:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(27, 67, 50, 0.3);
+}
+
+.km-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background-color: var(--km-surface);
+  color: var(--km-ink);
+  border: 1px solid var(--km-border-strong);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.92rem;
+  padding: 10px 18px;
+  border-radius: var(--radius-btn);
+}
+
+.km-btn-secondary:hover {
+  background-color: var(--km-surface-tint);
+  border-color: var(--km-neem-700);
+  color: var(--km-neem-800);
+}
+
+.km-btn-accent {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(135deg, var(--km-marigold-500) 0%, var(--km-marigold-700) 100%);
+  color: #FFFFFF;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.92rem;
+  padding: 10px 18px;
+  border-radius: var(--radius-btn);
+  box-shadow: 0 2px 8px rgba(180, 83, 9, 0.25);
+}
+
+/* Badges / Chips */
+.km-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+}
+
+.km-badge-green {
+  background-color: var(--km-neem-100);
+  color: var(--km-neem-800);
+}
+
+.km-badge-marigold {
+  background-color: var(--km-marigold-100);
+  color: var(--km-marigold-700);
+}
+
+.km-badge-clay {
+  background-color: var(--km-terracotta-100);
+  color: var(--km-terracotta-700);
+}
+
+.km-badge-neutral {
+  background-color: var(--km-surface-muted);
+  color: var(--km-ink-secondary);
+}
+
+/* Form Controls */
+select,
+input[type="text"],
+input[type="number"],
+input[type="search"],
+input[type="date"],
+textarea {
+  font-family: var(--font-family);
+}
+
+/* Native select chevron breathing room across all pages */
+select {
+  padding-right: 34px;
+}
+
+/* Hero Banner (Deep Neem with subtle woven lattice texture) */
+.km-hero-banner {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  padding: 28px 32px;
+  color: #FFFFFF;
+  background:
+    radial-gradient(circle at 88% 18%, rgba(232, 150, 17, 0.28) 0%, transparent 45%),
+    radial-gradient(circle at 12% 110%, rgba(64, 145, 108, 0.35) 0%, transparent 50%),
+    linear-gradient(135deg, #132A20 0%, #1B4332 55%, #245740 100%);
+  box-shadow: 0 12px 32px rgba(19, 42, 32, 0.2);
+}
+
+.km-hero-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 20px 20px;
+  pointer-events: none;
+}
+
+.km-hero-banner > * {
+  position: relative;
+  z-index: 1;
+}
+
+.km-hero-banner h2,
+.km-hero-banner h3 {
+  color: #FFFFFF;
+}
+
+/* Quick Action Pill on Hero */
+.km-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #FFFFFF;
+  background-color: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(8px);
+}
+
+.km-hero-pill:hover {
+  background-color: rgba(255, 255, 255, 0.24);
+  transform: translateY(-1px);
+}
+
+/* Subtle Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CFC8B8;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B5AD9B;
 }
