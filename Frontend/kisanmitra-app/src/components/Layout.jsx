@@ -64,7 +64,7 @@ const Layout = () => {
         }
     };
 
-    const isFullBleed = location.pathname === '/dashboard' || location.pathname === '/farm-management' || location.pathname === '/active-crops';
+    const isFullBleed = ['/dashboard', '/farm-management', '/active-crops', '/finance', '/schemes', '/inventory'].includes(location.pathname);
     const isDashboard = location.pathname === '/dashboard';
     const pageTitle = getPageTitle(location.pathname);
 

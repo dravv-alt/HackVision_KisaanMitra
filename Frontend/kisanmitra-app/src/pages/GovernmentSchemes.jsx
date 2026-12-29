@@ -1,352 +1,198 @@
 import React, { useState, useEffect } from 'react';
-import {
-    ShieldCheck, Landmark, Handshake, Sprout, Sparkles,
-    IndianRupee, Info, Eye, Umbrella, CheckCircle,
-    ArrowRight, CreditCard, FileSignature, Mountain, Ban,
-    Search, Filter, ExternalLink, Loader2
-} from 'lucide-react';
+import { ExternalLink, ArrowUpRight, Search } from 'lucide-react';
 import { toast } from 'sonner';
-import BorderBeam from '../components/ui/BorderBeam';
+import ContourDivider from '../components/krishi/ContourDivider';
 import AnimatedTabs from '../components/ui/AnimatedTabs';
-import '../styles/global.css';
+
+const FILTER_TABS = [
+    { id: 'All Schemes', label: 'All' },
+    { id: 'Crop Based', label: 'Crop' },
+    { id: 'Location Based', label: 'State / District' },
+    { id: 'Subsidy', label: 'Subsidy' },
+    { id: 'Insurance', label: 'Insurance' },
+    { id: 'Equipment', label: 'Equipment' },
+];
 
 const GovernmentSchemes = () => {
-    // --- Unified KisanMitra Design Tokens ("Neem, Kora & Marigold") ---
-    const colors = {
-        primary: '#2F6F3E',
-        primaryDark: '#251C14',
-        accentOchre: '#E59C0B',
-        backgroundLight: '#E9E0CE',
-        cardBeige: '#DFD3BD',
-        textMain: '#1B1510',
-        textSecondary: '#4B4036',
-    };
-
-    const filterTabs = [
-        { id: "All Schemes", label: "All Schemes", icon: Landmark },
-        { id: "Crop Based", label: "Crop Based", icon: Sprout },
-        { id: "Location Based", label: "Location Based", icon: Mountain },
-        { id: "Subsidy", label: "Subsidy", icon: IndianRupee },
-        { id: "Insurance", label: "Insurance", icon: ShieldCheck },
-        { id: "Equipment", label: "Equipment", icon: Handshake },
-    ];
-
-    const [activeFilter, setActiveFilter] = useState("All Schemes");
+    const [activeFilter, setActiveFilter] = useState('All Schemes');
+    const [query, setQuery] = useState('');
     const [schemes, setSchemes] = useState([]);
     const [loading, setLoading] = useState(true);
     const [stats, setStats] = useState({ total: 0, new: 0 });
 
     useEffect(() => {
-        fetchSchemes();
+        (async () => {
+            try {
+                setLoading(true);
+                const res = await fetch('/api/v1/schemes');
+                if (!res.ok) throw new Error('Failed to fetch schemes');
+                const data = await res.json();
+                setSchemes(data.schemeCards || []);
+                setStats({ total: data.totalSchemes || 0, new: data.newSchemesCount || 0 });
+            } catch (error) {
+                console.error('Error loading schemes:', error);
+            } finally {
+                setLoading(false);
+            }
+        })();
     }, []);
 
-    const fetchSchemes = async () => {
-        try {
-            setLoading(true);
-            // Fetching all schemes initially
-            const res = await fetch('/api/v1/schemes');
-            if (!res.ok) throw new Error("Failed to fetch schemes");
-            const data = await res.json();
+    const filteredList = schemes.filter((s) => {
+        const cat = (s.categoryDisplay || '').toLowerCase();
+        const scope = (s.scope || '').toLowerCase();
+        const desc = (s.description || '').toLowerCase();
+        const name = (s.schemeName || '').toLowerCase();
+        const q = query.trim().toLowerCase();
+        const matchesQuery = !q || name.includes(q) || desc.includes(q) || cat.includes(q);
+        if (!matchesQuery) return false;
+        if (activeFilter === 'All Schemes') return true;
+        if (activeFilter.includes('Crop')) return cat.includes('crop') || name.includes('crop') || desc.includes('crop');
+        if (activeFilter.includes('Location')) return scope.includes('state') || scope.includes('district');
+        if (activeFilter.includes('Subsidy')) return cat.includes('subsidy') || desc.includes('subsidy');
+        if (activeFilter.includes('Insurance')) return cat.includes('insurance') || desc.includes('insurance') || name.includes('bima');
+        if (activeFilter.includes('Equipment')) return cat.includes('equipment') || cat.includes('machin') || desc.includes('equipment') || desc.includes('tractor');
+        return true;
+    });
 
-            setSchemes(data.schemeCards || []);
-            setStats({
-                total: data.totalSchemes || 0,
-                new: data.newSchemesCount || 0
-            });
-        } catch (error) {
-            console.error("Error loading schemes:", error);
-            // Fallback to empty or error state
-        } finally {
-            setLoading(false);
+    const featured = schemes.find((s) => s.categoryDisplay?.includes('Subsidy') || s.schemeName?.includes('PM-Kisan')) || schemes[0];
+
+    const openLink = (link) => {
+        if (link) {
+            window.open(link, '_blank', 'noopener,noreferrer');
+        } else {
+            toast.info('Official portal link not available yet.');
         }
     };
 
-    // --- Filtering Logic (Frontend Side for Demo Smoothness) ---
-    const getFilteredSchemes = () => {
-        if (activeFilter === "All Schemes") return schemes;
-
-        const lowerFilter = activeFilter.toLowerCase();
-        return schemes.filter(s => {
-            const cat = (s.categoryDisplay || "").toLowerCase();
-            const scope = (s.scope || "").toLowerCase();
-            const desc = (s.description || "").toLowerCase();
-            const name = (s.schemeName || "").toLowerCase();
-
-            if (activeFilter.includes("Crop") && (cat.includes("crop") || name.includes("crop") || desc.includes("crop"))) return true;
-            if (activeFilter.includes("Location") && (scope.includes("state") || scope.includes("district"))) return true;
-            if (activeFilter.includes("Subsidy") && (cat.includes("subsidy") || desc.includes("subsidy"))) return true;
-            if (activeFilter.includes("Insurance") && (cat.includes("insurance") || desc.includes("insurance") || name.includes("bima"))) return true;
-            if (activeFilter.includes("Equipment") && (cat.includes("equipment") || cat.includes("machin") || desc.includes("equipment") || desc.includes("tractor") || desc.includes("machine"))) return true;
-
-            // Fallback loose match
-            return cat.includes(lowerFilter.split(' ')[1]?.toLowerCase() || "xyz");
-        });
-    };
-
-    const filteredList = getFilteredSchemes();
-    const recommendedScheme = schemes.find(s => s.categoryDisplay?.includes("Subsidy") || s.schemeName.includes("PM-Kisan")) || schemes[0];
-
     return (
-        <div className="fade-in" style={{ paddingBottom: '80px', maxWidth: '1200px', margin: '0 auto' }}>
-
-            {/* Hero & Filter */}
-            <div style={{
-                position: 'relative',
-                backgroundColor: colors.cardBeige,
-                borderRadius: '24px',
-                padding: '40px',
-                marginBottom: '28px',
-                overflow: 'hidden',
-                border: '1px solid var(--km-border)'
-            }}>
-                <div style={{ position: 'relative', zIndex: 10, maxWidth: '600px' }}>
-                    <div style={{
-                        display: 'inline-flex', alignItems: 'center', gap: '8px',
-                        padding: '4px 12px', borderRadius: '20px',
-                        backgroundColor: 'rgba(143, 168, 146, 0.1)',
-                        color: colors.primaryDark,
-                        marginBottom: '16px',
-                        border: '1px solid rgba(143, 168, 146, 0.2)',
-                        fontSize: '0.8rem', fontWeight: 'bold', textTransform: 'uppercase', letterSpacing: '0.5px'
-                    }}>
-                        <ShieldCheck size={16} /> Government Verified
+        <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
+            {/* Open Sky Header + Filter */}
+            <div className="km-page-pad" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '16px' }}>
+                    <div>
+                        <h1 style={{ fontSize: 'clamp(1.75rem, 3vw, 2.3rem)', fontWeight: 800, margin: 0, lineHeight: 1.04 }}>
+                            Schemes & Subsidies
+                        </h1>
+                        <p style={{ margin: '6px 0 0 0', fontSize: '0.94rem', color: 'var(--km-ink-secondary)', maxWidth: '520px' }}>
+                            Central and state farmer programs matched to your acreage and crop mix.
+                            {stats.new > 0 && <strong style={{ color: 'var(--km-brass-700)' }}> {stats.new} newly added.</strong>}
+                        </p>
                     </div>
-                    <h2 style={{
-                        fontSize: '3rem', fontWeight: '900',
-                        color: colors.textMain, marginBottom: '16px', lineHeight: 1.1
-                    }}>
-                        Find schemes made for <span style={{ color: colors.primaryDark }}>your farm</span>
-                    </h2>
-                    <p style={{ fontSize: '1.1rem', color: colors.textSecondary, marginBottom: '32px', lineHeight: 1.6 }}>
-                        Unlock financial support, subsidies, and insurance plans tailored to your land size, crops, and location.
-                        {stats.new > 0 && <span style={{ display: 'block', marginTop: '8px', color: colors.accentOchre, fontWeight: 'bold' }}>✨ {stats.new} new schemes added recently!</span>}
-                    </p>
-                    <button onClick={() => document.getElementById('scheme-list').scrollIntoView({ behavior: 'smooth' })} style={{
-                        display: 'flex', alignItems: 'center', gap: '8px',
-                        padding: '14px 28px', backgroundColor: colors.primary,
-                        color: 'white', borderRadius: '12px',
-                        fontSize: '1rem', fontWeight: 'bold', border: 'none',
-                        boxShadow: '0 4px 14px rgba(143, 168, 146, 0.3)',
-                        cursor: 'pointer'
-                    }}>
-                        Check Eligibility <ArrowRight size={20} />
-                    </button>
+                    <div style={{ position: 'relative', width: '240px', maxWidth: '100%' }}>
+                        <Search size={15} style={{ position: 'absolute', left: '2px', top: '10px', color: 'var(--km-ink-muted)' }} />
+                        <input
+                            type="text"
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            placeholder="Search schemes..."
+                            className="km-input-line"
+                            style={{ paddingLeft: '24px' }}
+                        />
+                    </div>
                 </div>
 
-                {/* Decorative Background Icons (Abstracted) */}
-                <div style={{ position: 'absolute', right: '-40px', bottom: '-40px', opacity: 0.1, pointerEvents: 'none' }}>
-                    <Landmark size={300} color={colors.primaryDark} />
-                </div>
-            </div>
+                {/* Featured Top-Match Band (open ruled surface, no BorderBeam box!) */}
+                {!loading && featured && activeFilter === 'All Schemes' && !query && (
+                    <div style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'minmax(0, 1fr) auto',
+                        gap: '20px',
+                        alignItems: 'center',
+                        padding: '18px 0',
+                        borderTop: '1px solid rgba(27,21,16,0.2)',
+                        borderBottom: '1px solid rgba(27,21,16,0.14)',
+                    }}>
+                        <div>
+                            <div style={{ fontSize: '0.76rem', fontWeight: 700, color: 'var(--km-brass-700)', marginBottom: '4px' }}>
+                                Recommended match
+                            </div>
+                            <h2 style={{ fontSize: '1.35rem', fontWeight: 800, margin: '0 0 4px 0' }}>{featured.schemeName}</h2>
+                            <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--km-ink-secondary)', maxWidth: '640px' }}>{featured.description}</p>
+                            {featured.benefits && (
+                                <div style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--km-leaf-800)', marginTop: '6px' }}>
+                                    {featured.benefits}
+                                </div>
+                            )}
+                        </div>
+                        <button type="button" className="km-btn-primary" onClick={() => openLink(featured.officialLink)}>
+                            Apply <ExternalLink size={15} />
+                        </button>
+                    </div>
+                )}
 
-            {/* Animated Filter Tabs */}
-            <div style={{ marginBottom: '32px' }}>
                 <AnimatedTabs
                     layoutId="schemes-filter-tabs"
                     activeTab={activeFilter}
                     onChange={setActiveFilter}
-                    tabs={filterTabs}
+                    tabs={FILTER_TABS}
                 />
             </div>
 
-            {loading ? (
-                <div style={{ display: 'flex', justifyContent: 'center', padding: '40px' }}>
-                    <Loader2 className="spin" size={40} color={colors.primary} />
-                </div>
-            ) : (
-                <>
-                    {/* Recommended Section (Dynamic) */}
-                    {recommendedScheme && activeFilter === "All Schemes" && (
-                        <div style={{ marginBottom: '48px' }}>
-                            <h3 style={{ fontSize: '1.25rem', fontWeight: 'bold', color: colors.textMain, marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <Sparkles size={24} color={colors.accentOchre} fill={colors.accentOchre} /> Recommended for You
-                            </h3>
+            <ContourDivider />
 
-                            <BorderBeam radius={24} colorFrom="#2F6F3E" colorTo="#E59C0B">
-                            <div style={{
-                                backgroundColor: 'white', borderRadius: '22px', padding: '28px',
-                                position: 'relative', overflow: 'hidden'
-                            }}>
-                                <div style={{ display: 'flex', flexDirection: 'row', gap: '24px', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
-                                    <div style={{ display: 'flex', gap: '20px', flex: 1, minWidth: '300px' }}>
-                                        <div style={{
-                                            width: '64px', height: '64px', borderRadius: '16px',
-                                            backgroundColor: 'rgba(217, 165, 76, 0.1)',
-                                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                                            color: colors.accentOchre, flexShrink: 0
-                                        }}>
-                                            <IndianRupee size={32} />
+            {/* Lower Black-Loam Ruled Directory */}
+            <section className="km-loam-plate">
+                <div className="km-loam-inner">
+                    <div className="km-section-head">
+                        <span>Eligible Directory</span>
+                        <span className="km-num" style={{ fontSize: '0.74rem', opacity: 0.65 }}>
+                            {filteredList.length} / {stats.total || schemes.length}
+                        </span>
+                    </div>
+
+                    {loading ? (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', paddingTop: '12px' }}>
+                            <div className="km-skeleton" style={{ width: '75%' }} />
+                            <div className="km-skeleton" style={{ width: '58%' }} />
+                            <div className="km-skeleton" style={{ width: '82%' }} />
+                        </div>
+                    ) : filteredList.length === 0 ? (
+                        <div style={{ padding: '26px 0', color: 'rgba(243,236,224,0.65)' }}>No schemes match this filter.</div>
+                    ) : (
+                        <div style={{ borderTop: '1px solid rgba(243,236,224,0.18)' }}>
+                            {filteredList.map((scheme, idx) => (
+                                <button
+                                    key={scheme.schemeId || idx}
+                                    type="button"
+                                    onClick={() => openLink(scheme.officialLink)}
+                                    style={{
+                                        width: '100%',
+                                        background: 'transparent',
+                                        border: 'none',
+                                        borderBottom: '1px dashed rgba(243,236,224,0.16)',
+                                        padding: '18px 4px',
+                                        color: '#f3ece0',
+                                        textAlign: 'left',
+                                        cursor: 'pointer',
+                                        display: 'grid',
+                                        gridTemplateColumns: '40px minmax(0, 1fr) auto',
+                                        gap: '14px',
+                                        alignItems: 'center',
+                                    }}
+                                >
+                                    <span className="km-num" style={{ fontSize: '0.72rem', color: '#f5b726', fontWeight: 700 }}>
+                                        {String(idx + 1).padStart(2, '0')}
+                                    </span>
+                                    <div style={{ minWidth: 0 }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                                            <span style={{ fontSize: '1.06rem', fontWeight: 700 }}>{scheme.schemeName}</span>
+                                            <span style={{ fontSize: '0.68rem', fontWeight: 700, padding: '2px 8px', borderRadius: '999px', background: 'rgba(243,236,224,0.1)', color: 'rgba(243,236,224,0.78)' }}>
+                                                {scheme.categoryDisplay || scheme.scope || 'Scheme'}
+                                            </span>
                                         </div>
-                                        <div>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '8px' }}>
-                                                <h4 style={{ fontSize: '1.5rem', fontWeight: '900', color: colors.textMain, margin: 0 }}>{recommendedScheme.schemeName}</h4>
-                                                <span style={{ fontSize: '0.75rem', fontWeight: 'bold', backgroundColor: colors.accentOchre, color: 'white', padding: '2px 8px', borderRadius: '4px' }}>Top Match</span>
-                                            </div>
-                                            <p style={{ fontSize: '1.1rem', color: colors.textSecondary, marginBottom: '12px', lineHeight: 1.5 }}>
-                                                {recommendedScheme.description}
-                                            </p>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.9rem', color: colors.textSecondary, backgroundColor: colors.cardBeige, padding: '6px 12px', borderRadius: '8px', width: 'fit-content' }}>
-                                                <Info size={16} /> <span>{recommendedScheme.benefits}</span>
-                                            </div>
-                                        </div>
+                                        <p style={{ margin: '4px 0 0 0', fontSize: '0.84rem', color: 'rgba(243,236,224,0.7)', lineHeight: 1.48 }}>
+                                            {scheme.description}
+                                        </p>
                                     </div>
-                                    <button
-                                        onClick={() => recommendedScheme.officialLink && window.open(recommendedScheme.officialLink, '_blank')}
-                                        style={{
-                                            whiteSpace: 'nowrap',
-                                            padding: '14px 28px', backgroundColor: colors.accentOchre,
-                                            color: 'white', borderRadius: '12px',
-                                            fontSize: '1rem', fontWeight: 'bold', border: 'none',
-                                            display: 'flex', alignItems: 'center', gap: '8px',
-                                            cursor: 'pointer', boxShadow: '0 4px 12px rgba(217, 165, 76, 0.2)'
-                                        }}>
-                                        Apply Now <ExternalLink size={20} />
-                                    </button>
-                                </div>
-                            </div>
-                            </BorderBeam>
+                                    <ArrowUpRight size={17} color="#f5b726" />
+                                </button>
+                            ))}
                         </div>
                     )}
-
-                    {/* Available Grid */}
-                    <div id="scheme-list">
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
-                            <h3 style={{ fontSize: '1.25rem', fontWeight: 'bold', color: colors.textMain }}>Available Schemes</h3>
-                            <span style={{ fontSize: '0.9rem', color: colors.textSecondary, fontWeight: '500' }}>Showing {filteredList.length} results</span>
-                        </div>
-
-                        {filteredList.length === 0 ? (
-                            <div style={{ textAlign: 'center', padding: '40px', color: colors.textSecondary }}>
-                                No schemes found for this category.
-                            </div>
-                        ) : (
-                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
-                                {filteredList.map((scheme) => (
-                                    <SchemeCard
-                                        key={scheme.schemeId}
-                                        title={scheme.schemeName}
-                                        desc={scheme.description}
-                                        benefits={scheme.benefits}
-                                        // Dynamic Icon Logic based on category/name
-                                        icon={getIconForScheme(scheme)}
-                                        iconColor={getColorForScheme(scheme).color}
-                                        iconBg={getColorForScheme(scheme).bg}
-                                        tag={scheme.isNew ? "New Arrival" : (scheme.scope || "Eligible")}
-                                        tagIcon={scheme.isNew ? Sparkles : CheckCircle}
-                                        tagColor={scheme.isNew ? "red" : "green"}
-                                        footerLabel={scheme.categoryDisplay}
-                                        footerAction="View Official Site"
-                                        link={scheme.officialLink}
-                                        borderHoverColor={colors.primary}
-                                    />
-                                ))}
-                            </div>
-                        )}
-                    </div>
-                </>
-            )}
+                </div>
+            </section>
         </div>
     );
 };
-
-// --- Helper Functions ---
-const getIconForScheme = (scheme) => {
-    const name = (scheme.schemeName || "").toLowerCase();
-
-    if (name.includes("soil")) return Mountain;
-    if (name.includes("credit") || name.includes("kcc")) return CreditCard;
-    if (name.includes("insur") || name.includes("bima")) return Umbrella;
-    if (name.includes("tractor") || name.includes("mech")) return Tractor;
-    if (name.includes("irrig")) return Sprout; // Using Sprout as proxy for irrigation/water if dropped doesn't exist? Actually Droplets exists
-    // Let's use generic if not matched
-    return Landmark;
-};
-
-const getColorForScheme = (scheme) => {
-    const name = (scheme.schemeName || "").toLowerCase();
-    if (name.includes("soil")) return { color: "#E65100", bg: "#FFF3E0" }; // Orange
-    if (name.includes("credit")) return { color: "#1565C0", bg: "#E3F2FD" }; // Blue
-    if (name.includes("insur")) return { color: "#2E7D32", bg: "#E8F5E9" }; // Green
-    return { color: "#616161", bg: "#F5F5F5" }; // Grey default
-};
-
-const SchemeCard = ({ title, desc, icon, iconColor, iconBg, tag, tagIcon, tagColor, footerLabel, footerAction, isClosed, link }) => {
-
-    const tagStyles = {
-        green: { bg: '#E8F5E9', text: '#2E7D32', border: '#C8E6C9' },
-        gray: { bg: '#F5F5F5', text: '#616161', border: '#E0E0E0' },
-        red: { bg: '#FFEBEE', text: '#C62828', border: '#FFCDD2' }
-    };
-    const currentTag = tagStyles[tagColor] || tagStyles.green;
-
-    const handleCardClick = () => {
-        if (link) {
-            window.open(link, '_blank', 'noopener,noreferrer');
-        } else {
-            toast.info("Official link not available for this scheme yet.");
-        }
-    };
-
-    return (
-        <div
-            onClick={handleCardClick}
-            className="hover-scale"
-            style={{
-                backgroundColor: 'white', borderRadius: '18px', padding: '24px',
-                border: '1px solid var(--km-border)', display: 'flex', flexDirection: 'column',
-                cursor: 'pointer', transition: 'all 0.2s', opacity: isClosed ? 0.8 : 1,
-                minHeight: '280px'
-            }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
-                <div style={{
-                    padding: '12px', borderRadius: '12px', backgroundColor: iconBg,
-                    color: iconColor, display: 'flex', alignItems: 'center', justifyContent: 'center'
-                }}>
-                    {icon && React.createElement(icon, { size: 28 })}
-                </div>
-                <div style={{
-                    display: 'flex', alignItems: 'center', gap: '4px',
-                    padding: '4px 10px', borderRadius: '20px',
-                    backgroundColor: currentTag.bg, color: currentTag.text,
-                    border: `1px solid ${currentTag.border}`, fontSize: '0.75rem', fontWeight: 'bold'
-                }}>
-                    {tagIcon && React.createElement(tagIcon, { size: 14 })} {tag}
-                </div>
-            </div>
-
-            <div style={{ marginBottom: '16px', flex: 1 }}>
-                <h4 style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#423E37', marginBottom: '8px', lineHeight: 1.3 }}>{title}</h4>
-                <p style={{ fontSize: '0.9rem', color: '#6B6358', lineHeight: 1.5, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                    {desc}
-                </p>
-            </div>
-
-            <div style={{
-                marginTop: 'auto', paddingTop: '16px', borderTop: '1px solid var(--km-border)',
-                display: 'flex', justifyContent: 'space-between', alignItems: 'center'
-            }}>
-                <span style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--km-ink-secondary)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{footerLabel}</span>
-                <span style={{
-                    fontSize: '0.9rem', fontWeight: 'bold', color: isClosed ? 'var(--km-ink-muted)' : 'var(--km-neem-700)',
-                    display: 'flex', alignItems: 'center', gap: '4px'
-                }}>
-                    {footerAction} {!isClosed && <ExternalLink size={16} />}
-                </span>
-            </div>
-        </div>
-    );
-};
-
-const Tractor = ({ size, color }) => (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color || "currentColor"} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M3 4h9l1 7h-9z" />
-        <path d="M4 11v8" />
-        <path d="M13 11v8" />
-        <path d="M8 20v-5" />
-        <path d="M18 5c2 0 3 2 3 5v5h-6" />
-        <path d="M19 15c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3z" />
-        <path d="M7 15c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3z" />
-    </svg>
-);
 
 export default GovernmentSchemes;
