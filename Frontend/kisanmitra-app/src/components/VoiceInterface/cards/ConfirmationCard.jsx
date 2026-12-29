@@ -1,98 +1,36 @@
 import React from 'react';
-import { Zap } from 'lucide-react';
-import '../styles/voice-interface.css';
+import { ShieldAlert } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 
-const ConfirmationCard = ({ question, details, onConfirm, onCancel }) => {
+const ConfirmationCard = ({ question, details = [], onConfirm, onCancel }) => {
     const { t } = useLanguage();
     return (
-        <div className="voice-card" style={{
-            backgroundColor: '#FFF9C4', // --warning-accent
-            border: '2px solid #F9A825'
-        }}>
-            {/* Header */}
-            <div className="voice-card-header" style={{ borderBottom: '1px solid rgba(0,0,0,0.1)' }}>
-                <Zap size={24} color="#F57F17" fill="#F57F17" />
-                <span className="voice-card-title" style={{ color: '#F57F17' }}>{t('vcActionRequired')}</span>
+        <div className="voice-card" style={{ background: 'rgba(245, 183, 38, 0.1)', borderColor: 'rgba(245, 183, 38, 0.42)' }}>
+            <div className="voice-card-header" style={{ borderBottomColor: 'rgba(245, 183, 38, 0.22)' }}>
+                <ShieldAlert size={20} color="var(--vi-brass)" />
+                <span className="voice-card-title" style={{ color: 'var(--vi-brass)' }}>{t('vcActionRequired')}</span>
             </div>
 
-            {/* Question */}
-            <p style={{
-                fontSize: '1.1rem',
-                fontWeight: '600',
-                color: 'var(--color-text-dark)',
-                margin: '16px 0',
-                lineHeight: '1.4'
-            }}>
+            <p style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--vi-cream)', margin: '12px 0', lineHeight: 1.45 }}>
                 {question}
             </p>
 
-            {/* Details Box */}
-            <div style={{
-                backgroundColor: 'rgba(255,255,255,0.6)',
-                padding: '12px',
-                borderRadius: '8px',
-                border: '1px solid rgba(0,0,0,0.1)',
-                marginBottom: '20px'
-            }}>
-                {details.map((item, index) => (
-                    <div key={index} style={{
-                        display: 'flex',
-                        gap: '8px',
-                        marginBottom: '4px',
-                        fontSize: '0.9rem',
-                        color: 'var(--color-text-dark)'
-                    }}>
-                        <span>{item.icon}</span>
-                        <span>{item.text}</span>
-                    </div>
-                ))}
-            </div>
+            {details.length > 0 && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '16px', paddingTop: '8px', borderTop: '1px dashed var(--vi-rule)' }}>
+                    {details.map((item, index) => (
+                        <div key={index} style={{ fontSize: '0.86rem', color: 'var(--vi-parchment)' }}>
+                            {typeof item === 'string' ? item : item.text}
+                        </div>
+                    ))}
+                </div>
+            )}
 
-            {/* Actions */}
-            <div style={{ display: 'flex', gap: '16px' }}>
-                <button
-                    onClick={onConfirm}
-                    style={{
-                        flex: 1,
-                        height: '56px',
-                        backgroundColor: 'var(--color-primary-green)',
-                        color: 'white',
-                        border: 'none',
-                        borderRadius: '12px',
-                        fontSize: '1rem',
-                        fontWeight: 'bold',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        lineHeight: '1.2'
-                    }}
-                >
-                    <span>{t('vcYes')}</span>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+                <button type="button" className="km-btn-brass" style={{ padding: '11px 16px' }} onClick={onConfirm}>
+                    {t('vcYes')}
                 </button>
-
-                <button
-                    onClick={onCancel}
-                    style={{
-                        flex: 1,
-                        height: '56px',
-                        backgroundColor: '#BDBDBD',
-                        color: 'var(--color-text-dark)',
-                        border: 'none',
-                        borderRadius: '12px',
-                        fontSize: '1rem',
-                        fontWeight: 'bold',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        lineHeight: '1.2'
-                    }}
-                >
-                    <span>{t('vcNo')}</span>
+                <button type="button" className="km-btn-ghost-loam" style={{ padding: '11px 16px' }} onClick={onCancel}>
+                    {t('vcNo')}
                 </button>
             </div>
         </div>

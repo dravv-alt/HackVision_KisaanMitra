@@ -1,75 +1,42 @@
 import React from 'react';
-import { Volume2, ArrowRight, Eye } from 'lucide-react';
-import '../styles/voice-interface.css';
+import { useNavigate } from 'react-router-dom';
+import { Landmark, ArrowRight, Eye } from 'lucide-react';
 import { useLanguage } from '../../../context/LanguageContext';
 
 const SchemeCard = ({ title, benefitAmount, description, isTopRecommendation }) => {
     const { t } = useLanguage();
+    const navigate = useNavigate();
+
     return (
-        <div className="voice-card animate-fade-in" style={{
-            backgroundColor: '#E8F0EA', // Sage Light from design
-            border: '1px solid #C5DBC6',
-            boxShadow: '0 4px 12px rgba(0,0,0,0.05)'
-        }}>
-            {/* Header / Badge */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '16px' }}>
-                <div>
-                    {isTopRecommendation && (
-                        <div style={{
-                            backgroundColor: 'var(--color-primary-green)', color: 'white',
-                            fontSize: '0.75rem', fontWeight: 'bold', padding: '2px 8px',
-                            borderRadius: '12px', width: 'fit-content', marginBottom: '6px',
-                            textTransform: 'uppercase', letterSpacing: '0.5px'
-                        }}>
-                            {t('vcTopRec')}
-                        </div>
-                    )}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-primary-green)', fontSize: '0.9rem', fontWeight: 'bold' }}>
-                        <Volume2 size={16} /> {t('vcReadingSummary')}
-                    </div>
+        <div className="voice-card" style={{ borderColor: isTopRecommendation ? 'rgba(245, 183, 38, 0.4)' : 'var(--vi-rule)' }}>
+            <div className="voice-card-header" style={{ justifyContent: 'space-between', marginBottom: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <Landmark size={18} color="var(--vi-brass)" />
+                    <span style={{ fontSize: '0.76rem', fontWeight: 700, color: isTopRecommendation ? 'var(--vi-brass)' : 'var(--vi-muted)' }}>
+                        {isTopRecommendation ? t('vcTopRec') : t('govSchemes')}
+                    </span>
                 </div>
-
-                {/* Benefit Amount (Right Side) */}
-                <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: '0.75rem', fontWeight: 'bold', color: 'var(--color-text-secondary)', textTransform: 'uppercase' }}>{t('vcBenefitAmount')}</div>
-                    <div style={{ fontSize: '1.25rem', fontWeight: '900', color: 'var(--color-text-dark)' }}>{benefitAmount}</div>
+                <div className="km-num" style={{ fontSize: '0.95rem', fontWeight: 800, color: 'var(--vi-leaf)' }}>
+                    {benefitAmount}
                 </div>
             </div>
 
-            {/* Title */}
-            <h3 style={{ fontSize: '1.5rem', fontWeight: '900', color: 'var(--color-text-dark)', marginBottom: '16px', lineHeight: 1.2 }}>{title}</h3>
+            <h3 style={{ fontSize: '1.08rem', fontWeight: 800, color: 'var(--vi-cream)', margin: '0 0 8px 0', lineHeight: 1.25 }}>
+                {title}
+            </h3>
 
-            {/* Description Box */}
-            <div style={{
-                backgroundColor: 'rgba(255,255,255,0.6)',
-                borderRadius: '12px',
-                padding: '16px',
-                marginBottom: '20px',
-                border: '1px solid rgba(255,255,255,0.5)',
-                fontSize: '1rem',
-                color: 'var(--color-text-dark)',
-                lineHeight: 1.6
-            }}>
-                "{description}"
-            </div>
+            {description && (
+                <p style={{ margin: '0 0 14px 0', fontSize: '0.86rem', color: 'var(--vi-parchment)', lineHeight: 1.5 }}>
+                    {description}
+                </p>
+            )}
 
-            {/* Actions */}
-            <div style={{ display: 'flex', gap: '12px' }}>
-                <button className="voice-card-cta" style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}>
-                    {t('vcCheckElig')} <ArrowRight size={18} />
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                <button type="button" className="km-btn-brass" style={{ padding: '9px 12px', fontSize: '0.8rem' }} onClick={() => navigate('/schemes')}>
+                    {t('vcCheckElig')} <ArrowRight size={14} />
                 </button>
-                <button style={{
-                    flex: 1,
-                    backgroundColor: 'transparent',
-                    border: '2px solid var(--color-primary-green)',
-                    color: 'var(--color-primary-green)',
-                    padding: '12px',
-                    borderRadius: '12px',
-                    fontWeight: 'bold',
-                    cursor: 'pointer',
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px'
-                }}>
-                    {t('vcViewDetails')} <Eye size={18} />
+                <button type="button" className="km-btn-ghost-loam" style={{ padding: '9px 12px', fontSize: '0.8rem' }} onClick={() => navigate('/schemes')}>
+                    <Eye size={14} /> {t('vcViewDetails')}
                 </button>
             </div>
         </div>

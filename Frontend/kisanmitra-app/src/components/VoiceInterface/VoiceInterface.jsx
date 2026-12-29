@@ -221,21 +221,9 @@ const VoiceInterface = ({ isOpen, onClose }) => {
                 )}
 
                 {viewState === 'listening' && (
-                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '20px' }}>
+                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: '16px' }}>
                         <ListeningState onCancel={cancelListening} />
-                        <button
-                            onClick={stopListening}
-                            style={{
-                                padding: '12px 24px',
-                                backgroundColor: '#2F6F3E',
-                                color: 'white',
-                                border: 'none',
-                                borderRadius: '8px',
-                                cursor: 'pointer',
-                                fontSize: '16px',
-                                fontWeight: 'bold'
-                            }}
-                        >
+                        <button type="button" onClick={stopListening} className="km-btn-brass" style={{ padding: '11px 26px' }}>
                             {t('viStopSpeaking')}
                         </button>
                     </div>
@@ -245,63 +233,44 @@ const VoiceInterface = ({ isOpen, onClose }) => {
                     <>
                         <ConversationView messages={messages} onQuickReply={processTextInput} />
 
-                        {/* Text Input Area */}
-                        <div style={{
-                            padding: '16px',
-                            borderTop: '1px solid #e0e0e0',
-                            backgroundColor: 'white'
-                        }}>
-                            <form onSubmit={handleTextSubmit} style={{ display: 'flex', gap: '8px' }}>
+                        <div className="vi-input-bar">
+                            <form onSubmit={handleTextSubmit} style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                                 <button
                                     type="button"
                                     onClick={startListening}
                                     disabled={isProcessing}
-                                    title="Speak"
+                                    aria-label={t('viBolo')}
                                     style={{
-                                        padding: '12px',
-                                        backgroundColor: '#E8F5E9',
-                                        color: '#2E7D32',
-                                        border: 'none',
+                                        width: '42px',
+                                        height: '42px',
+                                        background: 'rgba(245, 183, 38, 0.16)',
+                                        color: 'var(--vi-brass)',
+                                        border: '1px solid rgba(245, 183, 38, 0.3)',
                                         borderRadius: '50%',
                                         cursor: 'pointer',
                                         display: 'flex',
                                         alignItems: 'center',
-                                        justifyContent: 'center'
+                                        justifyContent: 'center',
+                                        flexShrink: 0,
                                     }}
                                 >
                                     <Mic size={18} />
                                 </button>
                                 <input
                                     type="text"
+                                    className="vi-input"
                                     value={textInput}
                                     onChange={(e) => setTextInput(e.target.value)}
                                     placeholder={t('viTypePlaceholder')}
                                     disabled={isProcessing}
-                                    style={{
-                                        flex: 1,
-                                        padding: '12px 16px',
-                                        border: '1px solid #ddd',
-                                        borderRadius: '24px',
-                                        fontSize: '14px',
-                                        outline: 'none'
-                                    }}
                                 />
                                 <button
                                     type="submit"
+                                    className="km-btn-brass"
                                     disabled={isProcessing || !textInput.trim()}
-                                    style={{
-                                        padding: '12px 20px',
-                                        backgroundColor: isProcessing || !textInput.trim() ? '#D4CEC0' : '#2F6F3E',
-                                        color: 'white',
-                                        border: 'none',
-                                        borderRadius: '24px',
-                                        cursor: isProcessing || !textInput.trim() ? 'not-allowed' : 'pointer',
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        gap: '8px'
-                                    }}
+                                    style={{ opacity: isProcessing || !textInput.trim() ? 0.5 : 1 }}
                                 >
-                                    <Send size={18} />
+                                    <Send size={16} />
                                     {isProcessing ? t('viSending') : t('viSend')}
                                 </button>
                             </form>
