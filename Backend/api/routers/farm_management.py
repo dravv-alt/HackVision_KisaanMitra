@@ -87,7 +87,7 @@ async def detect_disease(
             info = info_helper.get_disease_info(result.disease_name)
 
         knowledge = KnowledgeEngine()
-        advisory = knowledge.get_input_optimization(
+        advisory = knowledge.get_treatment_recommendation(
             disease_name=result.disease_name,
             crop_name=crop_name,
         )
@@ -132,7 +132,7 @@ async def get_farming_advisory(
 
         knowledge = KnowledgeEngine()
         irrigation = knowledge.get_irrigation_advice(crop_ctx, env)
-        inputs = knowledge.get_input_optimization(crop_stage=stage_enum, crop_name=crop)
+        inputs = knowledge.get_treatment_recommendation(crop_stage=stage_enum, crop_name=crop)
 
         return {
             "crop": crop,
