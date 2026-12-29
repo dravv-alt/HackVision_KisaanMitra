@@ -1,376 +1,628 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import BackButton from '../../components/BackButton';
+// eslint-disable-next-line no-unused-vars
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, Mic, ShieldCheck, Check } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
+import BotanicalGlyph from '../../components/krishi/BotanicalGlyph';
+import FieldParcelMap from '../../components/krishi/FieldParcelMap';
+import ContourDivider from '../../components/krishi/ContourDivider';
+import CycleTicks from '../../components/krishi/CycleTicks';
+
+const LANGUAGES = [
+    { code: 'en', label: 'EN' },
+    { code: 'hi', label: 'हिं' },
+    { code: 'mr', label: 'मर' },
+];
+
+const DEMO_PLOTS = [
+    { id: 'w1', name: 'Wheat', area_acres: 5, status: 'Vegetative', statusColor: 'green', day: 48, total: 120 },
+    { id: 'm1', name: 'Mustard', area_acres: 2.5, status: 'Needs Attention', statusColor: 'yellow', day: 67, total: 110 },
+    { id: 'o1', name: 'Onion', area_acres: 1.5, status: 'Germination', statusColor: 'green', day: 19, total: 105 },
+];
+
+const SKY_MODES = [
+    { id: 'clear', label: 'Clear', temp: 31, rain: 14, verdict: 'Spray OK' },
+    { id: 'monsoon', label: 'Monsoon', temp: 24, rain: 82, verdict: 'Hold Spray' },
+    { id: 'heatwave', label: 'Heat', temp: 39, rain: 4, verdict: 'Water Early' },
+];
+
+const VOICE_EXAMPLES = [
+    {
+        id: 'spray',
+        prompt: '“क्या आज सरसों पर छिड़काव करूँ?”',
+        tag: 'Weather + Pest',
+        reply: 'Rain chance is low (14%) until afternoon. Best spray window: 07:15–09:30 with neem oil 3 ml/L.',
+        gate: 'Advisory only — no record changed',
+    },
+    {
+        id: 'mandi',
+        prompt: '“गेहूँ का नज़दीकी मंडी भाव?”',
+        tag: 'APMC Compare',
+        reply: 'Compare Lasalgaon vs. Niphad net return after transport & storage cost before deciding when to sell.',
+        gate: 'Read-only market guidance',
+    },
+    {
+        id: 'ledger',
+        prompt: '“₹1,200 यूरिया खर्च लिखो”',
+        tag: 'Bahi-Khata Write',
+        reply: 'Ready to record Expense: Urea ₹1,200 under Input Costs. Please confirm before saving.',
+        gate: 'Two-turn confirm gate before DB write',
+    },
+];
+
+const COPY = {
+    en: {
+        brand: 'KisaanMitra',
+        navSystem: 'System',
+        navVoice: 'Voice',
+        navLifecycle: 'Lifecycle',
+        openApp: 'Open App',
+        eyebrow: 'Voice-first farming companion · EN · हिं · मर',
+        heroTitleTop: 'Your farm,',
+        heroTitleAccent: 'in your own voice.',
+        heroDesc: 'Plan every season, inspect standing crops, compare APMC returns, keep a clear Bahi-Khata ledger, and share equipment across your village.',
+        ctaPrimary: 'Get Started',
+        ctaSecondary: 'Explore Dashboard',
+        previewTitle: 'Interactive field preview',
+        pillarsTitle: 'Designed around real fieldwork',
+        pillarsSub: 'Built for bright sunlight, bilingual clarity, and calm decision-making — not cluttered spreadsheets.',
+        pillars: [
+            { num: '01', title: 'Seed to Mandi Lifecycle', desc: 'Move smoothly from crop suitability and leaf checks to net mandi return and residue options.' },
+            { num: '02', title: 'Voice-First in 3 Languages', desc: 'Speak naturally in Hindi, Marathi, or English with explicit confirmation before any write hits your ledger.' },
+            { num: '03', title: 'Living Bahi-Khata Ledger', desc: 'Track every rupee of input cost and harvest revenue with tabular clarity instead of buried rows.' },
+            { num: '04', title: 'Village Rentals & Land Pools', desc: 'Share tractors and form collective selling pools with nearby farmers directly inside the app.' },
+        ],
+        voiceTitle: 'Ask naturally. Confirm before writing.',
+        voiceSub: 'Every voice command that touches your farm database pauses for a clear yes/no confirmation.',
+        lifecycleTitle: 'Three season stages. One clear workspace.',
+        stages: [
+            { num: '01', name: 'Planning', crop: 'wheat', stage: 'germination', tone: 'ok', desc: 'Soil-matched crop advice, season fit, and subsidy hints before you sow.' },
+            { num: '02', name: 'Farming', crop: 'mustard', stage: 'flowering', tone: 'warn', desc: 'Crop Doctor leaf scans, irrigation timing, and stage-specific treatment advice.' },
+            { num: '03', name: 'Post-Harvest', crop: 'onion', stage: 'harvest', tone: 'ok', desc: 'APMC mandi comparisons factoring transport, storage, and stubble reuse.' },
+        ],
+        finalTitle: 'Bring calm clarity back to every acre.',
+        finalSub: 'Sign in with OTP or continue as guest to explore the full KisaanMitra workspace.',
+        finalCta: 'Launch KisaanMitra',
+        footer: '© 2026 KisaanMitra · Built for Indian farmers',
+    },
+    hi: {
+        brand: 'किसानमित्र',
+        navSystem: 'प्रणाली',
+        navVoice: 'आवाज़',
+        navLifecycle: 'फसल चक्र',
+        openApp: 'ऐप खोलें',
+        eyebrow: 'आवाज़-आधारित कृषि साथी · EN · हिं · मर',
+        heroTitleTop: 'आपका खेत,',
+        heroTitleAccent: 'आपकी अपनी भाषा में।',
+        heroDesc: 'हर मौसम की योजना बनाएं, खड़ी फसल की जांच करें, मंडी भाव की तुलना करें, साफ़ बही-खाता रखें और गाँव में उपकरण साझा करें।',
+        ctaPrimary: 'शुरू करें',
+        ctaSecondary: 'डैशबोर्ड देखें',
+        previewTitle: 'इंटरैक्टिव खेत झलक',
+        pillarsTitle: 'असली खेती के हिसाब से डिज़ाइन किया गया',
+        pillarsSub: 'तेज़ धूप में साफ़ पठनीयता, सरल भाषा और शांत निर्णय लेने के लिए बनाया गया।',
+        pillars: [
+            { num: '01', title: 'बीज से मंडी तक', desc: 'फसल चयन और पत्ती जांच से लेकर शुद्ध मंडी लाभ और पराली प्रबंधन तक एक साथ।' },
+            { num: '02', title: 'तीन भाषाओं में बोलें', desc: 'हिंदी, मराठी या अंग्रेज़ी में बोलें — रिकॉर्ड बदलने से पहले हमेशा साफ़ पुष्टि।' },
+            { num: '03', title: 'स्पष्ट बही-खाता', desc: 'लागत और आय के हर रुपये को साफ़-सुथरे लेजर में तुरंत ट्रैक करें।' },
+            { num: '04', title: 'साझा खेती व उपकरण', desc: 'आसपास के किसानों के साथ ट्रैक्टर किराए और सामूहिक बिक्री समूह बनाएं।' },
+        ],
+        voiceTitle: 'स्वाभाविक रूप से पूछें। लिखने से पहले पुष्टि करें।',
+        voiceSub: 'डेटाबेस में कोई भी जानकारी सहेजने से पहले किसानमित्र आपसे पुष्टि लेता है।',
+        lifecycleTitle: 'तीन चरण। एक साफ़ कार्यक्षेत्र।',
+        stages: [
+            { num: '01', name: 'योजना', crop: 'wheat', stage: 'germination', tone: 'ok', desc: 'बुआई से पहले मिट्टी के अनुसार फसल सुझाव और सरकारी योजना जानकारी।' },
+            { num: '02', name: 'खेती', crop: 'mustard', stage: 'flowering', tone: 'warn', desc: 'पत्ती रोग पहचान, सिंचाई समय और चरण के अनुसार उपचार सलाह।' },
+            { num: '03', name: 'कटाई के बाद', crop: 'onion', stage: 'harvest', tone: 'ok', desc: 'परिवहन और भंडारण लागत के साथ मंडी लाभ तुलना।' },
+        ],
+        finalTitle: 'हर एकड़ के लिए स्पष्ट और भरोसेमंद साथी।',
+        finalSub: 'ओटीपी से लॉगिन करें या तुरंत किसानमित्र कार्यक्षेत्र देखें।',
+        finalCta: 'किसानमित्र शुरू करें',
+        footer: '© 2026 किसानमित्र · भारतीय किसानों के लिए निर्मित',
+    },
+    mr: {
+        brand: 'किसानमित्र',
+        navSystem: 'प्रणाली',
+        navVoice: 'आवाज',
+        navLifecycle: 'पीक चक्र',
+        openApp: 'ॲप उघडा',
+        eyebrow: 'आवाजावर आधारित शेती साथी · EN · हिं · मर',
+        heroTitleTop: 'तुमचे शेत,',
+        heroTitleAccent: 'तुमच्या स्वतःच्या भाषेत.',
+        heroDesc: 'प्रत्येक हंगामाचे नियोजन करा, उभी पिके तपासा, बाजार भावांची तुलना करा, स्पष्ट वही-खाते ठेवा आणि गावात अवजारे शेअर करा.',
+        ctaPrimary: 'सुरू करा',
+        ctaSecondary: 'डॅशबोर्ड पहा',
+        previewTitle: 'इंटरॅक्टिव्ह शेत झलक',
+        pillarsTitle: 'खऱ्या शेतीच्या गरजेनुसार तयार केलेले',
+        pillarsSub: 'कडक उन्हात स्पष्ट दिसणारे, सोप्या भाषेतील आणि शांत निर्णयांसाठी डिझाइन केलेले.',
+        pillars: [
+            { num: '01', title: 'बियापासून बाजारापर्यंत', desc: 'पीक निवड, पान तपासणी ते निव्वळ बाजार नफ्यापर्यंत एकाच ठिकाणी.' },
+            { num: '02', title: 'तीन भाषांमध्ये बोला', desc: 'हिंदी, मराठी किंवा इंग्रजीत बोला — कोणतीही नोंद जतन करण्यापूर्वी स्पष्ट पुष्टी.' },
+            { num: '03', title: 'स्पष्ट वही-खाते', desc: 'प्रत्येक खर्च आणि उत्पन्नाचा हिशोब स्वच्छ तक्त्यात ठेवा.' },
+            { num: '04', title: 'साझा शेती आणि अवजारे', desc: 'जवळच्या शेतकऱ्यांसोबत ट्रॅक्टर भाडे आणि सामूहिक विक्री गट तयार करा.' },
+        ],
+        voiceTitle: 'सहज विचारा. जतन करण्यापूर्वी पुष्टी करा.',
+        voiceSub: 'डेटाबेसमध्ये बदल करण्यापूर्वी किसानमित्र तुमची स्पष्ट परवानगी घेतो.',
+        lifecycleTitle: 'तीन टप्पे. एक स्पष्ट कार्यक्षेत्र.',
+        stages: [
+            { num: '01', name: 'नियोजन', crop: 'wheat', stage: 'germination', tone: 'ok', desc: 'पेरणीपूर्वी मातीनुसार योग्य पीक सल्ला आणि योजनांची माहिती.' },
+            { num: '02', name: 'शेती', crop: 'mustard', stage: 'flowering', tone: 'warn', desc: 'पान रोग तपासणी, सिंचन वेळ आणि अवस्था-आधारित उपचार सल्ला.' },
+            { num: '03', name: 'काढणीनंतर', crop: 'onion', stage: 'harvest', tone: 'ok', desc: 'वाहतूक व साठवण खर्च धरून एपीएमसी बाजार तुलना.' },
+        ],
+        finalTitle: 'प्रत्येक एकरासाठी स्पष्ट आणि विश्वासार्ह साथी.',
+        finalSub: 'ओटीपीने लॉगिन करा किंवा थेट किसानमित्र कार्यक्षेत्र पहा.',
+        finalCta: 'किसानमित्र सुरू करा',
+        footer: '© 2026 किसानमित्र · भारतीय शेतकऱ्यांसाठी निर्मित',
+    },
+};
 
 const Landing = () => {
     const navigate = useNavigate();
+    const { language, changeLanguage } = useLanguage();
+    const copy = COPY[language] || COPY.en;
+    const [skyMode, setSkyMode] = useState('clear');
+    const [selectedPlotId, setSelectedPlotId] = useState('m1');
+    const [voiceIdx, setVoiceIdx] = useState(2);
+
+    const activeSky = SKY_MODES.find((m) => m.id === skyMode) || SKY_MODES[0];
+    const activePlot = DEMO_PLOTS.find((p) => p.id === selectedPlotId) || DEMO_PLOTS[0];
+    const activeVoice = VOICE_EXAMPLES[voiceIdx];
 
     return (
-        <div className="bg-[#fcfbf7] text-[#262626] overflow-x-hidden font-['Space_Grotesk']">
-            {/* Header */}
-            <header className="fixed top-0 left-0 w-full z-50 bg-[#fcfbf7]/90 backdrop-blur-md border-b border-[#e5e3db]">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex items-center justify-between h-16">
-                        <div className="flex items-center gap-2">
-                            <div className="size-8 text-[#608a5c] flex items-center justify-center rounded bg-[#608a5c]/10">
-                                <span className="material-symbols-outlined">agriculture</span>
-                            </div>
-                            <span className="text-[#262626] text-xl font-bold tracking-tight">KisanMitra</span>
+        <div className={`km-shell km-shell--${skyMode}`} style={{ minHeight: '100vh' }}>
+            {/* Whisper-quiet top bar */}
+            <header style={{
+                position: 'sticky',
+                top: 0,
+                zIndex: 60,
+                backdropFilter: 'blur(12px)',
+                background: 'rgba(240, 234, 221, 0.58)',
+                borderBottom: '1px solid rgba(27, 21, 16, 0.12)',
+            }}>
+                <div style={{
+                    maxWidth: '1180px',
+                    margin: '0 auto',
+                    padding: '13px 24px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: '16px',
+                }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <span className="km-rail-mark">K</span>
+                        <span style={{ fontSize: '1.05rem', fontWeight: 800, letterSpacing: '-0.025em' }}>
+                            {copy.brand}
+                        </span>
+                    </div>
+
+                    <nav style={{ display: 'flex', alignItems: 'center', gap: '24px' }} className="hidden md:flex">
+                        <a href="#system" style={{ fontSize: '0.86rem', fontWeight: 600, color: 'rgba(27,21,16,0.74)' }}>{copy.navSystem}</a>
+                        <a href="#voice" style={{ fontSize: '0.86rem', fontWeight: 600, color: 'rgba(27,21,16,0.74)' }}>{copy.navVoice}</a>
+                        <a href="#lifecycle" style={{ fontSize: '0.86rem', fontWeight: 600, color: 'rgba(27,21,16,0.74)' }}>{copy.navLifecycle}</a>
+                    </nav>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                        <div className="km-lang-switch" role="group" aria-label="Language switcher">
+                            {LANGUAGES.map((item) => (
+                                <button
+                                    key={item.code}
+                                    type="button"
+                                    onClick={() => changeLanguage(item.code)}
+                                    className={`km-lang-btn ${language === item.code ? 'active' : ''}`}
+                                >
+                                    {language === item.code && (
+                                        <motion.span
+                                            layoutId="landingLangPill"
+                                            className="km-lang-pill"
+                                            transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                                        />
+                                    )}
+                                    {item.label}
+                                </button>
+                            ))}
                         </div>
-                        <div className="hidden md:flex items-center gap-8">
-                            <a href="#features" className="text-[#4b5563] hover:text-[#608a5c] text-sm font-medium transition-colors">Features</a>
-                            <a href="#how-it-works" className="text-[#4b5563] hover:text-[#608a5c] text-sm font-medium transition-colors">How it Works</a>
-                            <a href="#lifecycle" className="text-[#4b5563] hover:text-[#608a5c] text-sm font-medium transition-colors">Lifecycle</a>
-                            <a href="#about" className="text-[#4b5563] hover:text-[#608a5c] text-sm font-medium transition-colors">About</a>
-                        </div>
-                        <div className="flex items-center gap-4">
-                            <BackButton
-                                fallbackTo="/login"
-                                ariaLabel="Back"
-                                className="size-10 border border-[#e5e3db] bg-white/70 text-[#4b5563] hover:bg-white"
-                            />
-                            <button onClick={() => navigate('/login')} className="hidden md:flex bg-[#608a5c] hover:bg-[#4a6b47] text-white text-sm font-bold py-2 px-5 rounded-lg transition-colors shadow-sm">
-                                Explore Beta
-                            </button>
-                            <button className="md:hidden text-[#262626]">
-                                <span className="material-symbols-outlined">menu</span>
-                            </button>
-                        </div>
+
+                        <button
+                            type="button"
+                            className="km-btn-brass hidden sm:inline-flex"
+                            style={{ padding: '8px 16px', fontSize: '0.8rem' }}
+                            onClick={() => navigate('/login')}
+                        >
+                            {copy.openApp} <ArrowRight size={14} />
+                        </button>
                     </div>
                 </div>
             </header>
 
-            {/* Hero Section */}
-            <section className="relative min-h-[90vh] flex items-center pt-16 overflow-hidden bg-[#fcfbf7]">
-                <div className="absolute inset-0 z-0">
-                    <div className="absolute inset-0 bg-gradient-to-r from-[#fcfbf7] via-[#fcfbf7]/90 to-[#eaf2eb]/60 z-10"></div>
-                    <img
-                        alt="Aerial view of lush green farm fields with drone overlay graphic"
-                        className="w-full h-full object-cover object-center opacity-40 mix-blend-multiply"
-                        src="https://lh3.googleusercontent.com/aida-public/AB6AXuACBhGxD4SdVLUaoSX4N_4ZSw5WmWCS0aESFcWrFTS9JdTPWCBKIF88Uf3xS_chEYU7Y5gmDvgX8TqGCk6hika_3Tje2OVENEM2Gvveb_tjrlpSxNyi1eQCMayJMB-YobvDggnNOgGoHEhhThpfSxYxcL8vfUT-99D0IwSkA1dAXYBXOHqfOsVZI1ykWIFpDd4_qUxDR8mFvJ9kY7qV4uGrgmpIkS_e5xbwCnb-GZp2L84CTGLbROynJO5dxrS00qmz_sG5yX8lyrY"
-                    />
-                </div>
-                <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full py-20">
-                    <div className="max-w-3xl">
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#608a5c]/10 border border-[#608a5c]/20 text-[#4a6b47] text-xs font-bold uppercase tracking-wider mb-6 shadow-sm">
-                            <span className="w-2 h-2 rounded-full bg-[#608a5c] animate-pulse"></span>
-                            Live across 5 states
+            {/* Hero Stage — Open Daylight Sky + Live Interactive Field Preview */}
+            <section style={{ position: 'relative', zIndex: 2, padding: 'clamp(44px, 7vw, 88px) 24px 48px' }}>
+                <div style={{
+                    maxWidth: '1180px',
+                    margin: '0 auto',
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                    gap: 'clamp(28px, 5vw, 56px)',
+                    alignItems: 'center',
+                }}>
+                    <motion.div
+                        initial={{ opacity: 0, y: 14 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                        <div style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            fontSize: '0.82rem',
+                            fontWeight: 600,
+                            color: 'var(--km-leaf-800)',
+                            marginBottom: '18px',
+                        }}>
+                            <span className="km-live-dot" />
+                            <span>{copy.eyebrow}</span>
                         </div>
-                        <h1 className="text-5xl md:text-7xl font-bold text-[#262626] leading-[1.1] mb-6 tracking-tight">
-                            A Voice-First <br />
-                            <span className="text-[#608a5c]">Operating System</span> <br />
-                            for Indian Farmers
+
+                        <h1 style={{
+                            fontSize: 'clamp(2.65rem, 6vw, 4.75rem)',
+                            fontWeight: 800,
+                            lineHeight: 0.96,
+                            letterSpacing: '-0.04em',
+                            margin: '0 0 22px 0',
+                            color: 'var(--km-ink)',
+                        }}>
+                            {copy.heroTitleTop}<br />
+                            <span style={{ color: 'var(--km-leaf-700)' }}>{copy.heroTitleAccent}</span>
                         </h1>
-                        <p className="text-lg md:text-xl text-[#4b5563] mb-10 max-w-xl leading-relaxed font-sans">
-                            Bridging the digital divide with an AI-powered copilot that speaks your language. From soil testing to market selling, just ask.
+
+                        <p style={{
+                            fontSize: 'clamp(1rem, 1.6vw, 1.18rem)',
+                            lineHeight: 1.55,
+                            color: 'var(--km-ink-secondary)',
+                            maxWidth: '520px',
+                            margin: '0 0 30px 0',
+                        }}>
+                            {copy.heroDesc}
                         </p>
-                        <div className="flex flex-col sm:flex-row gap-4">
-                            <button onClick={() => navigate('/login')} className="bg-[#608a5c] hover:bg-[#4a6b47] text-white text-base font-bold h-12 px-8 rounded-lg transition-all transform hover:scale-105 flex items-center justify-center gap-2 shadow-md hover:shadow-lg shadow-[#608a5c]/20">
-                                Explore Beta
-                                <span className="material-symbols-outlined text-lg">arrow_forward</span>
+
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px' }}>
+                            <button
+                                type="button"
+                                className="km-btn-primary"
+                                style={{ padding: '13px 26px', fontSize: '0.96rem' }}
+                                onClick={() => navigate('/login')}
+                            >
+                                {copy.ctaPrimary} <ArrowRight size={17} />
                             </button>
-                            <button className="bg-white hover:bg-gray-50 border border-[#e5e3db] text-[#262626] text-base font-bold h-12 px-8 rounded-lg transition-all flex items-center justify-center gap-2 shadow-sm">
-                                <span className="material-symbols-outlined text-lg text-[#608a5c]">play_circle</span>
-                                Watch Demo
+                            <button
+                                type="button"
+                                className="km-btn-secondary"
+                                style={{ padding: '13px 24px', fontSize: '0.96rem' }}
+                                onClick={() => navigate('/dashboard')}
+                            >
+                                {copy.ctaSecondary}
                             </button>
                         </div>
-                    </div>
-                </div>
-                <div className="absolute right-0 bottom-0 md:top-1/2 md:-translate-y-1/2 w-full md:w-1/2 h-[50vh] md:h-full z-0 opacity-10 pointer-events-none">
-                    <div className="w-full h-full bg-[url('https://www.transparenttextures.com/patterns/circuit-board.png')] mix-blend-multiply"></div>
+                    </motion.div>
+
+                    {/* Live Interactive Field Instrument Specimen */}
+                    <motion.div
+                        initial={{ opacity: 0, y: 18, scale: 0.98 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        transition={{ duration: 0.55, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+                        style={{
+                            borderRadius: '26px',
+                            padding: '22px',
+                            background: 'rgba(252, 248, 240, 0.58)',
+                            backdropFilter: 'blur(16px)',
+                            border: '1px solid rgba(27, 21, 16, 0.14)',
+                            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.6), 0 28px 60px rgba(27, 21, 16, 0.14)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: '18px',
+                        }}
+                    >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: '0.82rem', fontWeight: 700, color: 'rgba(27,21,16,0.72)' }}>
+                                {copy.previewTitle}
+                            </span>
+                            <div style={{ display: 'inline-flex', gap: '4px', padding: '3px', borderRadius: '999px', background: 'rgba(27,21,16,0.08)' }}>
+                                {SKY_MODES.map((m) => (
+                                    <button
+                                        key={m.id}
+                                        type="button"
+                                        onClick={() => setSkyMode(m.id)}
+                                        style={{
+                                            padding: '4px 10px',
+                                            borderRadius: '999px',
+                                            border: 'none',
+                                            background: skyMode === m.id ? '#1b1510' : 'transparent',
+                                            color: skyMode === m.id ? '#f5b726' : 'rgba(27,21,16,0.72)',
+                                            fontSize: '0.72rem',
+                                            fontWeight: 700,
+                                            cursor: 'pointer',
+                                        }}
+                                    >
+                                        {m.label}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '12px' }}>
+                            <div style={{ display: 'flex', alignItems: 'baseline', gap: '12px' }}>
+                                <span className="km-num" style={{ fontSize: '2.8rem', fontWeight: 700, lineHeight: 0.9, letterSpacing: '-0.05em' }}>
+                                    {activeSky.temp}°
+                                </span>
+                                <span style={{ fontSize: '0.82rem', color: 'var(--km-ink-secondary)' }}>
+                                    <span className="km-num" style={{ fontSize: '0.74rem' }}>{activeSky.rain}%</span> rain
+                                </span>
+                            </div>
+                            <span style={{
+                                padding: '4px 11px',
+                                borderRadius: '999px',
+                                fontSize: '0.72rem',
+                                fontWeight: 700,
+                                background: skyMode === 'monsoon' ? 'rgba(200,67,27,0.16)' : skyMode === 'heatwave' ? 'rgba(217,145,0,0.22)' : 'rgba(47,111,62,0.16)',
+                                color: skyMode === 'monsoon' ? '#a63210' : skyMode === 'heatwave' ? '#7c4d00' : '#1f4f2b',
+                            }}>
+                                ● {activeSky.verdict}
+                            </span>
+                        </div>
+
+                        <FieldParcelMap
+                            crops={DEMO_PLOTS}
+                            selectedId={selectedPlotId}
+                            onSelect={setSelectedPlotId}
+                            label="Sample farm layout"
+                            hint="Click a plot"
+                            healthyLabel="Healthy"
+                            watchLabel="Pest watch"
+                        />
+
+                        <div style={{
+                            display: 'grid',
+                            gridTemplateColumns: '44px minmax(0, 1fr) auto',
+                            gap: '12px',
+                            alignItems: 'center',
+                            paddingTop: '14px',
+                            borderTop: '1px solid rgba(27,21,16,0.14)',
+                        }}>
+                            <BotanicalGlyph
+                                name={activePlot.name}
+                                stage={activePlot.status}
+                                status={activePlot.statusColor === 'yellow' ? 'warn' : 'ok'}
+                                size={44}
+                            />
+                            <div>
+                                <div style={{ fontSize: '0.96rem', fontWeight: 800 }}>
+                                    {activePlot.name} <span style={{ fontWeight: 500, fontSize: '0.78rem', color: 'var(--km-ink-muted)' }}>{activePlot.area_acres} ac</span>
+                                </div>
+                                <div style={{ marginTop: '6px' }}>
+                                    <CycleTicks
+                                        value={activePlot.day}
+                                        max={activePlot.total}
+                                        tone={activePlot.statusColor === 'yellow' ? 'warn' : 'ok'}
+                                        ticks={20}
+                                    />
+                                </div>
+                            </div>
+                            <div className="km-num" style={{ fontSize: '0.88rem', fontWeight: 700 }}>
+                                {activePlot.day}<span style={{ fontSize: '0.68rem', opacity: 0.45 }}>/{activePlot.total}</span>
+                            </div>
+                        </div>
+                    </motion.div>
                 </div>
             </section>
 
-            {/* Challenges Section */}
-            <section className="py-24 bg-[#f8f5e4] relative">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="mb-16 md:flex md:items-end md:justify-between">
-                        <div className="max-w-2xl">
-                            <h2 className="text-3xl md:text-4xl font-bold text-[#262626] mb-4">Challenges in Modern Farming</h2>
-                            <p className="text-[#4b5563] text-lg font-sans">Farmers face uncertainty every day. We address the core issues hindering productivity with data, not guesswork.</p>
-                        </div>
-                        <div className="mt-6 md:mt-0">
-                            <a className="text-[#4a6b47] hover:text-[#608a5c] font-bold flex items-center gap-1 transition-colors" href="#">
-                                View all challenges <span className="material-symbols-outlined">arrow_right_alt</span>
-                            </a>
-                        </div>
-                    </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                        <div className="group bg-white border border-[#e8dfc5] hover:border-[#608a5c]/50 p-6 rounded-xl transition-all duration-300 hover:-translate-y-1 shadow-sm hover:shadow-md">
-                            <div className="size-12 rounded-lg bg-red-50 text-red-500 flex items-center justify-center mb-4 group-hover:bg-red-100 transition-colors">
-                                <span className="material-symbols-outlined text-3xl">visibility_off</span>
-                            </div>
-                            <h3 className="text-xl font-bold text-[#262626] mb-2">Blind Crop Selection</h3>
-                            <p className="text-[#4b5563] text-sm leading-relaxed font-sans">Lack of data-driven insights leads to oversaturated crops and plummeting market prices.</p>
-                        </div>
-                        <div className="group bg-white border border-[#e8dfc5] hover:border-[#608a5c]/50 p-6 rounded-xl transition-all duration-300 hover:-translate-y-1 shadow-sm hover:shadow-md">
-                            <div className="size-12 rounded-lg bg-orange-50 text-orange-500 flex items-center justify-center mb-4 group-hover:bg-orange-100 transition-colors">
-                                <span className="material-symbols-outlined text-3xl">thunderstorm</span>
-                            </div>
-                            <h3 className="text-xl font-bold text-[#262626] mb-2">Weather Uncertainty</h3>
-                            <p className="text-[#4b5563] text-sm leading-relaxed font-sans">Unpredictable climate patterns affecting yield without localized micro-weather alerts.</p>
-                        </div>
-                        <div className="group bg-white border border-[#e8dfc5] hover:border-[#608a5c]/50 p-6 rounded-xl transition-all duration-300 hover:-translate-y-1 shadow-sm hover:shadow-md">
-                            <div className="size-12 rounded-lg bg-blue-50 text-blue-500 flex items-center justify-center mb-4 group-hover:bg-blue-100 transition-colors">
-                                <span className="material-symbols-outlined text-3xl">storefront</span>
-                            </div>
-                            <h3 className="text-xl font-bold text-[#262626] mb-2">Market Access Struggle</h3>
-                            <p className="text-[#4b5563] text-sm leading-relaxed font-sans">Middlemen eat into profits. Difficulty reaching fair market prices due to lack of connection.</p>
-                        </div>
-                        <div className="group bg-white border border-[#e8dfc5] hover:border-[#608a5c]/50 p-6 rounded-xl transition-all duration-300 hover:-translate-y-1 shadow-sm hover:shadow-md">
-                            <div className="size-12 rounded-lg bg-yellow-50 text-yellow-600 flex items-center justify-center mb-4 group-hover:bg-yellow-100 transition-colors">
-                                <span className="material-symbols-outlined text-3xl">pest_control</span>
-                            </div>
-                            <h3 className="text-xl font-bold text-[#262626] mb-2">Pest Control Gaps</h3>
-                            <p className="text-[#4b5563] text-sm leading-relaxed font-sans">Delayed identification of crop diseases results in widespread crop failure.</p>
-                        </div>
-                        <div className="group bg-white border border-[#e8dfc5] hover:border-[#608a5c]/50 p-6 rounded-xl transition-all duration-300 hover:-translate-y-1 shadow-sm hover:shadow-md">
-                            <div className="size-12 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center mb-4 group-hover:bg-amber-100 transition-colors">
-                                <span className="material-symbols-outlined text-3xl">water_drop</span>
-                            </div>
-                            <h3 className="text-xl font-bold text-[#262626] mb-2">Soil Health Decline</h3>
-                            <p className="text-[#4b5563] text-sm leading-relaxed font-sans">Degrading soil quality without proper testing and nutrient management guidance.</p>
-                        </div>
-                        <div className="group bg-white border border-[#e8dfc5] hover:border-[#608a5c]/50 p-6 rounded-xl transition-all duration-300 hover:-translate-y-1 shadow-sm hover:shadow-md">
-                            <div className="size-12 rounded-lg bg-purple-50 text-purple-500 flex items-center justify-center mb-4 group-hover:bg-purple-100 transition-colors">
-                                <span className="material-symbols-outlined text-3xl">translate</span>
-                            </div>
-                            <h3 className="text-xl font-bold text-[#262626] mb-2">Language Barriers</h3>
-                            <p className="text-[#4b5563] text-sm leading-relaxed font-sans">Most advanced agri-tech tools are in English, alienating the actual growers.</p>
-                        </div>
-                    </div>
-                </div>
-            </section>
+            {/* 3-Layer Topographic Contour Ridge -> Black-Loam Editorial Pillars */}
+            <ContourDivider />
 
-            {/* Solution Section */}
-            <section id="features" className="py-24 bg-[#eaf2eb]">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="text-center mb-16">
-                        <h2 className="text-3xl md:text-5xl font-bold text-[#262626] mb-6">The KisanMitra Solution</h2>
-                        <p className="text-[#4b5563] text-lg max-w-2xl mx-auto font-sans">An intelligent OS built for the harsh realities of Indian agriculture.</p>
+            <section id="system" className="km-loam-plate" style={{ padding: '56px 24px 68px' }}>
+                <div style={{ maxWidth: '1180px', margin: '0 auto' }}>
+                    <div style={{ maxWidth: '620px', marginBottom: '36px' }}>
+                        <h2 style={{ fontSize: 'clamp(1.8rem, 3.6vw, 2.75rem)', fontWeight: 800, lineHeight: 1.05, margin: '0 0 10px 0' }}>
+                            {copy.pillarsTitle}
+                        </h2>
+                        <p style={{ margin: 0, fontSize: '1rem', color: 'rgba(243,236,224,0.72)', lineHeight: 1.55 }}>
+                            {copy.pillarsSub}
+                        </p>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                        <div className="group overflow-hidden rounded-2xl bg-white border border-[#e5e3db] shadow-lg hover:shadow-xl transition-shadow flex flex-col md:flex-row h-full">
-                            <div className="md:w-1/2 relative h-48 md:h-auto">
-                                <img alt="Indian farmer talking on a mobile phone in a field" className="absolute inset-0 w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCDW88pkkcwGKEeTGKOYO0RPGpUQYveYistusL4ge2V7p4jwLXL02eItllpi00DxyMVV5daRDSL2iur72H4eJM2uilr4UNZz23nAUOiVtn7BE-2skqaPlovwDq0k4OYMnDAnD9yocgyulYMUpZZpfuCDOsO4JRklsjaomrAnO9e1vrcwIyTz544Ptm-5sGEvBtCyJBIpGiw_3rrrj2KQsyesOLXV4-1QrDlxuMXvyKkpvGvR2GAiSP262D_COCOaljyYAH1VYUHA18" />
-                            </div>
-                            <div className="md:w-1/2 p-8 flex flex-col justify-center">
-                                <div className="bg-[#608a5c]/10 w-fit p-2 rounded-lg mb-4">
-                                    <span className="material-symbols-outlined text-[#608a5c] text-3xl">mic</span>
-                                </div>
-                                <h3 className="text-2xl font-bold text-[#262626] mb-2">Voice-First Interface</h3>
-                                <p className="text-[#4b5563] font-sans">Speak naturally in Hindi, Marathi, Tamil, and more. No typing required.</p>
-                            </div>
-                        </div>
-                        <div className="group overflow-hidden rounded-2xl bg-white border border-[#e5e3db] shadow-lg hover:shadow-xl transition-shadow flex flex-col md:flex-row h-full">
-                            <div className="md:w-1/2 relative h-48 md:h-auto">
-                                <img alt="Abstract AI data visualization overlay on crops" className="absolute inset-0 w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAiqqtVDLqTCYd4503SIzrxcvu5H9GOsS_IVMwzW2AZiiJX_f6Ckcj6FlZx64HIhW45bKHIv6TDZapRrYUpcqEsjqP1WWsauS8861_6N5m3qCoRpK2DbuMIKH8tpLjSxB2JF1RDSY7VFs9q9R0be2i9p5G8F2dy_NuvPQbWF9a2jaCxurzfDEE2FJYHIE5jtcB6OQG42vNL7XPx0v4Mn4m8TFm71RsUAgJBowcdcU4xGnhk_kP_5HUc3H5BGC1MQ04kzymdCnxZWXU" />
-                            </div>
-                            <div className="md:w-1/2 p-8 flex flex-col justify-center">
-                                <div className="bg-[#608a5c]/10 w-fit p-2 rounded-lg mb-4">
-                                    <span className="material-symbols-outlined text-[#608a5c] text-3xl">psychology</span>
-                                </div>
-                                <h3 className="text-2xl font-bold text-[#262626] mb-2">AI Copilot</h3>
-                                <p className="text-[#4b5563] font-sans">Real-time decision support engine that analyzes soil, weather, and market data.</p>
-                            </div>
-                        </div>
-                        <div className="group overflow-hidden rounded-2xl bg-white border border-[#e5e3db] shadow-lg hover:shadow-xl transition-shadow flex flex-col md:flex-row h-full">
-                            <div className="md:w-1/2 relative h-48 md:h-auto">
-                                <img alt="Stages of plant growth from seedling to harvest" className="absolute inset-0 w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCrLdxO7Hjxct8h_tvG3XpcH7yeMj6BePyN6lqAcm4Q1q3j59UArwha2G0MJ2B_SqPN2oOQnEhHaiWVa1UMGIdX1JTQ71ULg0Bo-1D5K3kEXAoO4bc-rnuj6rsa83WELN04J8EePKqpCWYdQzmm3x_dOHWVTv5LW6c80IrL2eVJ9GoAcRIhCg4zCsB_YURYIrdUWcRnIqeIhmeEzXSHUOWdGPxItGLO2TK39PqWp2YOewJah-jqdiXAE9qrovGou35Znht5nJ6RVBc" />
-                            </div>
-                            <div className="md:w-1/2 p-8 flex flex-col justify-center">
-                                <div className="bg-[#608a5c]/10 w-fit p-2 rounded-lg mb-4">
-                                    <span className="material-symbols-outlined text-[#608a5c] text-3xl">cycle</span>
-                                </div>
-                                <h3 className="text-2xl font-bold text-[#262626] mb-2">Lifecycle-Based</h3>
-                                <p className="text-[#4b5563] font-sans">Comprehensive support from seed selection to post-harvest selling.</p>
-                            </div>
-                        </div>
-                        <div className="group overflow-hidden rounded-2xl bg-white border border-[#e5e3db] shadow-lg hover:shadow-xl transition-shadow flex flex-col md:flex-row h-full">
-                            <div className="md:w-1/2 relative h-48 md:h-auto">
-                                <img alt="Rural area with minimal infrastructure" className="absolute inset-0 w-full h-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCaumYUw8AhNubXKG4KTTOqSljsVbKvbrOFXjF4HrNCKG2MmXqyNTBhnV4jF6WqDmORc9W26pjj42P1HwSES7TnFvGtjN-lTVDd_fh-lw_ybBG5Xi3zugDdLH-3GvhUS-hJnbC6164cWDt_jZa1HFJrM4XeaUiPP5dhN9GMTIdYl-0tfWksGyuGj-S9qTqEmQvGBDFueH7ClDabhnYOIEnGzM_j3uI2vvKtxI0gGFYcukpejdi0r5KjVQtlm3AbFJynD3JlXSakmUw" />
-                            </div>
-                            <div className="md:w-1/2 p-8 flex flex-col justify-center">
-                                <div className="bg-[#608a5c]/10 w-fit p-2 rounded-lg mb-4">
-                                    <span className="material-symbols-outlined text-[#608a5c] text-3xl">signal_cellular_alt</span>
-                                </div>
-                                <h3 className="text-2xl font-bold text-[#262626] mb-2">Built for Real Farmers</h3>
-                                <p className="text-[#4b5563] font-sans">Works seamlessly on low bandwidth 2G/3G networks and basic smartphones.</p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
 
-            {/* How It Works Section */}
-            <section id="how-it-works" className="py-24 bg-white border-y border-[#e5e3db]">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="text-center mb-16">
-                        <h2 className="text-3xl md:text-4xl font-bold text-[#262626]">How It Works</h2>
-                    </div>
-                    <div className="relative grid grid-cols-1 md:grid-cols-3 gap-8">
-                        <div className="hidden md:block absolute top-12 left-[16%] right-[16%] h-0.5 border-t-2 border-dashed border-gray-300 z-0"></div>
-                        <div className="relative z-10 flex flex-col items-center text-center">
-                            <div className="size-24 rounded-full bg-[#fcfbf7] border-4 border-white ring-2 ring-[#608a5c]/30 flex items-center justify-center mb-6 shadow-lg">
-                                <span className="material-symbols-outlined text-[#608a5c] text-4xl">app_registration</span>
+                    <div style={{ borderTop: '1px solid rgba(243,236,224,0.16)' }}>
+                        {copy.pillars.map((item) => (
+                            <div
+                                key={item.num}
+                                style={{
+                                    display: 'grid',
+                                    gridTemplateColumns: '48px minmax(0, 1fr)',
+                                    gap: '18px',
+                                    alignItems: 'baseline',
+                                    padding: '22px 0',
+                                    borderBottom: '1px solid rgba(243,236,224,0.14)',
+                                }}
+                            >
+                                <span className="km-num" style={{ fontSize: '0.78rem', fontWeight: 700, color: '#f5b726' }}>
+                                    {item.num}
+                                </span>
+                                <div style={{
+                                    display: 'grid',
+                                    gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                                    gap: '10px 28px',
+                                    alignItems: 'baseline',
+                                }}>
+                                    <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>{item.title}</h3>
+                                    <p style={{ margin: 0, fontSize: '0.94rem', color: 'rgba(243,236,224,0.74)', lineHeight: 1.55 }}>{item.desc}</p>
+                                </div>
                             </div>
-                            <div className="bg-[#fcfbf7] border border-[#e5e3db] p-6 rounded-xl w-full hover:border-[#608a5c]/30 transition-colors shadow-sm">
-                                <h3 className="text-xl font-bold text-[#262626] mb-2">1. Quick Setup</h3>
-                                <p className="text-[#4b5563] text-sm font-sans">Download the app and create a profile with your location and farm size.</p>
-                            </div>
-                        </div>
-                        <div className="relative z-10 flex flex-col items-center text-center">
-                            <div className="size-24 rounded-full bg-[#fcfbf7] border-4 border-white ring-2 ring-[#608a5c]/30 flex items-center justify-center mb-6 shadow-lg">
-                                <span className="material-symbols-outlined text-[#608a5c] text-4xl">graphic_eq</span>
-                            </div>
-                            <div className="bg-[#fcfbf7] border border-[#e5e3db] p-6 rounded-xl w-full hover:border-[#608a5c]/30 transition-colors shadow-sm">
-                                <h3 className="text-xl font-bold text-[#262626] mb-2">2. Just Talk</h3>
-                                <p className="text-[#4b5563] text-sm font-sans">Press the mic button and ask any question about your crops in your language.</p>
-                            </div>
-                        </div>
-                        <div className="relative z-10 flex flex-col items-center text-center">
-                            <div className="size-24 rounded-full bg-[#fcfbf7] border-4 border-white ring-2 ring-[#608a5c]/30 flex items-center justify-center mb-6 shadow-lg">
-                                <span className="material-symbols-outlined text-[#608a5c] text-4xl">analytics</span>
-                            </div>
-                            <div className="bg-[#fcfbf7] border border-[#e5e3db] p-6 rounded-xl w-full hover:border-[#608a5c]/30 transition-colors shadow-sm">
-                                <h3 className="text-xl font-bold text-[#262626] mb-2">3. Get Insights</h3>
-                                <p className="text-[#4b5563] text-sm font-sans">Receive actionable advice, weather alerts, and market prices instantly.</p>
-                            </div>
-                        </div>
+                        ))}
                     </div>
                 </div>
             </section>
 
-            {/* Lifecycle Support Section */}
-            <section id="lifecycle" className="py-24 bg-[#fcfbf7]">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <h2 className="text-3xl md:text-4xl font-bold text-[#262626] mb-12">Complete Farm Lifecycle Support</h2>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                        <div className="bg-[#dce6dd] p-8 rounded-2xl border border-[#608a5c]/10 shadow-sm">
-                            <div className="flex items-center gap-4 mb-8">
-                                <div className="p-3 bg-white rounded-lg text-[#608a5c] shadow-sm">
-                                    <span className="material-symbols-outlined text-2xl">potted_plant</span>
-                                </div>
-                                <h3 className="text-2xl font-bold text-[#262626]">Pre-Seeding</h3>
-                            </div>
-                            <ul className="space-y-4">
-                                <li className="flex items-start gap-3 text-[#4b5563] font-sans">
-                                    <span className="material-symbols-outlined text-[#4a6b47] text-lg mt-0.5">check_circle</span>
-                                    <span>Soil testing analysis via AI vision</span>
-                                </li>
-                                <li className="flex items-start gap-3 text-[#4b5563] font-sans">
-                                    <span className="material-symbols-outlined text-[#4a6b47] text-lg mt-0.5">check_circle</span>
-                                    <span>Optimal crop selection advice</span>
-                                </li>
-                                <li className="flex items-start gap-3 text-[#4b5563] font-sans">
-                                    <span className="material-symbols-outlined text-[#4a6b47] text-lg mt-0.5">check_circle</span>
-                                    <span>Seed procurement planning</span>
-                                </li>
-                            </ul>
-                        </div>
-                        <div className="bg-[#f5ebd0] p-8 rounded-2xl border border-[#dcb758]/30 shadow-md relative overflow-hidden">
-                            <div className="absolute top-0 left-0 w-full h-1 bg-[#dcb758]"></div>
-                            <div className="flex items-center gap-4 mb-8">
-                                <div className="p-3 bg-[#dcb758] text-white rounded-lg shadow-sm">
-                                    <span className="material-symbols-outlined text-2xl">agriculture</span>
-                                </div>
-                                <h3 className="text-2xl font-bold text-[#262626]">While Farming</h3>
-                            </div>
-                            <ul className="space-y-4">
-                                <li className="flex items-start gap-3 text-[#4b5563] font-sans">
-                                    <span className="material-symbols-outlined text-yellow-700 text-lg mt-0.5">check_circle</span>
-                                    <span>Real-time disease detection</span>
-                                </li>
-                                <li className="flex items-start gap-3 text-[#4b5563] font-sans">
-                                    <span className="material-symbols-outlined text-yellow-700 text-lg mt-0.5">check_circle</span>
-                                    <span>Micro-weather alerts & irrigation</span>
-                                </li>
-                                <li className="flex items-start gap-3 text-[#4b5563] font-sans">
-                                    <span className="material-symbols-outlined text-yellow-700 text-lg mt-0.5">check_circle</span>
-                                    <span>Fertilizer dosage calculator</span>
-                                </li>
-                            </ul>
-                        </div>
-                        <div className="bg-[#dce6dd] p-8 rounded-2xl border border-[#608a5c]/10 shadow-sm">
-                            <div className="flex items-center gap-4 mb-8">
-                                <div className="p-3 bg-white rounded-lg text-[#608a5c] shadow-sm">
-                                    <span className="material-symbols-outlined text-2xl">local_shipping</span>
-                                </div>
-                                <h3 className="text-2xl font-bold text-[#262626]">Post-Harvest</h3>
-                            </div>
-                            <ul className="space-y-4">
-                                <li className="flex items-start gap-3 text-[#4b5563] font-sans">
-                                    <span className="material-symbols-outlined text-[#4a6b47] text-lg mt-0.5">check_circle</span>
-                                    <span>Live Mandi (Market) prices</span>
-                                </li>
-                                <li className="flex items-start gap-3 text-[#4b5563] font-sans">
-                                    <span className="material-symbols-outlined text-[#4a6b47] text-lg mt-0.5">check_circle</span>
-                                    <span>Storage availability finder</span>
-                                </li>
-                                <li className="flex items-start gap-3 text-[#4b5563] font-sans">
-                                    <span className="material-symbols-outlined text-[#4a6b47] text-lg mt-0.5">check_circle</span>
-                                    <span>Transport logistics support</span>
-                                </li>
-                            </ul>
+            {/* Interactive Voice Safety Section */}
+            <section id="voice" style={{ position: 'relative', zIndex: 2, padding: '68px 24px', background: 'linear-gradient(180deg, #eae1ce 0%, #f3ece0 100%)' }}>
+                <div style={{
+                    maxWidth: '1180px',
+                    margin: '0 auto',
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                    gap: '36px',
+                    alignItems: 'center',
+                }}>
+                    <div>
+                        <h2 style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.5rem)', fontWeight: 800, lineHeight: 1.06, margin: '0 0 12px 0' }}>
+                            {copy.voiceTitle}
+                        </h2>
+                        <p style={{ fontSize: '1rem', color: 'var(--km-ink-secondary)', margin: '0 0 24px 0', maxWidth: '480px', lineHeight: 1.55 }}>
+                            {copy.voiceSub}
+                        </p>
+
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                            {VOICE_EXAMPLES.map((ex, i) => (
+                                <button
+                                    key={ex.id}
+                                    type="button"
+                                    onClick={() => setVoiceIdx(i)}
+                                    style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        gap: '12px',
+                                        padding: '14px 16px',
+                                        borderRadius: '14px',
+                                        border: voiceIdx === i ? '1.5px solid #1b1510' : '1px solid rgba(27,21,16,0.14)',
+                                        background: voiceIdx === i ? '#1b1510' : 'rgba(255,252,245,0.68)',
+                                        color: voiceIdx === i ? '#f7f1e6' : '#1b1510',
+                                        textAlign: 'left',
+                                        cursor: 'pointer',
+                                        transition: 'all 0.16s ease',
+                                    }}
+                                >
+                                    <span style={{ fontSize: '0.96rem', fontWeight: 700 }}>{ex.prompt}</span>
+                                    <span style={{ fontSize: '0.72rem', fontWeight: 600, color: voiceIdx === i ? '#f5b726' : 'rgba(27,21,16,0.58)', whiteSpace: 'nowrap' }}>
+                                        {ex.tag}
+                                    </span>
+                                </button>
+                            ))}
                         </div>
                     </div>
-                </div>
-            </section>
 
-            {/* Differentiation Section */}
-            <section id="about" className="py-24 bg-white">
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <h2 className="text-3xl font-bold text-[#262626] mb-10 border-b border-[#e5e3db] pb-6">What Makes KisanMitra Different?</h2>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="bg-[#fcfbf7] p-8 border border-[#e5e3db] rounded-lg hover:border-[#608a5c]/40 transition-colors">
-                            <h3 className="text-xl font-bold text-[#262626] mb-2 flex items-center gap-2">
-                                <span className="material-symbols-outlined text-[#608a5c]">smart_toy</span> Agentic AI
-                            </h3>
-                            <p className="text-[#4b5563] font-sans">Not just a chatbot. It takes actions on your behalf, like scheduling reminders or calculating costs.</p>
+                    <div style={{
+                        borderRadius: '24px',
+                        padding: '28px',
+                        background: 'linear-gradient(180deg, #251c14 0%, #17110c 100%)',
+                        color: '#f3ece0',
+                        boxShadow: 'inset 0 1px 0 rgba(255,230,185,0.14), 0 24px 50px rgba(27,21,16,0.22)',
+                        minHeight: '220px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        gap: '20px',
+                    }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            <span style={{
+                                width: '34px',
+                                height: '34px',
+                                borderRadius: '999px',
+                                background: '#e59c0b',
+                                color: '#1b1510',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                            }}>
+                                <Mic size={16} />
+                            </span>
+                            <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#f5b726' }}>
+                                {activeVoice.tag}
+                            </span>
                         </div>
-                        <div className="bg-[#fcfbf7] p-8 border border-[#e5e3db] rounded-lg hover:border-[#608a5c]/40 transition-colors">
-                            <h3 className="text-xl font-bold text-[#262626] mb-2 flex items-center gap-2">
-                                <span className="material-symbols-outlined text-[#608a5c]">language</span> 12+ Local Languages
-                            </h3>
-                            <p className="text-[#4b5563] font-sans">Built with deep dialect understanding for rural India, not just Google Translate.</p>
-                        </div>
-                        <div className="bg-[#fcfbf7] p-8 border border-[#e5e3db] rounded-lg hover:border-[#608a5c]/40 transition-colors">
-                            <h3 className="text-xl font-bold text-[#262626] mb-2 flex items-center gap-2">
-                                <span className="material-symbols-outlined text-[#608a5c]">offline_bolt</span> Offline Capable
-                            </h3>
-                            <p className="text-[#4b5563] font-sans">Core features work without internet. Syncs when you are back online.</p>
-                        </div>
-                        <div className="bg-[#fcfbf7] p-8 border border-[#e5e3db] rounded-lg hover:border-[#608a5c]/40 transition-colors">
-                            <h3 className="text-xl font-bold text-[#262626] mb-2 flex items-center gap-2">
-                                <span className="material-symbols-outlined text-[#608a5c]">verified_user</span> Trust-First
-                            </h3>
-                            <p className="text-[#4b5563] font-sans">Data privacy is paramount. Your farm data is yours, encrypted and secure.</p>
+
+                        <AnimatePresence mode="wait">
+                            <motion.div
+                                key={activeVoice.id}
+                                initial={{ opacity: 0, y: 8 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -6 }}
+                                transition={{ duration: 0.2 }}
+                                style={{ fontSize: '1.08rem', lineHeight: 1.5, fontWeight: 500, color: '#f7f1e6' }}
+                            >
+                                {activeVoice.reply}
+                            </motion.div>
+                        </AnimatePresence>
+
+                        <div style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            paddingTop: '14px',
+                            borderTop: '1px solid rgba(243,236,224,0.14)',
+                            fontSize: '0.78rem',
+                            color: '#8ce063',
+                            fontWeight: 600,
+                        }}>
+                            {activeVoice.id === 'ledger' ? <ShieldCheck size={15} /> : <Check size={15} />}
+                            <span>{activeVoice.gate}</span>
                         </div>
                     </div>
                 </div>
             </section>
 
-            {/* CTA Section */}
-            <section className="relative py-32 overflow-hidden bg-[#caddc7]">
-                <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-white/30 to-transparent opacity-60"></div>
-                <div className="relative z-10 max-w-4xl mx-auto px-4 text-center">
-                    <h2 className="text-4xl md:text-6xl font-black text-[#262626] mb-6 tracking-tight">
-                        Farming should not <br /> be confusing.
+            {/* Lifecycle Stages Trio */}
+            <section id="lifecycle" style={{ position: 'relative', zIndex: 2, padding: '64px 24px 72px', background: '#f3ece0', borderTop: '1px solid rgba(27,21,16,0.1)' }}>
+                <div style={{ maxWidth: '1180px', margin: '0 auto' }}>
+                    <h2 style={{ fontSize: 'clamp(1.75rem, 3.2vw, 2.5rem)', fontWeight: 800, margin: '0 0 32px 0' }}>
+                        {copy.lifecycleTitle}
                     </h2>
-                    <p className="text-xl text-[#262626]/80 mb-10 font-sans">
-                        Join 50,000+ farmers modernizing their yield with KisanMitra.
-                    </p>
-                    <div className="flex flex-col sm:flex-row justify-center gap-4">
-                        <button onClick={() => navigate('/login')} className="bg-[#262626] hover:bg-black text-white text-lg font-bold py-4 px-10 rounded-full transition-all transform hover:scale-105 shadow-xl shadow-black/10">
-                            Join Waitlist
-                        </button>
-                        <button className="bg-transparent border-2 border-[#262626] hover:bg-white/20 text-[#262626] text-lg font-bold py-4 px-10 rounded-full transition-all">
-                            View Interactive Demo
-                        </button>
+                    <div className="km-strip-list">
+                        {copy.stages.map((st, idx) => (
+                            <div
+                                key={st.num}
+                                className="km-strip-row"
+                                style={{
+                                    display: 'grid',
+                                    gridTemplateColumns: '52px minmax(0, 1fr)',
+                                    gap: '18px',
+                                    alignItems: 'center',
+                                    padding: '22px 4px',
+                                }}
+                            >
+                                <BotanicalGlyph name={st.crop} stage={st.stage} status={st.tone} index={idx} size={48} />
+                                <div>
+                                    <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px' }}>
+                                        <span className="km-num" style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--km-brass-700)' }}>{st.num}</span>
+                                        <h3 style={{ margin: 0, fontSize: '1.22rem', fontWeight: 800 }}>{st.name}</h3>
+                                    </div>
+                                    <p style={{ margin: '4px 0 0 0', fontSize: '0.94rem', color: 'var(--km-ink-secondary)', maxWidth: '620px' }}>{st.desc}</p>
+                                </div>
+                            </div>
+                        ))}
                     </div>
-                    <p className="mt-8 text-sm text-[#262626]/60">© 2024 KisanMitra. Built for Bharat.</p>
                 </div>
             </section>
+
+            {/* Closing Loam Finale */}
+            <ContourDivider />
+            <footer className="km-loam-plate" style={{ padding: '68px 24px 44px' }}>
+                <div style={{ maxWidth: '820px', margin: '0 auto', textAlign: 'center' }}>
+                    <h2 style={{ fontSize: 'clamp(2rem, 4.5vw, 3.4rem)', fontWeight: 800, lineHeight: 1.03, margin: '0 0 14px 0', color: '#f7f1e6' }}>
+                        {copy.finalTitle}
+                    </h2>
+                    <p style={{ margin: '0 auto 28px', maxWidth: '520px', fontSize: '1rem', color: 'rgba(243,236,224,0.72)' }}>
+                        {copy.finalSub}
+                    </p>
+                    <button
+                        type="button"
+                        className="km-btn-brass"
+                        style={{ padding: '14px 30px', fontSize: '0.98rem' }}
+                        onClick={() => navigate('/login')}
+                    >
+                        {copy.finalCta} <ArrowRight size={17} />
+                    </button>
+                    <div style={{ marginTop: '48px', fontSize: '0.78rem', color: 'rgba(243,236,224,0.48)' }}>
+                        {copy.footer}
+                    </div>
+                </div>
+            </footer>
         </div>
     );
 };
