@@ -178,6 +178,32 @@ const Inventory = () => {
                     tabs={categoryTabs}
                 />
 
+                {/* Stock Health Distribution Meter */}
+                {!loading && filteredItems.length > 0 && (() => {
+                    const lowCount = filteredItems.filter((item) => {
+                        const qty = Number(item.quantity || 0);
+                        const s = String(item.status || '').toLowerCase();
+                        return s.includes('low') || s.includes('out') || qty <= 10;
+                    }).length;
+                    const okCount = filteredItems.length - lowCount;
+                    return (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', fontWeight: 700 }}>
+                                <span style={{ color: 'var(--km-leaf-800)' }}>
+                                    {t('invInStock')}: <span className="km-num">{okCount}</span>
+                                </span>
+                                <span style={{ color: lowCount > 0 ? 'var(--km-clay-700)' : 'var(--km-ink-muted)' }}>
+                                    {t('invLowStock')}: <span className="km-num">{lowCount}</span>
+                                </span>
+                            </div>
+                            <div style={{ display: 'flex', height: '10px', gap: '3px', borderRadius: '999px', overflow: 'hidden', background: 'rgba(27,21,16,0.08)' }}>
+                                {okCount > 0 && <div style={{ flex: okCount, background: 'linear-gradient(90deg, #2f6f3e 0%, #5ca844 100%)', borderRadius: '999px' }} />}
+                                {lowCount > 0 && <div style={{ flex: lowCount, background: 'linear-gradient(90deg, #c8431b 0%, #ff7a52 100%)', borderRadius: '999px' }} />}
+                            </div>
+                        </div>
+                    );
+                })()}
+
                 {/* Ruled Stock Strips */}
                 <div className="km-strip-list">
                     {loading && (

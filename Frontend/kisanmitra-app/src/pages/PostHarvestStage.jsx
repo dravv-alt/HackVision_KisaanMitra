@@ -9,11 +9,14 @@ import {
     Tooltip,
     CartesianGrid,
     ReferenceLine,
+    LabelList,
     Cell,
 } from 'recharts';
 import { apiFetch } from '../utils/apiClient';
 import ContourDivider from '../components/krishi/ContourDivider';
 import AnimatedTabs from '../components/ui/AnimatedTabs';
+import { KmChartGradients, KmChartTooltip } from '../components/krishi/ChartPrimitives';
+import { formatCompactINR } from '../utils/formatters';
 import { useLanguage } from '../context/LanguageContext';
 
 const PostHarvestStage = () => {
@@ -60,12 +63,13 @@ const PostHarvestStage = () => {
     };
 
     const chartData = analysisDone && Array.isArray(planResult?.alternative_markets) ? [
-        { name: (planResult?.best_market_name || 'Best').replace(/ Mandi$/i, ''), net: Math.round(Number(planResult?.net_profit || 0)) },
+        { name: (planResult?.best_market_name || 'Best').replace(/ Mandi$/i, ''), net: Math.round(Number(planResult?.net_profit || 0)), isBest: true },
         ...planResult.alternative_markets.map((m, idx) => ({
             name: (m.market_name || m.name || `Mandi ${idx + 1}`).replace(/ Mandi$/i, ''),
             net: Math.round(Number(m.net_profit || 0)),
+            isBest: false,
         })),
-    ] : [];
+    ].sort((a, b) => b.net - a.net) : [];
 
     const bestNet = Number(planResult?.net_profit || 0);
 
@@ -157,17 +161,27 @@ const PostHarvestStage = () => {
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
                                 {chartData.length > 0 && (
                                     <div>
-                                        <div className="km-section-head"><span>{t('phChartTitle')}</span></div>
-                                        <div style={{ width: '100%', height: '240px' }}>
+                                        <div className="km-section-head">
+                                            <span>{t('phChartTitle')}</span>
+                                            <span className="km-num" style={{ fontSize: '0.72rem', color: '#f5b726' }}>{chartData.length}</span>
+                                        </div>
+                                        <div style={{ width: '100%', height: `${Math.max(210, chartData.length * 46)}px` }}>
                                             <ResponsiveContainer width="100%" height="100%">
-                                                <BarChart data={chartData}>
-                                                    <CartesianGrid strokeDasharray="3 3" stroke="rgba(243,236,224,0.12)" vertical={false} />
-                                                    <XAxis dataKey="name" tick={{ fill: '#f3ece0', fontSize: 12 }} axisLine={false} tickLine={false} />
-                                                    <YAxis tickFormatter={(v) => `₹${Math.round(v / 1000)}k`} tick={{ fill: 'rgba(243,236,224,0.62)', fontSize: 11 }} axisLine={false} tickLine={false} />
-                                                    <ReferenceLine y={0} stroke="rgba(243,236,224,0.28)" />
-                                                    <Tooltip formatter={(val) => [`₹${Number(val).toLocaleString('en-IN')}`, 'Net Return']} contentStyle={{ borderRadius: '10px', background: '#17110c', border: '1px solid rgba(245,183,38,0.3)', color: '#f3ece0' }} />
-                                                    <Bar dataKey="net" radius={[6, 6, 0, 0]} barSize={46}>
-                                                        {chartData.map((entry) => <Cell key={entry.name} fill={entry.net >= 0 ? '#4e9a3f' : '#c8431b'} />)}
+                                                <BarChart data={chartData} layout="vertical" margin={{ top: 8, right: 64, left: 10, bottom: 4 }}>
+                                                    <KmChartGradients />
+                                                    <CartesianGrid strokeDasharray="3 4" stroke="rgba(243,236,224,0.1)" horizontal={false} />
+                                                    <XAxis type="number" tickFormatter={formatCompactINR} tick={{ fill: 'rgba(243,236,224,0.58)', fontSize: 11, fontFamily: 'Martian Mono, monospace' }} axisLine={{ stroke: 'rgba(243,236,224,0.18)' }} tickLine={false} />
+                                                    <YAxis type="category" dataKey="name" width={112} tick={{ fill: '#f3ece0', fontSize: 12, fontWeight: 700 }} axisLine={false} tickLine={false} />
+                                                    <ReferenceLine x={0} stroke="rgba(243,236,224,0.34)" />
+                                                    <Tooltip content={<KmChartTooltip />} cursor={{ fill: 'rgba(243,236,224,0.05)' }} />
+                                                    <Bar name={t('phColNet')} dataKey="net" radius={[0, 7, 7, 0]} barSize={24}>
+                                                        {chartData.map((entry, idx) => (
+                                                            <Cell
+                                                                key={entry.name}
+                                                                fill={entry.net < 0 ? 'url(#kmGradClayH)' : (entry.isBest || idx === 0 ? 'url(#kmGradBrassH)' : 'url(#kmGradLeafH)')}
+                                                            />
+                                                        ))}
+                                                        <LabelList dataKey="net" position="right" formatter={formatCompactINR} style={{ fill: '#f7f1e6', fontSize: 11, fontWeight: 700, fontFamily: 'Martian Mono, monospace' }} />
                                                     </Bar>
                                                 </BarChart>
                                             </ResponsiveContainer>

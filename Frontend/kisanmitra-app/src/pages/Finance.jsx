@@ -8,6 +8,8 @@ import {
     YAxis,
     Tooltip,
     CartesianGrid,
+    ReferenceLine,
+    LabelList,
     PieChart as RePieChart,
     Pie,
     Cell,
@@ -22,9 +24,8 @@ import ContourDivider from '../components/krishi/ContourDivider';
 import AnimatedTabs from '../components/ui/AnimatedTabs';
 import { useLanguage } from '../context/LanguageContext';
 import { getActiveFarmerId } from '../utils/apiClient';
-import { formatINR, localizeCrop, localizeStatus } from '../utils/formatters';
-
-const CHART_COLORS = ['#4e9a3f', '#e59c0b', '#5bb6ea', '#c8431b', '#a8b5a0', '#b87800'];
+import { formatINR, localizeCrop, localizeStatus, KM_CHART_PALETTE, formatCompactINR } from '../utils/formatters';
+import { KmChartGradients, KmChartTooltip } from '../components/krishi/ChartPrimitives';
 
 const formatCurrency = (amount) =>
     new Intl.NumberFormat('en-IN', {
@@ -139,14 +140,21 @@ const Finance = () => {
     const outPct = 100 - inPct;
 
     const cashFlowChartData = [
-        { name: t('finIncome'), amount: incomeVal, fill: '#4e9a3f' },
-        { name: t('finExpense'), amount: expenseVal, fill: '#c8431b' },
-        { name: t('finNet'), amount: Math.max(0, incomeVal - expenseVal), fill: '#e59c0b' },
+        { name: t('finIncome'), amount: incomeVal, fill: 'url(#kmGradLeaf)', swatch: '#7ed957' },
+        { name: t('finExpense'), amount: expenseVal, fill: 'url(#kmGradClay)', swatch: '#ff7a52' },
+        { name: t('finNet'), amount: Math.max(0, incomeVal - expenseVal), fill: 'url(#kmGradBrass)', swatch: '#f5b726' },
     ];
 
     const donutData = expenseCategories
-        .map((item) => ({ name: item.title, value: Math.abs(Number(item.amount || 0)) }))
-        .filter((d) => d.value > 0);
+        .map((item, idx) => ({
+            name: item.title,
+            value: Math.abs(Number(item.amount || 0)),
+            swatch: KM_CHART_PALETTE[idx % KM_CHART_PALETTE.length],
+        }))
+        .filter((d) => d.value > 0)
+        .sort((a, b) => b.value - a.value);
+    const totalCatSpend = donutData.reduce((sum, d) => sum + d.value, 0);
+    const netMarginPct = incomeVal > 0 ? Math.round((netVal / incomeVal) * 100) : 0;
 
     const cropChartData = cropPerformance.map((c) => ({
         name: localizeCrop(c.name, language),
@@ -154,6 +162,7 @@ const Finance = () => {
         Expense: Number(c.expense || 0),
         Profit: Number(c.profit || 0),
     }));
+    const maxCropAbs = Math.max(1, ...cropPerformance.map((c) => Math.abs(Number(c.profit || 0))));
 
     return (
         <div className="fade-in" style={{ display: 'flex', flexDirection: 'column', flex: 1 }}>
@@ -267,18 +276,25 @@ const Finance = () => {
             <section className="km-loam-plate">
                 <div className="km-loam-inner">
                     {view === 'overview' && (
-                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '36px' }}>
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: '36px', alignItems: 'start' }}>
                             <div>
-                                <div className="km-section-head"><span>{t('finCashFlow')}</span></div>
-                                <div style={{ width: '100%', height: '250px' }}>
+                                <div className="km-section-head">
+                                    <span>{t('finCashFlow')}</span>
+                                    <span className="km-num" style={{ fontSize: '0.72rem', fontWeight: 700, color: netMarginPct >= 0 ? '#8ce063' : '#ff7a52' }}>
+                                        {netMarginPct >= 0 ? `+${netMarginPct}%` : `${netMarginPct}%`} {t('finNet')}
+                                    </span>
+                                </div>
+                                <div style={{ width: '100%', height: '270px' }}>
                                     <ResponsiveContainer width="100%" height="100%">
-                                        <BarChart data={cashFlowChartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(243,236,224,0.12)" vertical={false} />
-                                            <XAxis dataKey="name" tick={{ fill: '#f3ece0', fontSize: 12, fontWeight: 600 }} axisLine={false} tickLine={false} />
-                                            <YAxis tickFormatter={(v) => `₹${v >= 1000 ? `${Math.round(v / 1000)}k` : v}`} tick={{ fill: 'rgba(243,236,224,0.62)', fontSize: 11 }} axisLine={false} tickLine={false} />
-                                            <Tooltip formatter={(val) => formatCurrency(val)} contentStyle={{ borderRadius: '10px', background: '#17110c', border: '1px solid rgba(245,183,38,0.3)', color: '#f3ece0' }} />
-                                            <Bar dataKey="amount" radius={[6, 6, 0, 0]} barSize={50}>
+                                        <BarChart data={cashFlowChartData} margin={{ top: 26, right: 10, left: 0, bottom: 4 }}>
+                                            <KmChartGradients />
+                                            <CartesianGrid strokeDasharray="3 4" stroke="rgba(243,236,224,0.1)" vertical={false} />
+                                            <XAxis dataKey="name" tick={{ fill: '#f3ece0', fontSize: 12, fontWeight: 600 }} axisLine={{ stroke: 'rgba(243,236,224,0.18)' }} tickLine={false} />
+                                            <YAxis tickFormatter={formatCompactINR} tick={{ fill: 'rgba(243,236,224,0.58)', fontSize: 11, fontFamily: 'Martian Mono, monospace' }} axisLine={false} tickLine={false} width={58} />
+                                            <Tooltip content={<KmChartTooltip />} cursor={{ fill: 'rgba(243,236,224,0.05)' }} />
+                                            <Bar dataKey="amount" radius={[8, 8, 2, 2]} barSize={58}>
                                                 {cashFlowChartData.map((entry) => <Cell key={entry.name} fill={entry.fill} />)}
+                                                <LabelList dataKey="amount" position="top" formatter={formatCompactINR} style={{ fill: '#f7f1e6', fontSize: 11, fontWeight: 700, fontFamily: 'Martian Mono, monospace' }} />
                                             </Bar>
                                         </BarChart>
                                     </ResponsiveContainer>
@@ -286,18 +302,50 @@ const Finance = () => {
                             </div>
 
                             <div>
-                                <div className="km-section-head"><span>{t('finExpenseMix')}</span></div>
+                                <div className="km-section-head">
+                                    <span>{t('finExpenseMix')}</span>
+                                    {totalCatSpend > 0 && (
+                                        <span className="km-num" style={{ fontSize: '0.72rem', opacity: 0.65 }}>{donutData.length}</span>
+                                    )}
+                                </div>
                                 {donutData.length > 0 ? (
-                                    <div style={{ width: '100%', height: '250px' }}>
-                                        <ResponsiveContainer width="100%" height="100%">
-                                            <RePieChart>
-                                                <Pie data={donutData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={56} outerRadius={86} paddingAngle={3}>
-                                                    {donutData.map((entry, idx) => <Cell key={entry.name} fill={CHART_COLORS[idx % CHART_COLORS.length]} />)}
-                                                </Pie>
-                                                <Tooltip formatter={(val) => formatCurrency(val)} contentStyle={{ borderRadius: '10px', background: '#17110c', border: '1px solid rgba(245,183,38,0.3)', color: '#f3ece0' }} />
-                                                <Legend wrapperStyle={{ fontSize: '0.78rem', color: '#f3ece0' }} />
-                                            </RePieChart>
-                                        </ResponsiveContainer>
+                                    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(160px, 210px) minmax(0, 1fr)', gap: '20px', alignItems: 'center' }}>
+                                        <div style={{ position: 'relative', width: '100%', height: '220px' }}>
+                                            <ResponsiveContainer width="100%" height="100%">
+                                                <RePieChart>
+                                                    <Pie data={donutData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={62} outerRadius={88} paddingAngle={3} stroke="none">
+                                                        {donutData.map((entry) => <Cell key={entry.name} fill={entry.swatch} />)}
+                                                    </Pie>
+                                                    <Tooltip content={<KmChartTooltip />} />
+                                                </RePieChart>
+                                            </ResponsiveContainer>
+                                            <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' }}>
+                                                <span style={{ fontSize: '0.68rem', color: 'rgba(243,236,224,0.58)' }}>{t('finExpense')}</span>
+                                                <span className="km-num" style={{ fontSize: '1.05rem', fontWeight: 800, color: '#f7f1e6' }}>{formatCompactINR(totalCatSpend)}</span>
+                                            </div>
+                                        </div>
+
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '11px' }}>
+                                            {donutData.slice(0, 6).map((cat) => {
+                                                const pct = totalCatSpend > 0 ? Math.round((cat.value / totalCatSpend) * 100) : 0;
+                                                return (
+                                                    <div key={cat.name}>
+                                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '10px', fontSize: '0.82rem', marginBottom: '4px' }}>
+                                                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontWeight: 600, color: '#f3ece0', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                                                                <span style={{ width: '8px', height: '8px', borderRadius: '999px', background: cat.swatch, flexShrink: 0 }} />
+                                                                {cat.name}
+                                                            </span>
+                                                            <span className="km-num" style={{ fontSize: '0.72rem', color: 'rgba(243,236,224,0.75)', flexShrink: 0 }}>
+                                                                {pct}% · {formatCompactINR(cat.value)}
+                                                            </span>
+                                                        </div>
+                                                        <div style={{ height: '6px', borderRadius: '999px', background: 'rgba(243,236,224,0.1)', overflow: 'hidden' }}>
+                                                            <div style={{ width: `${Math.max(pct, 3)}%`, height: '100%', borderRadius: '999px', background: cat.swatch }} />
+                                                        </div>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
                                     </div>
                                 ) : (
                                     <div style={{ padding: '42px 0', color: 'rgba(243,236,224,0.62)', fontSize: '0.9rem', borderTop: '1px dashed rgba(243,236,224,0.18)' }}>
@@ -311,43 +359,61 @@ const Finance = () => {
                     {view === 'crop-profit' && (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '28px' }}>
                             {cropChartData.length > 0 && (
-                                <div style={{ width: '100%', height: '260px' }}>
+                                <div style={{ width: '100%', height: '290px' }}>
                                     <ResponsiveContainer width="100%" height="100%">
-                                        <BarChart data={cropChartData}>
-                                            <CartesianGrid strokeDasharray="3 3" stroke="rgba(243,236,224,0.12)" vertical={false} />
-                                            <XAxis dataKey="name" tick={{ fill: '#f3ece0', fontSize: 12 }} axisLine={false} tickLine={false} />
-                                            <YAxis tickFormatter={(v) => `₹${v >= 1000 ? `${Math.round(v / 1000)}k` : v}`} tick={{ fill: 'rgba(243,236,224,0.62)', fontSize: 11 }} axisLine={false} tickLine={false} />
-                                            <Tooltip formatter={(val) => formatCurrency(val)} contentStyle={{ borderRadius: '10px', background: '#17110c', border: '1px solid rgba(245,183,38,0.3)', color: '#f3ece0' }} />
-                                            <Legend />
-                                            <Bar dataKey="Income" fill="#4e9a3f" radius={[5, 5, 0, 0]} />
-                                            <Bar dataKey="Expense" fill="#c8431b" radius={[5, 5, 0, 0]} />
-                                            <Bar dataKey="Profit" fill="#e59c0b" radius={[5, 5, 0, 0]} />
+                                        <BarChart data={cropChartData} margin={{ top: 18, right: 12, left: 0, bottom: 4 }}>
+                                            <KmChartGradients />
+                                            <CartesianGrid strokeDasharray="3 4" stroke="rgba(243,236,224,0.1)" vertical={false} />
+                                            <XAxis dataKey="name" tick={{ fill: '#f3ece0', fontSize: 12, fontWeight: 600 }} axisLine={{ stroke: 'rgba(243,236,224,0.18)' }} tickLine={false} />
+                                            <YAxis tickFormatter={formatCompactINR} tick={{ fill: 'rgba(243,236,224,0.58)', fontSize: 11, fontFamily: 'Martian Mono, monospace' }} axisLine={false} tickLine={false} width={58} />
+                                            <ReferenceLine y={0} stroke="rgba(243,236,224,0.34)" />
+                                            <Tooltip content={<KmChartTooltip />} cursor={{ fill: 'rgba(243,236,224,0.05)' }} />
+                                            <Legend wrapperStyle={{ fontSize: '0.78rem', paddingTop: '8px' }} />
+                                            <Bar name={t('finIncome')} dataKey="Income" fill="url(#kmGradLeaf)" radius={[6, 6, 0, 0]} maxBarSize={32} />
+                                            <Bar name={t('finExpense')} dataKey="Expense" fill="url(#kmGradClay)" radius={[6, 6, 0, 0]} maxBarSize={32} />
+                                            <Bar name={t('finNet')} dataKey="Profit" fill="url(#kmGradBrass)" radius={[6, 6, 0, 0]} maxBarSize={32} />
                                         </BarChart>
                                     </ResponsiveContainer>
                                 </div>
                             )}
 
                             <div style={{ borderTop: '1px solid rgba(243,236,224,0.2)' }}>
-                                {cropPerformance.length > 0 ? cropPerformance.map((crop) => (
-                                    <div key={crop.id} style={{
-                                        display: 'grid',
-                                        gridTemplateColumns: 'minmax(0, 1.3fr) repeat(3, minmax(0, 1fr))',
-                                        gap: '12px',
-                                        alignItems: 'center',
-                                        padding: '15px 0',
-                                        borderBottom: '1px dashed rgba(243,236,224,0.18)',
-                                    }}>
-                                        <div>
-                                            <div style={{ fontWeight: 700, fontSize: '1rem' }}>{localizeCrop(crop.name, language)}</div>
-                                            <div style={{ fontSize: '0.76rem', color: 'rgba(243,236,224,0.58)' }}>{crop.area} · {localizeStatus(crop.status, language)}</div>
+                                {cropPerformance.length > 0 ? cropPerformance.map((crop) => {
+                                    const profitNum = Number(crop.profit || 0);
+                                    const incNum = Number(crop.income || 0);
+                                    const roiPct = incNum > 0 ? Math.round((profitNum / incNum) * 100) : 0;
+                                    const barWidth = Math.max(4, Math.round((Math.abs(profitNum) / maxCropAbs) * 100));
+                                    return (
+                                        <div key={crop.id} style={{
+                                            display: 'grid',
+                                            gridTemplateColumns: 'minmax(0, 1.35fr) repeat(3, minmax(0, 1fr))',
+                                            gap: '12px',
+                                            alignItems: 'center',
+                                            padding: '15px 0',
+                                            borderBottom: '1px dashed rgba(243,236,224,0.18)',
+                                        }}>
+                                            <div>
+                                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                                                    <span style={{ fontWeight: 700, fontSize: '1rem' }}>{localizeCrop(crop.name, language)}</span>
+                                                    {incNum > 0 && (
+                                                        <span className="km-num" style={{ fontSize: '0.68rem', fontWeight: 700, color: roiPct >= 0 ? '#8ce063' : '#ff7a52' }}>
+                                                            {roiPct >= 0 ? `+${roiPct}%` : `${roiPct}%`}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                <div style={{ fontSize: '0.76rem', color: 'rgba(243,236,224,0.58)', marginTop: '2px' }}>{crop.area} · {localizeStatus(crop.status, language)}</div>
+                                                <div style={{ height: '4px', width: '100%', maxWidth: '150px', borderRadius: '999px', background: 'rgba(243,236,224,0.1)', marginTop: '7px', overflow: 'hidden' }}>
+                                                    <div style={{ width: `${barWidth}%`, height: '100%', borderRadius: '999px', background: profitNum >= 0 ? '#f5b726' : '#ff7a52' }} />
+                                                </div>
+                                            </div>
+                                            <div className="km-num" style={{ fontSize: '0.8rem', color: '#8ce063' }}>{formatCurrency(crop.income)}</div>
+                                            <div className="km-num" style={{ fontSize: '0.8rem', color: '#ff7a52' }}>{formatCurrency(crop.expense)}</div>
+                                            <div className="km-num" style={{ fontSize: '0.84rem', fontWeight: 700, textAlign: 'right', color: profitNum >= 0 ? '#f5b726' : '#ff7a52' }}>
+                                                {formatCurrency(crop.profit)}
+                                            </div>
                                         </div>
-                                        <div className="km-num" style={{ fontSize: '0.8rem', color: '#8ce063' }}>{formatCurrency(crop.income)}</div>
-                                        <div className="km-num" style={{ fontSize: '0.8rem', color: '#ff7a52' }}>{formatCurrency(crop.expense)}</div>
-                                        <div className="km-num" style={{ fontSize: '0.84rem', fontWeight: 700, textAlign: 'right', color: crop.profit >= 0 ? '#f5b726' : '#ff7a52' }}>
-                                            {formatCurrency(crop.profit)}
-                                        </div>
-                                    </div>
-                                )) : (
+                                    );
+                                }) : (
                                     <div style={{ padding: '24px 0', color: 'rgba(243,236,224,0.62)' }}>{t('finNoCropPerf')}</div>
                                 )}
                             </div>

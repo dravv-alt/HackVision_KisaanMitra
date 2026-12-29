@@ -193,3 +193,20 @@ const lookupDict = (dict, raw, language = 'en') => {
 export const localizeCrop = (name, language = 'en') => lookupDict(CROP_DICT, name, language);
 export const localizeStage = (stage, language = 'en') => lookupDict(STAGE_DICT, stage, language);
 export const localizeStatus = (status, language = 'en') => lookupDict(STATUS_DICT, status, language);
+
+export const KM_CHART_PALETTE = ['#4e9a3f', '#f5b726', '#3ea6db', '#e05a2b', '#b89c6f', '#c8431b'];
+
+export const formatCompactINR = (val = 0) => {
+    const n = Number(val) || 0;
+    const abs = Math.abs(n);
+    const sign = n < 0 ? '−' : '';
+    if (abs >= 100000) return `${sign}₹${(abs / 100000).toFixed(abs >= 1000000 ? 0 : 1)}L`;
+    if (abs >= 1000) return `${sign}₹${(abs / 1000).toFixed(abs >= 10000 ? 0 : 1)}k`;
+    return `${sign}₹${Math.round(abs)}`;
+};
+
+export const formatFullINR = (val = 0) => {
+    const n = Number(val) || 0;
+    const sign = n < 0 ? '−' : '';
+    return `${sign}₹${Math.abs(Math.round(n)).toLocaleString('en-IN')}`;
+};
